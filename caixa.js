@@ -203,6 +203,21 @@ window.ckrEncomendaCredito=()=>r2(encCreditos().reduce((n,x)=>n+x.credit,0));
 // Linhas do extrato do Caixa (mesma fonte da tela Extrato) para o Fluxo de Caixa (fluxo.js). Somente leitura.
 // flow: 'auto' (vendas/encomendas/serviços/parcelas) | 'desp' (despesas e pedidos à fábrica pagos) | tipo do lançamento manual ('transf','entrada','saida','ajuste').
 // pairAcc: conta do outro lado de uma transferência. 'saldos' = saldo atual de cada conta no Conceito Caixa. 'inicio' = data de corte.
+// TROCO DE VENDA: conta que recebeu o valor a mais (to) → conta que pagou o troco (from).
+// Grava uma transferência entre contas (par de lançamentos) ligada à venda; não mexe em nada mais. Quem chama é que executa saveData().
+window.ckrPixConta=()=>pixAcc();
+// Cancelar a venda desfaz o troco dela (devolve a lista removida para poder restaurar se o cancelamento falhar).
+window.ckrRemoverTroco=function(saleId){const L=ledger(),out=L.filter(e=>e&&e.troco&&saleId&&e.saleId===saleId);if(out.length)data.cashLedger=L.filter(e=>out.indexOf(e)<0);return out;};
+window.ckrRestaurarTroco=function(list){if(Array.isArray(list)&&list.length)ledger().push(...list);};
+window.ckrRegistrarTroco=function(o){
+ const v=r2(o&&o.amount),ok=k=>k==='blu'||k==='nubank'||k==='dinheiro';
+ if(!(v>0)||!ok(o.from)||!ok(o.to)||o.from===o.to)return 0;
+ const day=localDateKey(o.date)||todayISO(),pair=id(),by=(typeof currentUserName==='function'?currentUserName():''),at=new Date().toISOString();
+ const note=`Troco da venda #${String(o.saleId||'').slice(-6)}${o.client?' · '+o.client:''}: ${money(v)} pagos por ${accName(o.from)}; valor recebido a mais entrou em ${accName(o.to)}`;
+ ledger().push({id:id(),date:day,account:o.from,amount:-v,kind:'transf',pair,note,saleId:o.saleId||'',troco:true,by,createdAt:at});
+ ledger().push({id:id(),date:day,account:o.to,amount:v,kind:'transf',pair,note,saleId:o.saleId||'',troco:true,by,createdAt:at});
+ return v;
+};
 window.ckrCaixaLinhas=function(){ensureStart();const S=balances();return {rows:rowsAll(S),saldos:Object.assign({},S.b),inicio:conf().start||'',pend:{qtd:S.agQtd,valor:S.agComp}};};   // pend: pagamentos à fábrica com a Agenda BLU aguardando conciliação
 // Agenda BLU: bruto (sem os comprometidos), comprometido (pagamentos pendentes de conciliação) e disponível (já sem comprometidos e sem o bloqueado de encomendas). Somente leitura.
 window.ckrAgendaResumo=function(){ensureStart();const S=balances();return {pendentes:S.agQtd,bruto:S.agBruto,comprometido:S.agComp,disponivel:S.agDisp};};
