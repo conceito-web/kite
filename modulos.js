@@ -65,11 +65,12 @@ if(typeof baseRenderCart==='function')window.renderCart=function(){const r=baseR
 
 
 // ================= CAIXA / PDV =================
+const drawerExtra=m=>{const c=Number(m.change||0);if(!(c>0)||!m.changeFrom||!m.changeTo||m.changeFrom===m.changeTo)return 0;return (m.changeTo==='dinheiro'?c:0)-(m.changeFrom==='dinheiro'?c:0);};
 function sessionStats(s){
  const sales=new Map();
- data.movements.forEach(m=>{if(m.type!=='venda'||m.canceled||m.cashSessionId!==s.id)return;const k=m.saleId||m.id,x=sales.get(k)||{total:0,payments:m.payments||[]};x.total+=Number(m.total||0);sales.set(k,x);});
+ data.movements.forEach(m=>{if(m.type!=='venda'||m.canceled||m.cashSessionId!==s.id)return;const k=m.saleId||m.id,x=sales.get(k)||{total:0,payments:m.payments||[],extra:drawerExtra(m)};x.total+=Number(m.total||0);sales.set(k,x);});
  let total=0,cash=0;const by={};
- sales.forEach(x=>{total+=x.total;x.payments.forEach(p=>{by[p.method]=r2((by[p.method]||0)+p.amount);if(p.method==='Dinheiro')cash+=p.amount;});});
+ sales.forEach(x=>{total+=x.total;cash+=x.extra||0;x.payments.forEach(p=>{by[p.method]=r2((by[p.method]||0)+p.amount);if(p.method==='Dinheiro')cash+=p.amount;});});
  const ops=s.ops||[],sum=t=>ops.filter(o=>o.type===t).reduce((a,o)=>a+o.amount,0);
  return {count:sales.size,total:r2(total),by,cash:r2(cash),expected:r2(Number(s.opening||0)+cash+sum('suprimento')-sum('sangria'))};
 }
@@ -96,6 +97,12 @@ function render(){
  $('pdvChips').innerHTML=pays.map((p,i)=>`<span class="pdv-chip">${esc(p.method)}${p.installments>1?' '+p.installments+'x':''}${p.responsible==='fabrica'?' (fábrica)':''} ${money(p.amount)}<button type="button" data-px="${i}" aria-label="Remover pagamento">×</button></span>`).join('');
  $('pdvRestoLabel').textContent=t.change>0.009?'Troco':'Falta receber';
  $('pdvResto').textContent=money(t.change>0.009?t.change:Math.max(0,t.rest));
+ try{const bx=$('pdvTrocoBox');if(bx){const on=t.change>0.009;bx.hidden=!on;if(on)trocoNota(t.change);}}catch(_){}
+}
+const TROCO_NOME={dinheiro:'Dinheiro CAIXA',nubank:'Caixa NUBANK',blu:'Caixa BLU'};
+function trocoNota(change){
+ const k=$('pdvTrocoConta').value,L=typeof window.ckrCaixaLinhas==='function'?window.ckrCaixaLinhas():null,sd=L?Number(L.saldos[k]):NaN;
+ $('pdvTrocoNota').textContent=k==='dinheiro'?'O troco sai da gaveta (Dinheiro CAIXA).':`Ao finalizar, ${money(change)} serão descontados de ${TROCO_NOME[k]}${Number.isFinite(sd)?' (saldo atual '+money(sd)+')':''} e o valor recebido a mais fica na conta onde o pagamento entrou.`;
 }
 function clearPdvDiscount(){$('pdvDescReais').value='';$('pdvDescPct').value='';}
 function add(p,q=1){
@@ -125,7 +132,21 @@ function finish(){
  if(t.rest>0.009){toast(`Falta receber ${money(t.rest)}.`,true);return;}
  const change=t.change>0.009?t.change:0;
  const pay=pays.map(p=>({...p}));
- if(change){const cp=[...pay].reverse().find(p=>p.method==='Dinheiro'&&p.amount>=change-0.009);if(!cp){toast('O troco só pode sair de um pagamento em dinheiro.',true);return;}cp.amount=r2(cp.amount-change);}
+ let trocoInfo=null;
+ if(change){
+  const src=($('pdvTrocoConta')&&$('pdvTrocoConta').value)||'dinheiro',pixA=typeof window.ckrPixConta==='function'?window.ckrPixConta():'nubank';
+  const accOf=p=>p.method==='Dinheiro'?'dinheiro':p.method==='Pix'?pixA:'';
+  const cands=pay.filter(p=>accOf(p)&&p.amount>=change-0.009);
+  const cp=[...cands].reverse().find(p=>accOf(p)===src)||cands[cands.length-1];
+  if(!cp){toast('O valor a mais precisa estar em um pagamento em dinheiro ou Pix para gerar troco.',true);return;}
+  const to=accOf(cp);
+  if(src!==to){
+   const L=typeof window.ckrCaixaLinhas==='function'?window.ckrCaixaLinhas():null,sd=L?Number(L.saldos[src]):NaN;
+   if(Number.isFinite(sd)&&sd<change-0.009&&!confirm(`${TROCO_NOME[src]} tem só ${money(sd)}. Pagar troco de ${money(change)} mesmo assim? A conta ficará negativa.`))return;
+   trocoInfo={from:src,to};
+  }
+  cp.amount=r2(cp.amount-change);
+ }
  const payments=pay.filter(p=>p.amount>0.009);
  const client=$('pdvCliente').value.trim(),saleId=Date.now().toString(36).toUpperCase(),date=saleDateISO('pdvData'),customer=findCustomerForSale(client,''),discount=r2(t.sub-t.total);
  if(payments.length){const perr=validatePayments(payments,client);if(perr){toast(perr,true);return;}}
@@ -133,19 +154,21 @@ function finish(){
  const plan=planFifo(cart);
  const items=cart.map((it,i)=>{let lt;if(i===cart.length-1)lt=r2(t.total-alloc);else{lt=t.sub?r2(r2(it.quantity*it.price)*(t.total/t.sub)):0;alloc+=lt;}return {...it,cost:plan[i].unitCost,lineTotal:lt};});
  const fin=calcSaleFinance(items.map(it=>({lineTotal:it.lineTotal,quantity:it.quantity,unitCost:it.cost})),t.total,payments),payDet=payments.map(payLabel).join(' | ');
- const prefix=[client?`Cliente: ${client}`:'',`Venda ${saleId}`,'PDV',`Subtotal: ${money(t.sub)}`,discount?`Desconto total: ${money(discount)}`:'',`Pagamentos: ${payDet}`,change?`Troco: ${money(change)}`:''].filter(Boolean).join(' · ');
+ const prefix=[client?`Cliente: ${client}`:'',`Venda ${saleId}`,'PDV',`Subtotal: ${money(t.sub)}`,discount?`Desconto total: ${money(discount)}`:'',`Pagamentos: ${payDet}`,change?`Troco: ${money(change)}${trocoInfo?' (sai de '+TROCO_NOME[trocoInfo.from]+')':''}`:''].filter(Boolean).join(' · ');
  cart.forEach((it,i)=>{
   const p=productById(it.productId),costTotal=plan[i].costTotal;
   stockOut(p,it.quantity,plan[i].allocs);
-  recordMovement('venda',p,it.quantity,items[i].lineTotal,`${prefix} · Item ${i+1}/${cart.length}`,{client,clientCpf:customer?customer.cpf||'':'',customerId:customer?customer.id:'',note:'',taxNoteId:(window.ckrTaxNoteAtual?window.ckrTaxNoteAtual('pdv'):''),payments:fin.payments,subtotal:t.sub,discountCash:t.dc,discountPercent:t.dp,unitPrice:it.price,unitCost:items[i].cost,fifo:plan[i].allocs,costTotal,profit:fin.items[i].profit,fee:fin.items[i].fee,factoryCredit:fin.items[i].factoryCredit,saleId,date,cashSessionId:s.id,source:'pdv',cashReceived:t.paid,change});
+  recordMovement('venda',p,it.quantity,items[i].lineTotal,`${prefix} · Item ${i+1}/${cart.length}`,{client,clientCpf:customer?customer.cpf||'':'',customerId:customer?customer.id:'',note:'',taxNoteId:(window.ckrTaxNoteAtual?window.ckrTaxNoteAtual('pdv'):''),payments:fin.payments,subtotal:t.sub,discountCash:t.dc,discountPercent:t.dp,unitPrice:it.price,unitCost:items[i].cost,fifo:plan[i].allocs,costTotal,profit:fin.items[i].profit,fee:fin.items[i].fee,factoryCredit:fin.items[i].factoryCredit,saleId,date,cashSessionId:s.id,source:'pdv',cashReceived:t.paid,change,changeFrom:trocoInfo?trocoInfo.from:'',changeTo:trocoInfo?trocoInfo.to:''});
  });
  const rec={id:saleId,date,client,note:'',items,subtotal:t.sub,discount,total:t.total,payments:fin.payments,paid:t.paid,change};
  receivables().push(...buildReceivables(saleId,client,customer,fin.payments,date));markQuoteSold(saleId,'pdv');
  cart=[];pays=[];['pdvCliente','pdvDescReais','pdvDescPct','pdvPagValor','pdvBusca'].forEach(k=>$(k).value='');setSaleDateToday();$('pdvPagMetodo').value='';pdvSync();
+ if(trocoInfo&&typeof window.ckrRegistrarTroco==='function')window.ckrRegistrarTroco({saleId,client,date,amount:change,from:trocoInfo.from,to:trocoInfo.to});
+ if($('pdvTrocoConta'))$('pdvTrocoConta').value='dinheiro';
  if(saveData()){
   lastReceipt=rec;
   $('pdvPos').hidden=false;
-  $('pdvPosTexto').textContent=`Venda ${saleId} registrada${change?` · troco ${money(change)}`:''}.`;
+  $('pdvPosTexto').textContent=`Venda ${saleId} registrada${change?` · troco ${money(change)}${trocoInfo?' pago por '+TROCO_NOME[trocoInfo.from]:''}`:''}.`;
   toast('Venda registrada e estoque atualizado.');
  }
  render();$('pdvBusca').focus();
@@ -189,6 +212,7 @@ $('pdvSangria').addEventListener('click',()=>cashOp('sangria'));
 $('pdvSuprimento').addEventListener('click',()=>cashOp('suprimento'));
 $('pdvFechar').addEventListener('click',closeCash);
 $('pdvFinalizar').addEventListener('click',finish);
+$('pdvTrocoConta').addEventListener('change',render);
 $('pdvImprimir').addEventListener('click',()=>{if(lastReceipt)printCoupon(lastReceipt);});
 $('pdvPdf').addEventListener('click',()=>{if(lastReceipt)createReceiptPdf(lastReceipt);});
 $('pdvCliente').addEventListener('input',()=>{clearPdvDiscount();render();});
