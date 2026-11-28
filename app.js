@@ -635,13 +635,30 @@ function updateSaleProfitLabel(){
  let old=[];if(editingSale)old=data.movements.filter(m=>m.type==='venda'&&(m.saleId||m.id)===editingSale.saleId&&!m.canceled);
  showProfitPct('vendaLucroPct',saleProfitPct(lines,saleTotals().total,readPayments(),old));
 }
+const CHANGE_ACC_NAME={dinheiro:'Dinheiro CAIXA',nubank:'Caixa NUBANK',blu:'Caixa BLU'};
+// Troco da venda: o valor a mais precisa estar em um pagamento em dinheiro ou Pix. Retorna qual pagamento será reduzido e de onde o troco sai.
+function saleChangeInfo(payments,change){
+ const pixA=typeof window.ckrPixConta==='function'?window.ckrPixConta():'nubank';
+ const accOf=p=>p.method==='Dinheiro'?'dinheiro':p.method==='Pix'?pixA:'';
+ const sel=document.getElementById('vendaTrocoConta'),src=(sel&&sel.value)||'dinheiro';
+ const cands=payments.filter(p=>accOf(p)&&p.amount>=change-0.009);
+ const cp=[...cands].reverse().find(p=>accOf(p)===src)||cands[cands.length-1];
+ return {ok:!!cp,cp,src,to:cp?accOf(cp):''};
+}
+function syncSaleChangeBox(on,change){
+ const box=document.getElementById('vendaTrocoBox');if(!box)return;
+ box.hidden=!on;if(!on)return;
+ const k=document.getElementById('vendaTrocoConta').value,L=typeof window.ckrCaixaLinhas==='function'?window.ckrCaixaLinhas():null,sd=L?Number(L.saldos[k]):NaN;
+ document.getElementById('vendaTrocoNota').textContent=k==='dinheiro'?'O troco sai da gaveta (Dinheiro CAIXA).':`Ao confirmar, ${money(change)} serão descontados de ${CHANGE_ACC_NAME[k]}${Number.isFinite(sd)?' (saldo atual '+money(sd)+')':''} e o valor recebido a mais fica na conta onde o pagamento entrou.`;
+}
 function updatePaymentSummary(){
  const total=saleTotals().total,payments=readPayments(),received=Math.round(payments.reduce((s,x)=>s+x.amount,0)*100)/100,remaining=Math.round((total-received)*100)/100;
  document.getElementById('totalRecebido').textContent=money(received);document.getElementById('saldoRestante').textContent=money(Math.max(0,remaining));
  const notice=document.getElementById('avisoPagamento');
  if(remaining>0.009){notice.textContent=`Falta receber ${money(remaining)} para completar a venda.`;notice.classList.remove('payment-ok','payment-error');}
- else if(remaining< -0.009){notice.textContent=`Os pagamentos ultrapassam o total em ${money(-remaining)}.`;notice.classList.remove('payment-ok');notice.classList.add('payment-error');}
+ else if(remaining< -0.009){const ci=saleChangeInfo(payments,-remaining);if(ci.ok){notice.textContent=`Troco de ${money(-remaining)}: escolha abaixo de qual conta ele sai.`;notice.classList.remove('payment-error');notice.classList.add('payment-ok');}else{notice.textContent=`Os pagamentos ultrapassam o total em ${money(-remaining)}. O valor a mais precisa estar em um pagamento em dinheiro ou Pix para virar troco.`;notice.classList.remove('payment-ok');notice.classList.add('payment-error');}}
  else{notice.textContent='Pagamento completo: o total da venda foi quitado.';notice.classList.add('payment-ok');notice.classList.remove('payment-error');}
+ try{syncSaleChangeBox(remaining< -0.009&&saleChangeInfo(payments,-remaining).ok,-remaining);}catch(_){}
  const fin=document.getElementById('resumoFinanceiro');
  if(fin){
   const done=payments.filter(x=>x.method&&x.amount>0).map(enrichPayment),fee=round2(done.reduce((s,x)=>s+x.fee,0)),fab=round2(done.reduce((s,x)=>s+x.factoryCredit,0)),prom=round2(done.filter(x=>x.method===PM.PROM).reduce((s,x)=>s+x.amount,0));
@@ -650,6 +667,7 @@ function updatePaymentSummary(){
  }
  updateSaleProfitLabel();
 }
+{const tc=document.getElementById('vendaTrocoConta');if(tc)tc.addEventListener('change',()=>updatePaymentSummary());}
 function updateSalePreview(){
  const p=productById(document.getElementById('vendaProduto').value);if(p&&document.activeElement!==document.getElementById('vendaPreco'))document.getElementById('vendaPreco').value=Number(p.price).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const t=saleTotals();document.getElementById('subtotalVendaPreview').textContent=money(t.subtotal);document.getElementById('totalVendaPreview').textContent=money(t.total);updatePaymentSummary();
@@ -722,7 +740,19 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  const need={};saleCart.forEach(item=>{need[item.productId]=(need[item.productId]||0)+item.quantity;});
  for(const item of saleCart){const p=productById(item.productId);if(!p||need[item.productId]>Number(p.stock)+(oldQty[item.productId]||0)){toast(`Estoque insuficiente ou produto removido: ${item.name}.`,true);return;}}
  {const perr=validatePayments(payments,client);if(perr){toast(perr,true);return;}}
- if(Math.abs(received-totals.total)>0.009){toast(`Os pagamentos devem somar exatamente ${money(totals.total)}. Saldo: ${money(totals.total-received)}.`,true);return;}
+ let trocoInfo=null,change=0;
+ if(received-totals.total>0.009){
+  change=Math.round((received-totals.total)*100)/100;
+  const ci=saleChangeInfo(payments,change);
+  if(!ci.ok){toast('O valor a mais precisa estar em um pagamento em dinheiro ou Pix para gerar troco.',true);return;}
+  if(ci.src!==ci.to){
+   const L=typeof window.ckrCaixaLinhas==='function'?window.ckrCaixaLinhas():null,sd=L?Number(L.saldos[ci.src]):NaN;
+   if(Number.isFinite(sd)&&sd<change-0.009&&!confirm(`${CHANGE_ACC_NAME[ci.src]} tem só ${money(sd)}. Pagar troco de ${money(change)} mesmo assim? A conta ficará negativa.`))return;
+   trocoInfo={from:ci.src,to:ci.to};
+  }
+  ci.cp.amount=Math.round((ci.cp.amount-change)*100)/100;
+  for(let i=payments.length-1;i>=0;i--)if(payments[i].amount<=0.009)payments.splice(i,1);
+ }else if(Math.abs(received-totals.total)>0.009){toast(`Os pagamentos devem somar exatamente ${money(totals.total)}. Saldo: ${money(totals.total-received)}.`,true);return;}
  const paymentDetails=payments.map(payLabel).join(' | ');
  const discount= Math.round((totals.subtotal-totals.total)*100)/100;let allocated=0;
  const receiptItems=saleCart.map((item,index)=>{const raw=Math.round(item.quantity*item.price*100)/100;let lineTotal;if(index===saleCart.length-1)lineTotal=Math.round((totals.total-allocated)*100)/100;else{lineTotal=totals.subtotal?Math.round(raw*(totals.total/totals.subtotal)*100)/100:0;allocated+=lineTotal;}return {...item,lineTotal};});
@@ -732,8 +762,8 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  const saleId=wasEditing?editingSale.saleId:Date.now().toString(36).toUpperCase();
  const date=saleDateISO('vendaData',wasEditing?editingSale.date:null);
  const customer=findCustomerForSale(client,'');
- const detailPrefix=[client?`Cliente: ${client}`:'',`Venda ${saleId}`,wasEditing?'Venda editada':'',`Subtotal: ${money(totals.subtotal)}`,discount?`Desconto total: ${money(discount)}`:'',`Pagamentos: ${paymentDetails}`,note].filter(Boolean).join(' · ');
- const snapshot={id:saleId,date,client,note,items:receiptItems,subtotal:totals.subtotal,discount,total:totals.total,payments:fin.payments};
+ const detailPrefix=[client?`Cliente: ${client}`:'',`Venda ${saleId}`,wasEditing?'Venda editada':'',`Subtotal: ${money(totals.subtotal)}`,discount?`Desconto total: ${money(discount)}`:'',`Pagamentos: ${paymentDetails}`,change?`Troco: ${money(change)}${trocoInfo?' (sai de '+CHANGE_ACC_NAME[trocoInfo.from]+')':''}`:'',note].filter(Boolean).join(' · ');
+ const snapshot={id:saleId,date,client,note,items:receiptItems,subtotal:totals.subtotal,discount,total:totals.total,payments:fin.payments,paid:received,change};
  // A partir daqui os dados são alterados (todas as validações já passaram).
  let insertAt=0;
  if(wasEditing){
@@ -746,7 +776,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
   const unitCost=plan[index].unitCost,costTotal=plan[index].costTotal;
   stockOut(p,item.quantity,plan[index].allocs);
   const detail=[detailPrefix,`Item ${index+1}/${saleCart.length}`].filter(Boolean).join(' · ');
-  const extra={client,clientCpf:customer?customer.cpf||'':'',customerId:customer?customer.id:'',note,payments:fin.payments,subtotal:totals.subtotal,discountCash:totals.discountCash,discountPercent:totals.discountPercent,unitPrice:item.price,unitCost,costTotal,profit:fin.items[index].profit,fee:fin.items[index].fee,factoryCredit:fin.items[index].factoryCredit,saleId,date,fifo:plan[index].allocs,taxNoteId:(window.ckrTaxNoteAtual?window.ckrTaxNoteAtual('venda'):'')};
+  const extra={client,clientCpf:customer?customer.cpf||'':'',customerId:customer?customer.id:'',note,payments:fin.payments,subtotal:totals.subtotal,discountCash:totals.discountCash,discountPercent:totals.discountPercent,unitPrice:item.price,unitCost,costTotal,profit:fin.items[index].profit,fee:fin.items[index].fee,factoryCredit:fin.items[index].factoryCredit,saleId,date,fifo:plan[index].allocs,taxNoteId:(window.ckrTaxNoteAtual?window.ckrTaxNoteAtual('venda'):''),cashReceived:received,change,changeFrom:trocoInfo?trocoInfo.from:'',changeTo:trocoInfo?trocoInfo.to:''};
   if(wasEditing){extra.editedAt=new Date().toISOString();extra.editedBy=currentUserName();}
   recordMovement('venda',p,item.quantity,receiptItems[index].lineTotal,detail,extra);
  });
@@ -754,6 +784,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  if(wasEditing){const created=data.movements.splice(0,saleCart.length);data.movements.splice(insertAt,0,...created);}
  data.receivables=receivables().filter(r=>r.saleId!==saleId);
  receivables().push(...buildReceivables(saleId,client,customer,fin.payments,date));if(window.markQuoteSold)window.markQuoteSold(saleId,'venda');if(window.ckrEncomendaDone)window.ckrEncomendaDone(saleId);
+ if(change>0&&trocoInfo&&typeof window.ckrRegistrarTroco==='function'){if(wasEditing&&window.ckrRemoverTroco)window.ckrRemoverTroco(saleId);window.ckrRegistrarTroco({saleId,client,date,amount:change,from:trocoInfo.from,to:trocoInfo.to});}
  if(saveData()){
   lastReceipt=snapshot;saleCart=[];exitSaleEdit();e.target.reset();setSaleDateToday();document.getElementById('linhasPagamento').innerHTML='';addPaymentRow();document.getElementById('reciboAcoes').hidden=false;
   document.getElementById('reciboStatus').textContent=wasEditing?`Venda ${saleId} atualizada. Baixe o PDF atualizado e envie ao cliente.`:`Venda ${saleId} registrada. Baixe o PDF e envie ao cliente.`;
@@ -921,8 +952,9 @@ async function cancelSale(saleId){
  const snapshotMov=s.movements.map(m=>({m,canceled:m.canceled,canceledAt:m.canceledAt,canceledBy:m.canceledBy,fiscalNoteOnCancel:m.fiscalNoteOnCancel}));
  const snapshotRece=receivables().filter(r=>r.saleId===s.id).map(r=>({r,canceled:r.canceled}));
  const snapNote=nota?{fiscalStatus:nota.fiscalStatus,fiscalStatusCheckedAt:nota.fiscalStatusCheckedAt,fiscalStatusCheckedBy:nota.fiscalStatusCheckedBy,fiscalStatusSaleId:nota.fiscalStatusSaleId,events:Array.isArray(nota.fiscalStatusEvents)?nota.fiscalStatusEvents.slice():undefined}:null;
- const snapProducts=[];
+ const snapProducts=[];let trocoBack=[];
  try{
+  if(typeof window.ckrRemoverTroco==='function')trocoBack=window.ckrRemoverTroco(s.id);
   receivables().forEach(r=>{if(r.saleId===s.id)r.canceled=true;});
   s.movements.forEach(m=>{
    if(m.canceled)return;
@@ -939,6 +971,7 @@ async function cancelSale(saleId){
   }
   if(saveData()!==true)throw Error('Não foi possível gravar o cancelamento.');
  }catch(err){
+  if(typeof window.ckrRestaurarTroco==='function')window.ckrRestaurarTroco(trocoBack);
   snapshotRece.forEach(x=>{if(x.canceled===undefined)delete x.r.canceled;else x.r.canceled=x.canceled;});
   snapshotMov.forEach(x=>{for(const f of ['canceled','canceledAt','canceledBy','fiscalNoteOnCancel']){if(x[f]===undefined)delete x.m[f];else x.m[f]=x[f];}});
   snapProducts.forEach(x=>{x.p.stock=x.stock;if(x.cost===undefined)delete x.p.cost;else x.p.cost=x.cost;if(x.layers===undefined)delete x.p.layers;else x.p.layers=x.layers;});
