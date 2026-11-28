@@ -654,6 +654,7 @@
                 <div class="payment-summary"><div><span>Total recebido</span><strong id="totalRecebido">R$ 0,00</strong></div><div><span>Saldo restante</span><strong id="saldoRestante">R$ 0,00</strong></div></div>
                 <p id="avisoPagamento" class="payment-notice">Informe as formas de pagamento até completar o total da venda.</p>
                 <p id="resumoFinanceiro" class="pay-hint" hidden></p>
+                <div id="vendaTrocoBox" class="field" hidden><label class="field">Troco sai de qual conta?<select id="vendaTrocoConta"><option value="dinheiro">Dinheiro CAIXA (gaveta)</option><option value="nubank">Caixa NUBANK (Pix)</option><option value="blu">Caixa BLU</option></select></label><small id="vendaTrocoNota" class="pay-hint"></small></div>
               </section>
               <label class="field">Observação (opcional)<input id="vendaObs" maxlength="180" placeholder="Observação da venda"></label>
               <button class="button button-primary full-button" type="submit"><b id="confirmarVendaTexto" style="font:inherit">Confirmar venda e baixar estoque</b> <span>→</span></button>
@@ -1341,7 +1342,7 @@
                 <div class="pdv-pay"><label class="field">Pagamento<select id="pdvPagMetodo"><option value="">Selecione...</option><option>Dinheiro</option><option>Pix</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Link de pagamento (Blu)</option><option>Promissória</option></select></label><label class="field">Valor (R$)<input id="pdvPagValor" type="text" inputmode="numeric" autocomplete="off" placeholder="0,00"></label><button class="button button-light" id="pdvPagAdd" type="button">Adicionar</button></div>
                 <div id="pdvPagExtra" class="payment-card-options pdv-pag-extra" hidden></div>
                 <div id="pdvChips" class="pdv-chips"></div>
-                <div class="pdv-total"><span id="pdvRestoLabel">Falta receber</span><strong id="pdvResto">R$ 0,00</strong></div>
+                <div class="pdv-total"><span id="pdvRestoLabel">Falta receber</span><strong id="pdvResto">R$ 0,00</strong></div><div id="pdvTrocoBox" class="field" hidden><label class="field">Troco sai de qual conta?<select id="pdvTrocoConta"><option value="dinheiro">Dinheiro CAIXA (gaveta)</option><option value="nubank">Caixa NUBANK (Pix)</option><option value="blu">Caixa BLU</option></select></label><small id="pdvTrocoNota" class="pay-hint"></small></div>
                 <p id="pdvOrcAviso" class="pay-hint" hidden></p>
                 <button class="button button-primary full-button" id="pdvFinalizar" type="button">Finalizar venda (F2)</button>
                 <div class="field qphoto" id="pdvFotoBox"><span>Foto extra do orçamento (opcional)</span><div class="qphoto-row"><label class="qphoto-drop" for="pdvFotoInput" id="pdvFotoDrop"><b>📷</b><span class="qphoto-txt"> Adicionar foto</span><input type="file" accept="image/*" id="pdvFotoInput" hidden></label><img id="pdvFotoPrev" class="qphoto-prev" alt="Foto do produto" hidden><button type="button" class="button button-light button-small" id="pdvFotoRemover" hidden>Remover foto</button></div></div>
@@ -1576,8 +1577,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" referrerpolicy="no-referrer"></script>
-  <script src="app.js?v=132"></script>
-  <script src="modulos.js?v=132"></script>
+  <script src="app.js?v=133"></script>
+  <script src="modulos.js?v=133"></script>
   <script src="encomendas.js?v=132"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:''};
@@ -1960,7 +1961,7 @@
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=132"></script>
+  <script src="caixa.js?v=133"></script>
   <script src="impostos.js?v=15"></script>
   <script src="dre.js?v=126"></script>
   <script src="fluxo.js?v=2"></script>
