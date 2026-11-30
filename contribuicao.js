@@ -36,13 +36,13 @@
       return monthCache[k]={rate:real/base,source:'Alíquota média estimada a partir do Simples do mês e das notas vigentes',adjusted:!!((ap.meses||[]).some(a=>a.ajustado))};
     }catch(e){return monthCache[k]={rate:null,source:'Falha ao consultar o Simples do período'};}
   }
-  function allSales(){
+  function allSales(contracted=false){
     const map=new Map();
-    (Array.isArray(data.movements)?data.movements:[]).forEach(m=>{
+    (contracted?window.ckrVendasComerciais():(Array.isArray(data.movements)?data.movements:[])).forEach(m=>{
       if(m.type!=='venda'||m.canceled)return;
       const id=String(m.saleId||m.id||'');if(!id)return;
       let s=map.get(id);if(!s){s={id,client:m.client||'',date:m.date,lines:[],payments:Array.isArray(m.payments)?m.payments:[],taxNoteId:m.taxNoteId||''};map.set(id,s);}
-      s.lines.push(m);if(!s.client&&m.client)s.client=m.client;
+      s.lines.push(m);if(m.contracted)s.contracted=true;if(!s.client&&m.client)s.client=m.client;
       if(m.taxNoteId)s.taxNoteId=m.taxNoteId;
     });
     return Array.from(map.values()).map(s=>{
@@ -59,7 +59,7 @@
       s.note=s.taxNoteId?allNotes().find(n=>n.id===s.taxNoteId):null;
       s.noteIssue=!!(s.note&&s.note.fiscalStatus==='cancelada');
       s.invoiceDiff=s.note&&hasNum(s.note.value)&&Math.abs(Number(s.note.value)-s.revenue)>0.025 ? n2(Number(s.note.value)-s.revenue):null;
-      s.remarks=[];
+      s.remarks=[];if(s.contracted&&s.lines.some(m=>!m.contractCostConfirmed))s.remarks.push('Custo gravado em encomenda histórica, confirmar com a fábrica');if(s.contracted&&s.lines.some(m=>m.contractPending))s.remarks.push('Contratação pendente de entrega; resultado não realizado na DRE');if(s.contracted&&s.lines.some(m=>m.contractMismatch))s.remarks.push('Valor da entrega diverge da contratação registrada; revisar origem');
       if(!s.taxNoteId)s.remarks.push('Nota fiscal não vinculada ao registro comercial');
       else if(!s.note)s.remarks.push('Referência da nota não localizada no módulo Impostos');
       if(s.invoiceDiff!==null)s.remarks.push('Valor da nota vinculada difere da venda comercial; verificar se houve emissão parcial, serviços ou devolução');
@@ -70,7 +70,7 @@
       // Só conta frete quando a despesa estiver explicitamente vinculada à venda.
       s.freight=n2((Array.isArray(data.expenses)?data.expenses:[]).filter(x=>String(x.saleId||'')===s.id&&!x.forecast&&!x.canceled&&(x.dre==='frete'||/frete|entrega|transporte/i.test(String(x.category||'')+' '+String(x.description||'')))).reduce((a,x)=>a+Number(x.amount||0),0));
       s.issues=[];
-      if(s.cmv===null)s.issues.push('CMV PEPS ausente ou zerado');
+      if(s.cmv===null)s.issues.push(s.contracted?'Custo contratado ausente ou zerado':'CMV PEPS ausente ou zerado');
       if(s.fees===null)s.issues.push('Taxa da forma de pagamento não registrada');
       if(s.payments.some(ownCardWithoutFee)&&s.fees===0)s.issues.push('Tarifa de cartão próprio igual a zero sem comprovação');
       if(s.tax===null)s.issues.push('Imposto estimado indisponível');
@@ -83,9 +83,9 @@
       return s;
     }).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   }
-  function model(month){
+  function model(month,contracted=false){
     Object.keys(monthCache).forEach(k=>delete monthCache[k]);
-    const all=allSales().filter(s=>s.month===month);
+    const all=allSales(contracted).filter(s=>s.month===month);
     const ok=all.filter(s=>s.complete);
     const revenue=n2(ok.reduce((v,s)=>v+s.revenue,0));
     const cmv=n2(ok.reduce((v,s)=>v+s.cmv,0));
@@ -102,14 +102,14 @@
     if(!panel.classList.contains('active'))return;
     const k=$('mcMonth').value;
     if(!/^\d{4}-\d{2}$/.test(k))return;
-    current=model(k);const r=current;
+    current=model(k,$('mcBasis')?.value==='contracted');const r=current;
     $('mcVal').textContent=r.ok.length?brMoney(r.mc):'—';
     $('mcPct').textContent=r.percent===null?'—':pct(r.percent);
     $('mcRevenue').textContent=r.ok.length?brMoney(r.revenue):'—';
     $('mcCosts').textContent=r.ok.length?brMoney(r.cmv+r.fees+r.tax+r.freights):'—';
     $('mcCoverage').textContent=`${r.ok.length} de ${r.all.length} venda(s) calculáveis`;
     $('mcSummary').textContent=r.all.length===0?'Nenhuma venda comercial ativa neste período.':r.ok.length===0?'Nenhuma venda possui informações suficientes para calcular a margem.':r.ok.length!==r.all.length?'ATENÇÃO — Margem PARCIAL: parte do faturamento não entrou no indicador.':'Margem de contribuição gerencial ESTIMADA sobre as vendas analisáveis.';
-    $('mcTaxInfo').textContent='A distribuição do Simples entre vendas é estimativa gerencial, não apuração por documento. Os efeitos fiscais de cancelamentos e devoluções requerem conferência separada. Serviços não incluídos.';
+    $('mcTaxInfo').textContent=($('mcBasis')?.value==='contracted'?'Contratação: custo garantido registrado na encomenda; taxas e imposto estimados. Não é resultado realizado. ':'Entrega: custo PEPS realizado. ')+'A distribuição do Simples entre vendas é estimativa gerencial, não apuração por documento. Os efeitos fiscais de cancelamentos e devoluções requerem conferência separada. Serviços não incluídos.';
     $('mcCoveragePct').textContent=r.all.length?pct(r.coverage):'—';
     $('mcCoverageMoney').textContent=`${brMoney(r.revenue)} analisáveis de ${brMoney(r.totalRevenue)} em vendas ativas`;
     $('mcCoverageBar').setAttribute('aria-valuenow',String(Math.round(r.coverage)));
@@ -138,9 +138,9 @@
     const s=current&&current.all.find(s=>s.id===id);if(!s)return;
     const issues=[...s.issues,...s.remarks];
     const txText=s.taxRate===null?'Imposto não estimável':`${pct(s.taxRate*100)} (alíquota efetiva média estimada, não do cupom)`;
-    const pairs=[['Receita após descontos',brMoney(s.revenue)],['CMV PEPS',s.cmv===null?'Indisponível':brMoney(s.cmv)],['Simples Nacional',s.tax===null?'Indisponível':brMoney(s.tax)],['Taxas de pagamento',s.fees===null?'Indisponível':brMoney(s.fees)],['Entregas vinculadas',brMoney(s.freight)],['Margem de contribuição',s.mc===null?'Não calculada':brMoney(s.mc)],['Margem (%)',s.margin===null?'—':pct(s.margin)]];
+    const pairs=[['Receita após descontos',brMoney(s.revenue)],[s.contracted?'Custo contratado':'CMV PEPS',s.cmv===null?'Indisponível':brMoney(s.cmv)],['Simples Nacional',s.tax===null?'Indisponível':brMoney(s.tax)],['Taxas de pagamento',s.fees===null?'Indisponível':brMoney(s.fees)],['Entregas vinculadas',brMoney(s.freight)],['Margem de contribuição',s.mc===null?'Não calculada':brMoney(s.mc)],['Margem (%)',s.margin===null?'—':pct(s.margin)]];
     const el=$('mcDetail');el.hidden=false;
-    el.innerHTML=`<h3>Composição da venda ${escapeHtml(s.id)}</h3><p>${escapeHtml(dateBR(s.date))} · ${escapeHtml(s.client||'Cliente não identificado')} · ${s.lines.length} item(ns) · ${escapeHtml(s.taxNoteId?'Nota vinculada: '+(s.note?.number||s.taxNoteId):'Sem nota vinculada no registro')}</p><p>Taxação utilizada: ${escapeHtml(txText)}. Os pagamentos vinculados não são receitas adicionais.</p><table><tbody>${pairs.map(([l,v])=>`<tr><td>${escapeHtml(l)}</td><td>${escapeHtml(v)}</td></tr>`).join('')}</tbody></table><div class="mc-detail-items"><b>Itens e custos registrados (PEPS):</b><ul>${s.lines.map(m=>`<li>${escapeHtml(m.productName||'Produto não identificado')} · ${escapeHtml(String(m.quantity||0))} un. · Receita ${brMoney(Number(m.total||0))} · Custo ${hasNum(m.costTotal)?brMoney(Number(m.costTotal)):'não disponível'}</li>`).join('')}</ul></div>${issues.length?`<div class="mc-detail-warnings"><b>Verificações necessárias</b>${issues.map(i=>`<p>• ${escapeHtml(i)}</p>`).join('')}</div>`:'<p>Sem ressalvas adicionais identificadas nos campos disponíveis. A tributação permanece estimada.</p>'}<button type="button" id="mcCloseDetail" class="button button-light button-small">Fechar detalhamento</button>`;
+    el.innerHTML=`<h3>Composição da venda ${escapeHtml(s.id)}</h3><p>${escapeHtml(dateBR(s.date))} · ${escapeHtml(s.client||'Cliente não identificado')} · ${s.lines.length} item(ns) · ${escapeHtml(s.taxNoteId?'Nota vinculada: '+(s.note?.number||s.taxNoteId):'Sem nota vinculada no registro')}</p><p>Taxação utilizada: ${escapeHtml(txText)}. Os pagamentos vinculados não são receitas adicionais.</p><table><tbody>${pairs.map(([l,v])=>`<tr><td>${escapeHtml(l)}</td><td>${escapeHtml(v)}</td></tr>`).join('')}</tbody></table><div class="mc-detail-items"><b>Itens e custos registrados (${s.contracted?'contratados':'PEPS'}):</b><ul>${s.lines.map(m=>`<li>${escapeHtml(m.productName||'Produto não identificado')} · ${escapeHtml(String(m.quantity||0))} un. · Receita ${brMoney(Number(m.total||0))} · Custo ${hasNum(m.costTotal)?brMoney(Number(m.costTotal)):'não disponível'}</li>`).join('')}</ul></div>${issues.length?`<div class="mc-detail-warnings"><b>Verificações necessárias</b>${issues.map(i=>`<p>• ${escapeHtml(i)}</p>`).join('')}</div>`:'<p>Sem ressalvas adicionais identificadas nos campos disponíveis. A tributação permanece estimada.</p>'}<button type="button" id="mcCloseDetail" class="button button-light button-small">Fechar detalhamento</button>`;
     $('mcCloseDetail').addEventListener('click',()=>{el.hidden=true;});
     el.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
@@ -179,7 +179,7 @@
   }
   function init(){
     const d=new Date();$('mcMonth').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-    $('mcMonth').addEventListener('change',render);
+    $('mcMonth').addEventListener('change',render);$('mcBasis')?.addEventListener('change',render);
     $('mcExport').addEventListener('click',exportAudit);
     $('mcSearch').addEventListener('input',render);
     $('mcSale').addEventListener('change',fillSale);
