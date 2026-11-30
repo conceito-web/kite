@@ -1243,7 +1243,7 @@
         </section>
 
         <section class="panel" id="panel-dre">
-          <div class="page-heading"><div><p class="eyebrow">FINANCEIRO</p><h1>DRE</h1><p class="subtitle">Demonstração do Resultado do Exercício: receita, deduções, CMV, despesas e resultado do período, com base nas vendas, nos serviços, no Simples Nacional e nas despesas lançadas.</p></div><button class="button button-light" id="dreCsv" type="button">⬇ Exportar CSV</button></div>
+          <div class="page-heading"><div><p class="eyebrow">FINANCEIRO</p><h1>DRE</h1><p class="subtitle">Demonstração do resultado por competência: vendas entregues, CMV, despesas normais e eventuais, resultado financeiro e lucro. Visão de controladoria sujeita à conciliação contábil.</p></div><button class="button button-light" id="dreCsv" type="button">⬇ Exportar CSV</button></div>
 
           <section class="surface form-surface">
             <div class="surface-heading"><div><h2>Período da análise</h2><p id="drePeriodoDesc"></p></div></div>
@@ -1262,6 +1262,15 @@
           </div>
 
           <section class="surface list-surface" style="margin-bottom:17px">
+            <div class="surface-heading"><div><h2>Análise de controladoria</h2><p>Subtotais da mesma DRE; não são valores adicionais ao lucro.</p></div></div>
+            <div class="stats-grid fin-stats" style="padding:0 16px 12px">
+              <article class="stat-card"><div class="stat-label">Operacional antes dos eventuais</div><strong id="dreNormal">—</strong></article>
+              <article class="stat-card"><div class="stat-label">Despesas eventuais</div><strong id="dreEventuais">—</strong></article>
+              <article class="stat-card"><div class="stat-label">Resultado financeiro</div><strong id="dreFinanceiro">—</strong></article>
+              <article class="stat-card"><div class="stat-label">Despesas reconhecidas a pagar*</div><strong id="drePendentes">—</strong><div class="stat-foot">*Sem DAS e quitações de compras.</div></article>
+            </div><p id="dreQualidade" class="fin-meta-text" style="padding:0 16px 12px"></p>
+          </section>
+          <section class="surface list-surface" style="margin-bottom:17px">
             <div class="surface-heading"><div><h2>Demonstração do resultado</h2><p>Valores e percentual sobre a receita de vendas</p></div></div>
             <div class="table-wrap"><table class="dre-table"><thead><tr><th>DESCRIÇÃO</th><th>VALOR</th><th>% DA RECEITA</th></tr></thead><tbody id="dreCorpo"></tbody></table></div>
           </section>
@@ -1270,7 +1279,7 @@
 
           <section class="surface list-surface">
             <div class="surface-heading responsive-heading"><div><h2>Despesas do período e linha da DRE</h2><p id="dreDespResumo"></p></div></div>
-            <p class="fin-meta-text" style="padding:0 16px 10px">Cada despesa cai automaticamente numa linha da DRE. Se estiver na linha errada, escolha a correta ao lado; também dá para mudar o mês de competência.</p>
+            <p class="fin-meta-text" style="padding:0 16px 10px">Cada despesa cai automaticamente numa linha da DRE. Se estiver na linha errada, escolha a correta ao lado; também dá para informar o mês de competência explícito. Escolher uma regra automática limpa o mês explícito.</p>
             <div class="table-wrap"><table><thead><tr><th>DATA</th><th>DESCRIÇÃO</th><th>VALOR</th><th>LINHA DA DRE / COMPETÊNCIA</th></tr></thead><tbody id="dreDespLista"></tbody></table></div>
           </section>
 
@@ -1975,7 +1984,7 @@
   </script>
   <script src="caixa.js?v=137"></script>
   <script src="impostos.js?v=15"></script>
-  <script src="dre.js?v=135"></script>
+  <script src="dre.js?v=139"></script>
   <script src="fluxo.js?v=134"></script>
   <script src="dashboard.js?v=138"></script>
   <script src="contribuicao.js?v=137"></script>
@@ -2001,7 +2010,7 @@
     if (!/^\d{4}-\d{2}$/.test(month)) return {valid:false,reason:'Escolha um mês válido.'};
     if(typeof window.ckrContribuicaoAnalise!=='function')return {valid:false,reason:'O módulo Margem de contribuição não está carregado.'};
     if(typeof window.ckrDrePontoEquilibrioPeriodo!=='function')return {valid:false,reason:'A fonte de despesas fixas da DRE não está disponível. Atualize dre.js.'};
-    const m=window.ckrContribuicaoAnalise(month);
+    const m=window.ckrContribuicaoAnalise(month,false);
     const d=window.ckrDrePontoEquilibrioPeriodo(`${month}-01`,monthEnd(month));
     const r=Number(m.percent)/100;
     if(!m.ok?.length||!Number.isFinite(r)||r<=0||!(m.revenue>0))return {valid:false,month,marginData:m,dreData:d,reason:'Não há margem de contribuição positiva e calculável neste mês. Não é possível estimar um ponto de equilíbrio com os dados disponíveis.'};
@@ -2071,7 +2080,10 @@
     if(a.partial)alerts.push(`Margem parcialmente analisável: ${m.incomplete.length} venda(s) fora do cálculo; o equilíbrio utiliza somente o mix analisado.`);
     if(a.reviewed>0)alerts.push(`${a.reviewed} venda(s) da margem possuem alertas de conferência de notas, pagamentos ou outros dados. Cobertura de ${pct(m.coverage)} não equivale à confiabilidade auditada.`);
     alerts.push('A tributação da margem é um rateio gerencial do Simples, não uma apuração fiscal por venda.');
-    alerts.push('As despesas fixas são as linhas assim classificadas na DRE por competência, inclusive lançamentos ainda sujeitos a revisão; despesas não provisionadas não entram automaticamente.');
+    alerts.push('Base normal: linhas operacionais normais e folha de vendas (salários e FGTS), por competência. Eventuais não integram a base. Verifique custos mistos e provisões não lançadas.');
+    if(d.eventualExpenses>0)alerts.push(`Despesas eventuais de ${money(d.eventualExpenses)} não compõem a base normal do equilíbrio, mas reduzem o resultado da DRE.`);
+    if(d.operatingVariable>0)alerts.push(`Despesas operacionais variáveis de ${money(d.operatingVariable)} não compõem a base fixa e ainda não são rateadas automaticamente na margem por venda; ajuste o cenário.`);
+    if(d.unreviewedOther>0)alerts.push(`Outras despesas operacionais de ${money(d.unreviewedOther)} ainda na base normal; revise a classificação.`);
     if(d.salesCommission>0||d.sellingFreight>0)alerts.push(`Existem despesas de venda na DRE (comissões ${money(d.salesCommission)}; fretes ${money(d.sellingFreight)}) que precisam ser conferidas quanto à natureza variável e ao possível vínculo com vendas.`);
     if(d.financialExpenses>0)alerts.push(`Despesas financeiras diversas de ${money(d.financialExpenses)} no mês estão fora deste equilíbrio operacional. Verifique se alguma parcela é recorrente/fixa antes de usar a meta como definitiva.`);
     if(d.serviceRevenue>0)alerts.push(`Receitas de serviços de ${money(d.serviceRevenue)} aparecem na DRE, mas não compõem a margem de mercadorias usada nesta análise.`);
