@@ -105,8 +105,11 @@ function autoEntries(){
  first.forEach((m,k)=>{
   const day=localDateKey(m.date);if(!day)return;
   // Sinal de encomenda entregue: o pagamento mantém a data em que o cliente pagou (paidDate), não a data da entrega.
-  const pays=m.payments||[],dayOf=p=>{const d=p&&p.paidDate;return(/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&d<day)?d:day;};
-  const days=[...new Set(pays.map(dayOf))];if(!days.length)days.push(day);
+  const allPays=m.payments||[];
+  // Mantém a chave original da parcela e sua conciliação/edição após a entrega.
+  allPays.forEach(p=>{if(!p?.preorderPaymentKey)return;const d=p.paidDate||day;if(start&&d<start)return;const e=entryFor(p.preorderPaymentKey,d,String(m.date||''),m.client||'',[p],{});if(e){e.prepaid=true;e.label='Pagamento antecipado · venda '+k;out.push(e);}});
+  const pays=allPays.map(p=>p?.preorderPaymentKey?null:p),dayOf=p=>{const d=p&&p.paidDate;return(/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&d<day)?d:day;};
+  const days=[...new Set(pays.filter(Boolean).map(dayOf))];if(!days.length)days.push(day);
   days.forEach(d=>{
    if(start&&d<start)return;
    const e=entryFor(d===day?k:k+'@'+d,d,String(m.date||''),m.client||'',pays.map(p=>dayOf(p)===d?p:null),{});   // null mantém o índice do pagamento (chave das parcelas)
@@ -118,7 +121,7 @@ function autoEntries(){
   if(!o||o.status!=='aberta')return;
   (o.payments||[]).forEach((p,pi)=>{
    if(!p||!(Number(p.amount)>0))return;
-   const day=localDateKey(p.date)||localDateKey(o.date);if(!day||(start&&day<start))return;
+   const day=localDateKey(commercialDate(p.date))||localDateKey(commercialDate(o.date));if(!day||(start&&day<start))return;
    const e=entryFor('enc-'+o.id+'-'+pi,day,String(p.date||o.createdAt||''),o.client||'',[p],{enc:true});
    if(e){e.enc=true;e.label='Encomenda '+String(o.number||0).padStart(4,'0');e.parcs.forEach(x=>{x.label=e.label;});out.push(e);}
   });
@@ -307,7 +310,7 @@ function rowsAll(S){
  const rows=[];
  S.auto.forEach(a=>{
   const src=a.enc?{t:'enc',id:String(a.key).replace(/^enc-/,'').replace(/-\d+$/,'')}:a.service?{t:'srv',id:String(a.key).slice(4)}:{t:'venda',id:String(a.key).split('@')[0]};   // de onde veio (para o botão Editar)
-  const desc=(a.locked||a.service||a.enc)?`${a.label}${a.client?' · '+a.client:''}`:`Venda #${String(a.key).split('@')[0].slice(-6)}${a.client?' · '+a.client:''}`,lk=a.locked?' · BLOQUEADO até a entrega':(a.enc?' · encomenda (ainda não entregue)':'');
+  const desc=(a.locked||a.service||a.enc||a.prepaid)?`${a.label}${a.client?' · '+a.client:''}`:`Venda #${String(a.key).split('@')[0].slice(-6)}${a.client?' · '+a.client:''}`,lk=a.locked?' · BLOQUEADO até a entrega':(a.enc?' · encomenda (ainda não entregue)':'');
   if(a.fab>0)rows.push({acc:'blu',date:a.dFab,ts:a.ts,amount:a.fab,auto:true,flow:'auto',src,cat:'Cartão fábrica (entra na hora)',desc,sub:`cartão fábrica ${money(a.fab)}${lk}`});
   if(a.cash>0)rows.push({acc:'dinheiro',date:a.dNon,ts:a.ts,amount:a.cash,auto:true,flow:'auto',src,cat:'Vendas em dinheiro',desc,sub:'pago em dinheiro'+lk});
   if(a.pix>0)rows.push({acc:S.pa,date:a.dNon,ts:a.ts,amount:a.pix,auto:true,flow:'auto',src,cat:'Vendas em Pix',desc,sub:'pago em Pix'+lk});
