@@ -416,13 +416,13 @@ function renderSupplierInstallments(){
   if(p&&!p.paid)open.push({o,p});
  }));
  open.sort((a,b)=>String(a.p.dueDate||'').localeCompare(String(b.p.dueDate||''))||Number(a.o.num||0)-Number(b.o.num||0)||Number(a.p.n||0)-Number(b.p.n||0));
- const total=r2(open.reduce((sum,x)=>sum+Number(x.p.amount||0),0));
- summary.textContent=open.length?`${open.length} parcela(s) em aberto · ${money(total)} pendentes na fábrica`:'Nenhuma parcela pendente nos pedidos à fábrica.';
+ const total=r2(open.reduce((sum,x)=>sum+Number(x.p.amount||0),0)),confirmed=r2(open.filter(({o,p})=>window.ckrParcelaFabricaConfirmada?.(o,p)).reduce((s,x)=>s+Number(x.p.amount||0),0));
+ summary.textContent=open.length?`${open.length} parcela(s) em aberto · ${money(total)} pendentes na fábrica · Confirmadas ${money(confirmed)} · Previstas / a conferir ${money(r2(total-confirmed))}`:'Nenhuma parcela pendente nos pedidos à fábrica.';
  rows.innerHTML=open.length?`<table style="width:100%"><thead><tr><th>PEDIDO</th><th>PARCELA / PRODUTOS</th><th>VENCIMENTO</th><th>VALOR</th><th>AÇÃO</th></tr></thead><tbody>${open.map(({o,p})=>{
   const products=(o.items||[]).map(i=>i.name||'').filter(Boolean).slice(0,2).join(', ');
   const extra=(o.items||[]).length>2?'…':'';
   const overdue=p.dueDate&&p.dueDate<todayISO();
-  return `<tr><td><b>Nº ${esc(String(o.num||'?'))}</b>${o.invoiceNumber?`<small style="display:block">NF ${esc(String(o.invoiceNumber))}</small>`:''}</td><td>${esc(String(p.n||'?'))}/${esc(String(p.of||'?'))} · ${esc(String(p.method||o.payMethod||'Parcela'))}<small style="display:block;color:#64748b">${esc(products+extra)}</small></td><td>${p.dueDate?esc(dayText(p.dueDate)):'—'}${overdue?' <small style="color:#b45309">Vencida</small>':''}</td><td><b>${money(p.amount)}</b></td><td><button type="button" class="button button-primary button-small" data-fin-fab="${esc(String(o.id))}" data-fin-inst="${esc(String(p.n))}">Pagar</button></td></tr>`;
+  return `<tr><td><b>Nº ${esc(String(o.num||'?'))}</b>${o.invoiceNumber?`<small style="display:block">NF ${esc(String(o.invoiceNumber))}</small>`:''}</td><td>${esc(String(p.n||'?'))}/${esc(String(p.of||'?'))} · ${esc(String(p.method||o.payMethod||'Parcela'))}<small style="display:block;color:#64748b">${esc(products+extra)}</small><small>${window.ckrParcelaFabricaConfirmada?.(o,p)?'Confirmada':'Prevista / a conferir'}</small></td><td>${p.dueDate?esc(dayText(p.dueDate)):'—'}${overdue?' <small style="color:#b45309">Vencida</small>':''}</td><td><b>${money(p.amount)}</b></td><td><button type="button" class="button button-primary button-small" data-fin-fab="${esc(String(o.id))}" data-fin-inst="${esc(String(p.n))}">Pagar</button></td></tr>`;
  }).join('')}</tbody></table>`:'<p style="margin:0;color:#64748b">Os próximos pagamentos devem ser cadastrados em Pedidos à Fábrica, não duplicados aqui.</p>';
 }
 
