@@ -6,7 +6,7 @@
 (function(){
 const $=x=>document.getElementById(x), r2=n=>Math.round(Number(n||0)*100)/100;
 const diag=window.ckrDespesasModuloEstado=window.ckrDespesasModuloEstado||{carregado:false,inicializado:false,erro:''};
-diag.carregado=true;diag.versao=141;diag.inicializado=false;diag.erroInicial='';
+diag.carregado=true;diag.versao=142;diag.inicializado=false;diag.erroInicial='';
 function finError(err){
  const msg=String(err&&err.message||err||'Falha desconhecida');diag.erro=msg;
  const box=$('finCarregamentoAviso');
@@ -362,7 +362,7 @@ function renderList(){
  const rows=filtered(),today=todayISO(),total=r2(rows.reduce((n,x)=>n+Number(x.amount||0),0));
  $('finLista').innerHTML=rows.map(x=>{
   const sit=statusOf(x,today),pill=sit==='pago'?`<span class="pill pago">Pago${x.paidDate?' em '+dayText(x.paidDate):''}</span>`:sit==='vencida'?'<span class="pill vencida">Vencida</span>':'<span class="pill pendente">Pendente</span>';
-  return `<tr><td>${dayText(x.date)}</td><td><span class="fin-dot" style="background:${colorOf(x.category)}"></span>${esc(x.category||'Outras')}</td><td><span class="product-name">${esc(x.description)}</span>${x.recurring?' <small class="fin-muted">↻ recorrente</small>':''}${x.note?`<small class="fin-sub">${esc(x.note)}</small>`:''}</td><td>${payCell(x)}</td><td>${dayText(x.dueDate)}</td><td>${pill}</td><td><b>${money(x.amount)}</b></td><td class="fin-actions">${x.status==='pago'?'':`<button type="button" class="row-action" data-fin="pay" data-id="${esc(x.id)}">Pagar</button>`}<button type="button" class="row-action" data-fin="edit" data-id="${esc(x.id)}">Editar</button><button type="button" class="row-action" data-fin="repeat" data-id="${esc(x.id)}" title="Lançar de novo no mês seguinte">Repetir</button><button type="button" class="row-action delete" data-fin="del" data-id="${esc(x.id)}">Excluir</button></td></tr>`;
+  return `<tr><td>${dayText(x.date)}</td><td><span class="fin-dot" style="background:${colorOf(x.category)}"></span>${esc(x.category||'Outras')}</td><td><span class="product-name">${esc(x.description)}</span>${x.recurring?' <small class="fin-muted">↻ recorrente</small>':''}${x.note?`<small class="fin-sub">${esc(x.note)}</small>`:''}${x.appropriation?`<small class="fin-sub">DRE: ${esc(x.appropriation.start)} · ${esc(x.appropriation.months)} meses (pagamento único)</small>`:''}</td><td>${payCell(x)}</td><td>${dayText(x.dueDate)}</td><td>${pill}</td><td><b>${money(x.amount)}</b></td><td class="fin-actions">${x.status==='pago'?'':`<button type="button" class="row-action" data-fin="pay" data-id="${esc(x.id)}">Pagar</button>`}<button type="button" class="row-action" data-fin="edit" data-id="${esc(x.id)}">Editar</button><button ${x.appropriation?'disabled title="Apropriação já programada"':''} type="button" class="row-action" data-fin="repeat" data-id="${esc(x.id)}" title="Lançar de novo no mês seguinte">Repetir</button><button type="button" class="row-action delete" data-fin="del" data-id="${esc(x.id)}">Excluir</button></td></tr>`;
  }).join('');
  $('finVazio').style.display=rows.length?'none':'block';
  $('finListaTotal').textContent=`${rows.length} lançamento(s) · total ${money(total)}`;
@@ -435,13 +435,22 @@ function compDefault(it){
  if(!it||(it.comp!=='ant'&&it.comp!=='pag'))return '';
  const b=formBase();return (it.comp==='ant'?addMonths(b,-1):b).slice(0,7);
 }
+function syncAprop(){
+ const active=$('finAprop').value==='monthly', box=$('finApropBox');box.hidden=!active;
+ if(!active)return;
+ const amount=r2(parseMoneyInput($('finValor').value)), start=$('finComp').value,n=Number($('finApropMeses').value),parts=window.ckrApropriacaoCronograma?.(amount,start,n)||[];
+ const it=selectedItem();const valid=it&&window.ckrApropriacaoLinhaPermitida?.(it.line)&&$('finTipo').value==='avulsa'&&$('finStatus').value==='pago';
+ $('finApropResumo').textContent=!valid?'Selecione um item da base operacional normal, pago e avulso.':!parts.length?'Informe valor, mês inicial e 2 a 120 meses válidos.':`Pagamento único: ${money(amount)} · DRE: ${money(parts[0].amount)}${parts.some(p=>p.amount!==parts[0].amount)?' (com ajuste de centavos)':''} por mês · ${parts[0].month} a ${parts[parts.length-1].month}.`;
+ $('finApropLista').innerHTML=parts.map(p=>`<tr><td>${esc(p.month)}</td><td>${money(p.amount)}</td><td>${money(p.remaining)}</td></tr>`).join('');
+}
 function syncComp(){
  const it=selectedItem(),def=compDefault(it);
  if(!compManual)$('finComp').value=def;
  $('finCompHint').textContent=it?.line==='retiradasSocios'?'Retirada particular: fora do resultado; registrada na data do pagamento.':it?(it.comp==='ant'?'Padrão deste item: mês anterior ao pagamento.':'Padrão deste item: mês do pagamento.')+(compManual&&def&&$('finComp').value!==def?' (alterado por você)':''):'Sem item do catálogo: a DRE decide a competência sozinha.';
+ syncAprop();
 }
 function resetForm(){
- editId=null;$('finForm').reset();$('finData').value=todayISO();$('finPago').value='';
+ editId=null;$('finForm').reset();$('finAprop').value='single';$('finApropMeses').value='12';$('finData').value=todayISO();$('finPago').value='';
  if($('finFornecedorAvulsa'))$('finFornecedorAvulsa').checked=false;
  $('finFormTitulo').textContent='Nova despesa';$('finSalvar').textContent='Salvar despesa';$('finFormBadge').textContent='LANÇAMENTO';
  legacyText='';compManual=false;$('finComp').value='';renderItems('');
@@ -458,6 +467,7 @@ function fillForm(x){
  $('finFormTitulo').textContent='Editar despesa';$('finSalvar').textContent='Salvar alterações';$('finFormBadge').textContent='EDIÇÃO';
  renderItems(it0?it0.id:'__legacy');
  {const def=compDefault(it0);$('finComp').value=x.compMonth||'';compManual=(!!x.compMonth&&x.compMonth!==def)||(!x.compMonth&&!!x.dreComp);}
+ if(x.appropriation){$('finAprop').value='monthly';$('finApropMeses').value=x.appropriation.months;$('finComp').value=x.appropriation.start;compManual=true;}else{$('finAprop').value='single';$('finApropMeses').value='12';}
  syncForm();catHint();openForm();
 }
 function denied(){if(!diag.inicializado||diag.erro){toast('Painel de despesas indisponível. Recarregue o sistema antes de alterar registros.',true);return true;}if(hasFullAccess())return false;toast('Seu perfil não tem permissão para alterar despesas.',true);return true;}
@@ -511,10 +521,17 @@ function save(ev){
   dueDate:$('finVenc').value||'',paidDate:status==='pago'?($('finPago').value||date):'',recurring:$('finTipo').value==='rec',note:$('finObs').value.trim()};
  if(it&&it.id===FORNECEDOR_ITEM&&rec.recurring){toast('Quitação de mercadoria não deve ser recorrente: lance somente quando houver dívida real com o fornecedor.',true);return;}
  if(it?.line==='retiradasSocios'&&rec.recurring){toast('Registre retiradas particulares individualmente, após autorização dos sócios.',true);return;}
+ rec.appropriation=null;
+ if($('finAprop').value==='monthly'){
+  const months=Number($('finApropMeses').value),parts=window.ckrApropriacaoCronograma?.(amount,compMonth,months)||[];
+  if(!it||!window.ckrApropriacaoLinhaPermitida?.(it.line)||status!=='pago'||rec.recurring||!parts.length){toast('Apropriação requer item da base normal, pagamento avulso efetuado, mês inicial e 2 a 120 meses válidos.',true);return;}
+  rec.appropriation={start:compMonth,months};
+ }
  const now=new Date().toISOString();let msg='Despesa salva.';
  if(editId){
   const x=list().find(i=>i.id===editId);if(!x){toast('Despesa não encontrada.',true);return;}
   if(x.itemId!==rec.itemId&&(it?.line==='retiradasSocios'||window.ckrEhRetiradaSocio?.(x))){delete x.dre;delete x.dreComp;}
+  if(rec.appropriation){delete x.dre;delete x.dreComp;}
   Object.assign(x,rec,{updatedAt:now});msg='Despesa atualizada.';
  }else{
   const group=rec.recurring?id():'';
@@ -532,6 +549,7 @@ function onListClick(ev){
  if(act==='edit'){fillForm(x);return;}
  if(act==='pay'){x.status='pago';x.paidDate=todayISO();if(saveData())toast(payList(x).some(p=>p.account)?'Despesa marcada como paga.':'Despesa marcada como paga. Em Editar, escolha de qual conta saiu para descontar do caixa.');return;}
  if(act==='repeat'){
+  if(x.appropriation){toast('Despesa já apropriada em várias competências. Registre uma nova compra apenas quando ocorrer.',true);return;}
   const c={...x,id:id(),date:addMonths(x.date,1),dueDate:x.dueDate?addMonths(x.dueDate,1):'',status:'pendente',paidDate:'',compMonth:x.compMonth?addMonths(x.compMonth+'-01',1).slice(0,7):'',recurring:true,createdAt:new Date().toISOString()};
   x.recurring=true;list().push(c);if(saveData())toast(`Lançada de novo em ${dayText(c.date)} (pendente).`);return;
  }
@@ -614,6 +632,7 @@ function openItems(fromForm){
    if(n!==it.name){it.name=n;list().forEach(x=>{if(x.itemId===it.id)x.description=n;});}   // o histórico acompanha o novo nome
   }else if(f==='line'){
    if(!el.value){toast('Escolha a linha da DRE do item.',true);draw();return;}
+   if(list().some(x=>x.itemId===it.id&&x.appropriation)&&!window.ckrApropriacaoLinhaPermitida?.(el.value)){toast('Há despesas antecipadas vinculadas; revise a apropriação antes de mudar esta linha.',true);draw();return;}
    it.line=el.value;if(it.line==='retiradasSocios'){it.reserveClass='none';it.reserveContingency=null;it.comp='pag';}
   }else if(f==='comp')it.comp=el.value==='ant'?'ant':'pag';
   else if(f==='active')it.active=el.checked;
@@ -668,6 +687,8 @@ function init(){
  $('finCat').addEventListener('change',()=>{catHint();renderItems($('finCat').value==='Fornecedores'?FORNECEDOR_ITEM:undefined);compManual=false;syncComp();renderSupplierInstallments();if($('finFornecedorAvulsa'))$('finFornecedorAvulsa').checked=false;});
  $('finItem').addEventListener('change',()=>{compManual=false;syncComp();supplierItemHint();});
  $('finComp').addEventListener('input',()=>{compManual=true;syncComp();});
+ $('finAprop').addEventListener('change',()=>{if($('finAprop').value==='monthly'&&!$('finComp').value)$('finComp').value=formBase().slice(0,7);if($('finAprop').value==='monthly')compManual=true;syncAprop();});
+ $('finApropMeses').addEventListener('input',syncAprop);$('finValor').addEventListener('input',syncAprop);
  $('finPago').addEventListener('change',syncComp);
  $('finNovoItem').addEventListener('click',()=>openItems(true));
  $('finGerItens').addEventListener('click',()=>openItems(false));
