@@ -182,7 +182,7 @@ function renderProducts(){
  const q=document.getElementById('buscaProduto').value.trim().toLowerCase();
  const soPositivos=document.getElementById('filtroEstoquePositivo').checked;
  const items=data.products.filter(p=>(p.name.toLowerCase().includes(q)||String(p.code||'').toLowerCase().includes(q))&&(!soPositivos||Number(p.stock)>0)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
- document.getElementById('listaProdutos').innerHTML=items.map(p=>`<tr><td><span class="product-name">${window.pfThumb?pfThumb(p.id):''}${esc(p.name)}</span></td><td>${esc(p.code||'—')}</td><td>${dayText(p.createdAt)}</td><td class="${p.stock<=2?'stock-low':''}">${Number(p.stock)}</td><td title="${esc(layersText(p))}">${money(p.cost)}${layersText(p)?' *':''}</td><td>${money(p.price)}</td><td><button class="row-action" data-edit="${esc(p.id)}">Editar</button><button class="row-action delete" data-delete="${esc(p.id)}">Excluir</button></td></tr>`).join('');
+ document.getElementById('listaProdutos').innerHTML=items.map(p=>`<tr><td><span class="product-name">${window.pfThumb?pfThumb(p.id):''}${esc(p.name)}</span></td><td>${esc(p.code||'—')}</td><td>${dayText(p.createdAt)}</td><td class="${p.stock<=2?'stock-low':''}">${Number(p.stock)}${reservedQuantity(p.id)>0?`<br><small>Livre: ${freeStock(p)}</small>`:''}</td><td title="${esc(layersText(p))}">${money(p.cost)}${layersText(p)?' *':''}</td><td>${money(p.price)}</td><td><button class="row-action" data-edit="${esc(p.id)}">Editar</button><button class="row-action delete" data-delete="${esc(p.id)}">Excluir</button></td></tr>`).join('');
  const totQtd=items.reduce((s,p)=>s+Number(p.stock||0),0),totCusto=items.reduce((s,p)=>s+stockValue(p),0),totVenda=items.reduce((s,p)=>s+Number(p.price||0)*Number(p.stock||0),0);
  document.getElementById('totalQtdProdutos').textContent=totQtd;document.getElementById('totalCustoProdutos').textContent=money(totCusto);document.getElementById('totalVendaProdutos').textContent=money(totVenda);
  document.getElementById('semProdutos').style.display=items.length?'none':'block';refreshAutoCode();
@@ -199,7 +199,7 @@ function renderSelects(){
 function renderVendaProdutoSelect(){
  const el=document.getElementById('vendaProduto'),current=el.value;
  const soPos=document.getElementById('filtroVendaEstoque')&&document.getElementById('filtroVendaEstoque').checked;
- el.innerHTML='<option value="">Selecione um produto...</option>'+data.products.filter(p=>!soPos||Number(p.stock)>0||p.id===current).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} — estoque: ${Number(p.stock)}</option>`).join('');
+ el.innerHTML='<option value="">Selecione um produto...</option>'+data.products.filter(p=>!soPos||availableStock(p)>0||p.id===current).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} — livre: ${availableStock(p)} / físico: ${Number(p.stock)}</option>`).join('');
  if(data.products.some(p=>p.id===current))el.value=current;
 }
 (function(){
@@ -212,8 +212,8 @@ function renderVendaProdutoSelect(){
   const words=fold(box.value).split(/\s+/).filter(Boolean);
   if(!words.length){items=[];close();return;}
   const soPos=document.getElementById('filtroVendaEstoque').checked;
-  items=data.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).filter(p=>(!soPos||Number(p.stock)>0)&&words.every(w=>fold(p.name).includes(w)||fold(p.code||'').includes(w))).slice(0,30);
-  list.innerHTML=items.length?items.map((p,i)=>`<button type="button" data-i="${i}"><span>${esc(p.name)}</span><small>${Number(p.stock)>0?'estoque: '+Number(p.stock):'sem estoque'} · ${money(p.price)}</small></button>`).join(''):'<div class="empty">Nenhum produto encontrado</div>';
+  items=data.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).filter(p=>(!soPos||availableStock(p)>0)&&words.every(w=>fold(p.name).includes(w)||fold(p.code||'').includes(w))).slice(0,30);
+  list.innerHTML=items.length?items.map((p,i)=>`<button type="button" data-i="${i}"><span>${esc(p.name)}</span><small>${availableStock(p)>0?'livre: '+availableStock(p):'sem estoque livre'} · ${money(p.price)}</small></button>`).join(''):'<div class="empty">Nenhum produto encontrado</div>';
   list.hidden=false;active=-1;
  }
  function pick(i){
@@ -529,6 +529,8 @@ function buildReceivables(saleId,client,customer,payments,date){
 // - Cartão loja, débito e link Blu: a taxa é descontada do lucro.
 // - Cartão fábrica: X% do valor vira crédito com a fábrica (padrão 60%) e o restante entra como lucro (40%); nessa parte o custo do produto não é descontado de novo.
 function enrichPayment(p){
+ // Pagamento antecipado já registrado: não recalcular tarifa nem crédito na entrega.
+ if(p.preorderPaymentKey&&[p.fee,p.feeRate,p.factoryCredit].every(v=>v!=null&&Number.isFinite(Number(v))))return {...p,fee:Number(p.fee),feeRate:Number(p.feeRate),factoryCredit:Number(p.factoryCredit)};
  const x={...p,fee:0,feeRate:0,factoryCredit:0},n=Number(x.installments)||1;
  if(x.method===PM.DEBIT||x.method===PM.CREDIT||x.method===PM.BLU){
   if(x.responsible==='fabrica')x.factoryCredit=round2(x.amount*getSettings().factoryCreditPct/100);
@@ -542,9 +544,13 @@ function calcSaleFinance(lines,total,payments){
  const pays=payments.map(enrichPayment),pct=getSettings().factoryCreditPct;
  const fabAmount=pays.filter(p=>(p.method===PM.CREDIT||p.method===PM.BLU||p.method===PM.DEBIT)&&p.responsible==='fabrica').reduce((s,p)=>s+p.amount,0);
  const f=total>0?Math.min(1,fabAmount/total):0,totalFee=pays.reduce((s,p)=>s+p.fee,0);
- const items=lines.map(l=>{
+ const frozen=pays.some(x=>x.preorderPaymentKey),creditTotal=round2(pays.reduce((n,x)=>n+Number(x.factoryCredit||0),0));let allocatedCredit=0,allocatedFee=0;
+ const items=lines.map((l,i)=>{
   const L=Number(l.lineTotal||0),costTotal=round2(Number(l.unitCost||0)*Number(l.quantity||0));
-  const fabRev=L*f,credit=fabRev*pct/100,fee=total>0?totalFee*L/total:0;
+  const fabRev=L*f;
+  const credit=frozen?(i===lines.length-1?round2(creditTotal-allocatedCredit):round2(total>0?creditTotal*L/total:0)):fabRev*pct/100;
+  const fee=frozen?(i===lines.length-1?round2(totalFee-allocatedFee):round2(total>0?totalFee*L/total:0)):(total>0?totalFee*L/total:0);
+  allocatedCredit+=credit;allocatedFee+=fee;
   const profit=(fabRev-credit)+(L-fabRev-costTotal*(1-f))-fee;
   return {costTotal,fee:round2(fee),factoryCredit:round2(credit),profit:round2(profit)};
  });
@@ -615,7 +621,7 @@ function addPaymentRow(){
  updatePaymentRow(row);updatePaymentSummary();return row;
 }
 function readPayments(){
- return [...document.querySelectorAll('.payment-row')].map(row=>{const method=row.querySelector('.pagamentoMetodo').value,amount=round2(parseMoneyInput(row.querySelector('.pagamentoValor').value));const px=readPayExtra(row.querySelector('.payment-card-options'),method,amount);if(row.dataset.paidDate)px.paidDate=row.dataset.paidDate;return px;}).filter(x=>x.method||x.amount>0);   // paidDate: data em que o cliente realmente pagou (sinal de encomenda)
+ return [...document.querySelectorAll('.payment-row')].map(row=>{const method=row.querySelector('.pagamentoMetodo').value,amount=round2(parseMoneyInput(row.querySelector('.pagamentoValor').value));const px=readPayExtra(row.querySelector('.payment-card-options'),method,amount);if(row.dataset.paidDate)px.paidDate=row.dataset.paidDate;if(row.dataset.preorderPaymentKey)px.preorderPaymentKey=row.dataset.preorderPaymentKey;return px;}).filter(x=>x.method||x.amount>0);   // paidDate: data em que o cliente realmente pagou (sinal de encomenda)
 }
 // Lucro % da venda (só exibição): mesmo cálculo do lucro gravado (custo PEPS + taxas), dividido pelo total com desconto.
 function saleProfitPct(lines,total,payments,restoreMovs){ window.saleProfitDetail=null;
@@ -738,7 +744,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  if(editingSale&&receivables().some(r=>r.saleId===editingSale.saleId&&(r.paid||r.received>0)&&!r.canceled)){toast('Esta venda tem parcelas de promissória já recebidas e não pode ser editada. Cancele a venda ou desfaça os recebimentos no painel Promissórias.',true);return;}
  const oldQty={};oldMovements.forEach(m=>{oldQty[m.productId]=(oldQty[m.productId]||0)+Number(m.quantity||0);});
  const need={};saleCart.forEach(item=>{need[item.productId]=(need[item.productId]||0)+item.quantity;});
- for(const item of saleCart){const p=productById(item.productId);if(!p||need[item.productId]>Number(p.stock)+(oldQty[item.productId]||0)){toast(`Estoque insuficiente ou produto removido: ${item.name}.`,true);return;}}
+ for(const item of saleCart){const p=productById(item.productId);if(!p||need[item.productId]>freeStock(p,(!editingSale&&window.ckrEncomendaEntregaId?.())||'',oldQty[item.productId]||0)){toast(`Estoque insuficiente ou produto removido: ${item.name}.`,true);return;}}
  {const perr=validatePayments(payments,client);if(perr){toast(perr,true);return;}}
  let trocoInfo=null,change=0;
  if(received-totals.total>0.009){
@@ -756,6 +762,13 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  const paymentDetails=payments.map(payLabel).join(' | ');
  const discount= Math.round((totals.subtotal-totals.total)*100)/100;let allocated=0;
  const receiptItems=saleCart.map((item,index)=>{const raw=Math.round(item.quantity*item.price*100)/100;let lineTotal;if(index===saleCart.length-1)lineTotal=Math.round((totals.total-allocated)*100)/100;else{lineTotal=totals.subtotal?Math.round(raw*(totals.total/totals.subtotal)*100)/100:0;allocated+=lineTotal;}return {...item,lineTotal};});
+ if(window.ckrValidarEntrega&&!window.ckrValidarEntrega(totals,client,payments))return;
+ // Edição da venda entregue: preserve os pagamentos antecipados já transferidos.
+ if(editingSale){const saved=oldMovements[0]?.payments||[];for(const original of saved.filter(x=>x.preorderPaymentKey)){
+  const matches=payments.filter(x=>x.preorderPaymentKey===original.preorderPaymentKey);
+  if(matches.length!==1||!samePrepaidPayment(matches[0],original)){toast('Pagamento antecipado vinculado à encomenda: não altere nem remova no registro de entrega. Concilie a origem antes.',true);return;}
+  Object.assign(matches[0],original);
+ }}
  const plan=planFifo(saleCart,oldMovements); // PEPS: custo real de cada linha, vindo dos lotes mais antigos
  const fin=calcSaleFinance(receiptItems.map((it,i)=>({lineTotal:it.lineTotal,quantity:it.quantity,unitCost:plan[i].unitCost})),totals.total,payments);
  const wasEditing=!!editingSale;
@@ -783,7 +796,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  // Edição: os lançamentos novos voltam para a posição da venda original no histórico.
  if(wasEditing){const created=data.movements.splice(0,saleCart.length);data.movements.splice(insertAt,0,...created);}
  data.receivables=receivables().filter(r=>r.saleId!==saleId);
- receivables().push(...buildReceivables(saleId,client,customer,fin.payments,date));if(window.markQuoteSold)window.markQuoteSold(saleId,'venda');if(window.ckrEncomendaDone)window.ckrEncomendaDone(saleId);
+ receivables().push(...buildReceivables(saleId,client,customer,fin.payments,date));if(window.markQuoteSold)window.markQuoteSold(saleId,'venda');if(window.ckrEncomendaDone)window.ckrEncomendaDone(saleId,date);
  if(change>0&&trocoInfo&&typeof window.ckrRegistrarTroco==='function'){if(wasEditing&&window.ckrRemoverTroco)window.ckrRemoverTroco(saleId);window.ckrRegistrarTroco({saleId,client,date,amount:change,from:trocoInfo.from,to:trocoInfo.to});}
  if(saveData()){
   lastReceipt=snapshot;saleCart=[];exitSaleEdit();e.target.reset();setSaleDateToday();document.getElementById('linhasPagamento').innerHTML='';addPaymentRow();document.getElementById('reciboAcoes').hidden=false;
@@ -795,7 +808,39 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
 // ===== Movimentações: busca, edição e cancelamento de vendas =====
 const numOrNaN=v=>(v===undefined||v===null||v==='')?NaN:Number(v);
 function fold(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
-function availableStock(p){return Number(p.stock||0)+(editingSale?(editingSale.qtyByProduct[p.id]||0):0);}
+// v137: visão comercial por contratação, sem criar movimentos contábeis ou de estoque.
+function samePrepaidPayment(a,b){return ['method','responsible','brand','installments','extended'].every(k=>String(a[k]??'')===String(b[k]??''))&&Math.abs(Number(a.amount)-Number(b.amount))<.009;}
+function commercialDate(value){return /^\d{4}-\d{2}-\d{2}$/.test(String(value))?value+'T12:00:00':value;}
+function commercialRows(source=data){
+ const orders=Array.isArray(source.preorders)?source.preorders:[], movements=Array.isArray(source.movements)?source.movements:[];
+ const active=new Map();for(const m of movements){if(m.type==='venda'&&!m.canceled){const k=m.saleId||m.id;if(!active.has(k))active.set(k,[]);active.get(k).push(m);}}
+ const linked=new Set(), out=[];
+ for(const o of orders){if(o.status==='cancelada')continue;const delivered=o.status==='entregue', actual=delivered?active.get(o.saleId):null;
+  if(delivered&&(!actual||linked.has(o.saleId)))continue;
+  if(!delivered&&o.status!=='aberta')continue;
+  if(delivered)linked.add(o.saleId);
+  const items=o.items||[], pays=delivered?(actual[0].payments||[]):(o.payments||[]), total=Number(o.total||0);
+  const paid=pays.reduce((n,x)=>n+Number(x.amount||0),0);
+  const knownFees=Math.abs(paid-total)<.011&&pays.length>0&&pays.every(x=>x.fee!=null&&Number.isFinite(Number(x.fee))||!['Cartão de débito','Cartão de crédito','Link de pagamento (Blu)'].includes(x.method)||x.responsible==='fabrica');
+  const fees=knownFees?pays.reduce((n,x)=>n+Number(x.fee||0),0):null;
+  let allocated=0, feeAllocated=0;
+  items.forEach((it,i)=>{const quantity=Number(it.quantity||0),unit=Number(it.cost),line=i===items.length-1?round2(total-allocated):round2(it.lineTotal??(quantity*Number(it.price||0)*(total/Number(o.subtotal||total||1))));allocated+=line;
+   const fee=fees===null?null:i===items.length-1?round2(fees-feeAllocated):round2(fees*line/(total||1));feeAllocated+=fee||0;
+   out.push({id:`enc:${o.id}:${i}`,saleId:delivered?o.saleId:'enc:'+o.id,date:commercialDate(o.date),type:'venda',client:o.client,productId:it.productId,productName:it.name,quantity,total:line,unitPrice:it.price,costTotal:quantity>0&&Number.isFinite(unit)&&unit>0?round2(quantity*unit):null,fee,payments:pays,taxNoteId:delivered?actual[0].taxNoteId:'',contracted:true,contractPending:!delivered,contractCostConfirmed:it.contractCostConfirmed===true,contractMismatch:!!(delivered&&Math.abs(actual.reduce((n,x)=>n+Number(x.total||0),0)-total)>.009),deliveryDate:delivered?actual[0].date:null});
+  });
+ }
+ for(const m of movements){if(m.canceled)continue;if(m.type==='devolucao'||m.type==='venda'&&!linked.has(m.saleId||m.id))out.push(m);}
+ return out;
+}
+window.ckrVendasComerciais=()=>commercialRows();
+// Reservas por código exato. Na entrega, prioridade cronológica das encomendas abertas.
+function reservedQuantity(productId,orderId=''){
+ const open=(data.preorders||[]).filter(o=>o.status==='aberta').slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.number||0)-Number(b.number||0));
+ let n=0;for(const o of open){if(o.id===orderId)break;for(const it of o.items||[])if(it.productId===productId)n+=Math.max(0,Number(it.quantity)||0);}return n;
+}
+function freeStock(p,orderId='',restore=0){return Math.max(0,Number(p.stock||0)+restore-reservedQuantity(p.id,orderId));}
+window.ckrEstoqueLivre=freeStock;
+function availableStock(p){return freeStock(p,window.ckrEncomendaEntregaId?.()||'',editingSale?(editingSale.qtyByProduct[p.id]||0):0);}
 function findCustomerForSale(client,customerId){
  const list=data.customers||[];
  if(customerId){const c=list.find(x=>x.id===customerId);if(c)return c;}
@@ -915,7 +960,7 @@ function startSaleEdit(saleId){
   row.querySelector('.pagamentoBandeira').value=pm.brand||'vm';
   row.querySelector('.pagamentoVencimento').value=pm.dueDate||'';
   row.querySelector('.pagamentoExtendido').checked=pm.extended!==false;
-  if(pm.paidDate)row.dataset.paidDate=pm.paidDate;
+  if(pm.paidDate)row.dataset.paidDate=pm.paidDate;if(pm.preorderPaymentKey)row.dataset.preorderPaymentKey=pm.preorderPaymentKey;
   updatePaymentRow(row);
  });
  document.getElementById('vendaEdicaoTitulo').textContent=`Editando a venda ${s.id}${s.client?' — '+s.client:''}`;
