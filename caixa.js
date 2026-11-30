@@ -34,7 +34,7 @@ const dias=deb=>{const v=Number(conf()[deb?'debitDays':'creditDays']);return Num
 const pixAcc=()=>{const k=conf().pixAccount;return ACCS.some(a=>a.k===k&&a.k!=='reserva')?k:'nubank';};
 const monthStart=()=>{const n=new Date();return localDateKey(new Date(n.getFullYear(),n.getMonth(),1));};
 const fmtIn=v=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const KIND={transf:'Transferência',entrada:'Entrada',saida:'Saída',ajuste:'Ajuste de saldo'};
+const KIND={transf:'Transferência',entrada:'Entrada',saida:'Saída',ajuste:'Ajuste de saldo',rendimento:'Rendimento financeiro da reserva'};
 let shown=[];
 // CONSUMO DOS RECEBÍVEIS (conciliação da Agenda BLU): fonte única = pagamentos à fábrica com agendaConciliacao:'conciliado' e a lista agendaRecebiveis [{pkey,amount,...}].
 // Nada é gravado nas vendas: a parcela original (data e valor) continua igual; o consumo é subtraído em tempo de cálculo, em centavos.
@@ -251,6 +251,7 @@ function fabSaldo(){
  return r2(sales+sv+enc+man-used);
 }
 window.ckrCreditoFabricaSaldo=fabSaldo;
+window.ckrCreditoFabricaLivre=()=>Math.max(0,r2(fabSaldo()-balances().lockFab));
 // v130: snapshot de consulta para Controladoria. Reutiliza regras de vencimento e conciliação existentes.
 window.ckrBLUAnalise=function(){
  if(!hasFullAccess())return null;
@@ -297,7 +298,7 @@ function renderCard(S){
   const lk=S.lock[a.k]||0;
   const wp=(a.k==='agenda'&&S.agQtd>0)?`<p class="fin-meta-text" style="margin:8px 0 0">⚠ <b>${S.agQtd} pagamento(s) à fábrica aguardando conciliação · ${money(S.agComp)}.</b> Os recebíveis consumidos ainda não foram identificados: a distribuição dos recebimentos futuros (Agenda BLU × Caixa BLU) pode estar incorreta e estes saldos não são definitivos. <button type=\"button\" class=\"row-action\" data-cx=\"conciliar\" data-acc=\"agenda\">Conciliar</button></p>`:'';
   if(lk>0.004)sub+=` · bloqueado (encomenda) ${money(lk)} · disponível ${signed(r2(S.b[a.k]-lk))}`;
-  return `<div class="cx-acc"><div class="cx-acc-top"><div><b>${esc(a.name)}</b><small>${esc(sub)}</small></div><strong class="${S.b[a.k]<0?'cx-neg':''}">${signed(S.b[a.k])}</strong></div><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="transf" data-acc="${a.k}">Transferir</button><button type="button" class="row-action" data-cx="ajuste" data-acc="${a.k}">Editar saldo</button><button type="button" class="row-action" data-cx="extrato" data-acc="${a.k}">Extrato</button>${lk>0.004?`<button type="button" class="row-action" data-cx="lock" data-acc="${a.k}">⚠ ${money(lk)} de encomenda · saiba mais</button>`:''}</div>${wp}</div>`;
+  return `<div class="cx-acc"><div class="cx-acc-top"><div><b>${esc(a.name)}</b><small>${esc(sub)}</small></div><strong class="${S.b[a.k]<0?'cx-neg':''}">${signed(S.b[a.k])}</strong></div><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="transf" data-acc="${a.k}">Transferir</button><button type="button" class="row-action" data-cx="ajuste" data-acc="${a.k}">Editar saldo</button><button type="button" class="row-action" data-cx="extrato" data-acc="${a.k}">Extrato</button>${a.k==='reserva'?`<button type="button" class="row-action" data-cx="rendimento" data-acc="reserva">Registrar rendimento</button>`:''}${lk>0.004?`<button type="button" class="row-action" data-cx="lock" data-acc="${a.k}">⚠ ${money(lk)} de encomenda · saiba mais</button>`:''}</div>${wp}</div>`;
  }).join('')+(()=>{const fs=fabSaldo();return `<div class="cx-acc"><div class="cx-acc-top"><div><b>Crédito com a fábrica</b><small>Saldo disponível · não entra no saldo total</small></div><strong class="${fs<0?'cx-neg':''}">${signed(fs)}</strong></div><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="ajustefab">Editar saldo</button><button type="button" class="row-action" data-cx="extratofab">Extrato</button>${S.lockFab>0.004?`<button type="button" class="row-action" data-cx="lockfab">⚠ ${money(S.lockFab)} de encomenda · saiba mais</button>`:''}</div></div>`;})();
  const fabPct=100-getSettings().factoryCreditPct;
  $('cxNota').innerHTML=`<b>Caixa BLU:</b> cartão fábrica entra na hora com ${fabPct.toLocaleString('pt-BR',{maximumFractionDigits:2})}% do valor (o resto vira crédito com a fábrica); cartão loja entra já sem a taxa, parcela por parcela, na data de entrada (veja a Agenda BLU abaixo). <b>Dinheiro CAIXA:</b> vendas pagas em dinheiro. <b>Encomendas:</b> seguem as mesmas regras de recebimento das vendas; cartão fábrica reconhecido imediatamente, cartão loja conforme vencimento das parcelas. A entrega é que baixa o estoque. <b>Pix:</b> entra com o valor cheio na conta escolhida abaixo. Despesas pagas saem da conta escolhida em "Saiu de qual conta?". <label class="field" style="margin-top:10px">Pix entra em qual conta?<select id="cxPixAcc">${ACCS.filter(a=>a.k!=='reserva').map(a=>`<option value="${a.k}"${a.k===S.pa?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label> <label class="field" style="margin-top:10px">Contar vendas a partir de<input type="date" id="cxStart" value="${esc(conf().start||'')}"></label>`;
@@ -419,13 +420,15 @@ function fillSelects(){
 }
 function syncForm(){
  const op=$('cxOp').value,B=balances(),S=B.b,LK=B.lock;
+ if(op==='rendimento')$('cxPara').value='reserva';
+ $('cxPara').disabled=op==='rendimento';
  $('cxDeBox').hidden=!(op==='transf'||op==='saida');
- $('cxParaBox').hidden=!(op==='transf'||op==='entrada'||op==='ajuste');
+ $('cxParaBox').hidden=!(op==='transf'||op==='entrada'||op==='ajuste'||op==='rendimento');
  $('cxDeLbl').textContent=op==='saida'?'Saiu de qual conta?':'De';
  $('cxParaLbl').textContent=op==='transf'?'Para':op==='entrada'?'Entrou em qual conta?':'Conta';
  $('cxValorLbl').textContent=op==='ajuste'?'Saldo correto da conta (R$)':'Valor (R$)';
  $('cxHint').textContent=op==='ajuste'?`Saldo atual no sistema: ${signed(S[$('cxPara').value]||0)}. Digite quanto realmente tem na conta; o sistema lança só a diferença.`
-  :op==='transf'?`Saldo disponível em ${accName($('cxDe').value)}: ${signed(r2((S[$('cxDe').value]||0)-(LK[$('cxDe').value]||0)))}${(LK[$('cxDe').value]||0)>0.004?` (mais ${money(LK[$('cxDe').value])} bloqueados de encomenda)`:''}.`:'';
+  :op==='rendimento'?'Informe somente o rendimento líquido efetivamente creditado na aplicação, sem incluir aportes ou resgates. Ele entra na DRE como receita financeira.':op==='transf'?`Saldo disponível em ${accName($('cxDe').value)}: ${signed(r2((S[$('cxDe').value]||0)-(LK[$('cxDe').value]||0)))}${(LK[$('cxDe').value]||0)>0.004?` (mais ${money(LK[$('cxDe').value])} bloqueados de encomenda)`:''}.`:'';
 }
 function openForm(op,from,to){
  if(denied())return;
@@ -449,8 +452,8 @@ function setEditUi(on,e0){
  [...op.options].forEach(o=>{o.disabled=false;});op.disabled=false;
  $('cxForm').querySelector('button[type=submit]').textContent=on?'Salvar alterações':'Salvar';
  if(!on)return;
- if(e0&&e0.pair)op.disabled=true;                       // transferência continua sendo transferência
- else[...op.options].forEach(o=>{if(o.value==='transf'||o.value==='ajuste')o.disabled=true;});   // entrada/saída: só troca a direção
+ if(e0&&(e0.pair||e0.kind==='rendimento'))op.disabled=true;                       // transferência continua sendo transferência
+ else[...op.options].forEach(o=>{if(o.value==='transf'||o.value==='ajuste'||o.value==='rendimento')o.disabled=true;});   // entrada/saída: só troca a direção
 }
 function openEdit(id0){
  if(denied())return;
@@ -464,7 +467,7 @@ function openEdit(id0){
   $('cxOp').value='transf';$('cxDe').value=out.account;$('cxPara').value=inn.account;$('cxValor').value=fmtIn(Math.abs(out.amount));
  }else{
   const neg=Number(e0.amount)<0;
-  $('cxOp').value=neg?'saida':'entrada';
+  $('cxOp').value=e0.kind==='rendimento'?'rendimento':neg?'saida':'entrada';
   if(neg)$('cxDe').value=e0.account;else $('cxPara').value=e0.account;
   $('cxValor').value=fmtIn(Math.abs(e0.amount));
  }
@@ -476,13 +479,28 @@ function openEdit(id0){
  setTimeout(()=>$('cxValor').focus({preventScroll:true}),250);
 }
 function validateReserva(op,de,para,note,date){
+ if(op==='rendimento'){
+  if(para!=='reserva'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayISO()||!note){toast('Informe a data efetiva (até hoje), a conta Reserva e a descrição do rendimento.',true);return false;}
+  return true;
+ }
  const from=(op==='transf'||op==='saida')&&de==='reserva',to=(op==='transf'||op==='entrada'||op==='ajuste')&&para==='reserva';
  if(!from&&!to)return true;
  if(date>todayISO()){toast('Registre movimentos da reserva somente após sua efetivação.',true);return false;}
  if(op==='transf'&&(de==='agenda'||para==='agenda')){toast('A reserva só aceita transferências de recursos financeiros disponíveis.',true);return false;}
- if(op==='entrada'||op==='saida'){toast('Use transferência ou ajuste conciliatório para a reserva. Rendimentos terão tratamento próprio em etapa posterior.',true);return false;}
+ if(op==='entrada'||op==='saida'){toast('Use transferência ou ajuste conciliatório para a reserva. Use a opção Rendimento da reserva para juros efetivamente creditados.',true);return false;}
  if(!note){toast('Informe o motivo da movimentação da reserva.',true);return false;}
  return true;
+}
+function authorizeReserveWithdrawal(balance,v,note){
+ const kind=prompt('Finalidade do resgate: digite E para emergência ou O para oportunidade estratégica aprovada pelos sócios.','');
+ if(kind===null)return null;
+ const k=kind.trim().toUpperCase();if(k!=='E'&&k!=='O'){toast('Informe E ou O para classificar o resgate.',true);return null;}
+ if(k==='O'){
+  const z=window.ckrReservaResumo?.();if(!z?.basis?.ready||!(z.minimum>0)||z.basis.provisional>0){toast('Confira o planejamento e a base de despesas essenciais antes do resgate estratégico.',true);return null;}
+  if(r2(balance-v)<z.minimum-.0001){toast('Resgate estratégico compromete a reserva mínima protegida.',true);return null;}
+  if(!confirm(`Confirma que ambos os sócios aprovaram a oportunidade e que o saldo real foi conferido?\nReserva após resgate: ${money(r2(balance-v))}\nMínimo protegido: ${money(z.minimum)}`))return null;
+ }else if(!confirm('Confirma utilização emergencial da reserva? O mínimo protegido poderá ser reduzido.'))return null;
+ return (k==='O'?'[Estratégico · sócios aprovaram] ':'[Emergencial] ')+note.replace(/^\[(Estratégico · sócios aprovaram|Emergencial)\]\s*/,'');
 }
 function saveEdit(){
  const e0=ledger().find(x=>x.id===editing.id);if(!e0){closeForm();return;}
@@ -498,7 +516,8 @@ function saveEdit(){
  if(op==='transf'&&de==='reserva'&&v>BS.b[de]+0.009){toast('O resgate não pode exceder o saldo da reserva.',true);return;}
  if((op==='transf'||op==='saida')&&v>BS.b[de]+0.009&&!confirm(`${accName(de)} ficará com ${signed(r2(BS.b[de]-v))}. Salvar mesmo assim?`))return;
  const snap=JSON.parse(JSON.stringify(par)),now=new Date().toISOString(),by=(typeof currentUserName==='function'?currentUserName():'');
- const touch=x=>{x.date=date;x.note=note;x.editedAt=now;x.editedBy=by;};
+ const annotated=op==='transf'&&de==='reserva'?authorizeReserveWithdrawal(BS.b[de],v,note):note;if(annotated===null)return;
+ const touch=x=>{x.date=date;x.note=annotated;x.editedAt=now;x.editedBy=by;};
  if(e0.pair){
   const out=par.find(x=>Number(x.amount)<0),inn=par.find(x=>Number(x.amount)>0);
   out.account=de;out.amount=-v;inn.account=para;inn.amount=v;touch(out);touch(inn);
@@ -530,8 +549,10 @@ function save(ev){
    if(lkd[de]>0.004&&v>r2(bal[de]-lkd[de])+0.009){toast(`Só ${money(Math.max(0,r2(bal[de]-lkd[de])))} de ${accName(de)} pode ser usado: ${money(lkd[de])} são de encomenda ainda não entregue.`,true);return;}
    if(de==='reserva'&&v>bal[de]+0.009){toast('O resgate não pode exceder o saldo da reserva.',true);return;}
    if(v>bal[de]+0.009&&!confirm(`${accName(de)} tem só ${signed(bal[de])}. Transferir ${money(v)} mesmo assim? A conta ficará negativa.`))return;
-   const pair=id();push(de,-v,'transf',date,note,pair);push(para,v,'transf',date,note,pair);
-  }else if(op==='entrada')push(para,v,'entrada',date,note);
+   const annotated=de==='reserva'?authorizeReserveWithdrawal(bal[de],v,note):note;if(annotated===null)return;
+   const pair=id();push(de,-v,'transf',date,annotated,pair);push(para,v,'transf',date,annotated,pair);
+  }else if(op==='rendimento')push('reserva',v,'rendimento',date,note);
+  else if(op==='entrada')push(para,v,'entrada',date,note);
   else{
    if(lkd[de]>0.004&&v>r2(bal[de]-lkd[de])+0.009){toast(`Só ${money(Math.max(0,r2(bal[de]-lkd[de])))} de ${accName(de)} pode ser usado: ${money(lkd[de])} são de encomenda ainda não entregue.`,true);return;}
    if(v>bal[de]+0.009&&!confirm(`${accName(de)} tem só ${signed(bal[de])}. Lançar saída de ${money(v)} mesmo assim?`))return;
@@ -760,6 +781,7 @@ function onCardClick(ev){
  if(b.dataset.cx==='extratofab'){showExtratoFab();return;}
  if(b.dataset.cx==='extrato'){showExtrato(k);return;}
  if(b.dataset.cx==='lock'){showLock(k);return;}
+ if(b.dataset.cx==='rendimento'){openForm('rendimento',null,'reserva');return;}
  if(b.dataset.cx==='transf')openForm('transf',k,k==='blu'?'nubank':k==='nubank'?'blu':'nubank');
  else openForm('ajuste',null,k);
 }
@@ -778,8 +800,8 @@ function onListClick(ev){
  const par=e.pair?ledger().filter(x=>x.pair===e.pair):[e];
  if(!confirm(e.pair?'Excluir esta transferência? Os dois lados (saída e entrada) serão desfeitos.':`Excluir este lançamento de ${signed(e.amount)} em ${accName(e.account)}?`))return;
  const ids=new Set(par.map(x=>x.id));
- data.cashLedger=ledger().filter(x=>!ids.has(x.id));
- if(saveData())toast('Lançamento excluído.');
+ const original=data.cashLedger;data.cashLedger=ledger().filter(x=>!ids.has(x.id));
+ if(saveData())toast('Lançamento excluído.');else data.cashLedger=original;
 }
 
 // ---------- ligações ----------
