@@ -61,7 +61,7 @@ function compute(s,e){
   conf={atual,dif,futQtd:fut.length,futVal:r2(fut.reduce((n,r)=>n+r.amount,0))};
  }
  return {s,e,fim,hoje,futuro,ini,rec,pag,aj,itn,res,fin,interno,fecha,conf,inicio:L.inicio,
-  gRec:grp(por.rec),gPag:grp(por.pag),gAj:grp(por.aj),mov:mov.map(r=>Object.assign({},r,{t:tipo(r)}))};
+  retiradas:somaPor(por.pag.filter(r=>r.cat==='Retiradas particulares dos sócios')),gRec:grp(por.rec),gPag:grp(por.pag),gAj:grp(por.aj),mov:mov.map(r=>Object.assign({},r,{t:tipo(r)}))};
 }
 
 // Consulta sem gravação para a Visão Geral: utiliza o cálculo já utilizado no DFC.
@@ -69,7 +69,7 @@ window.ckrFluxoResumoPeriodo=function(inicio,fim){
  const R=compute(inicio,fim);
  if(!R)return null;
  return {entradas:R.rec.total,saidas:r2(Math.abs(R.pag.total)),
-  liquido:r2(R.rec.total+R.pag.total),ajustes:R.aj.total,transferenciasReserva:R.res.total,
+  liquido:r2(R.rec.total+R.pag.total),retiradasSocios:r2(-R.retiradas.total),liquidoAntesRetiradas:r2(R.rec.total+R.pag.total-R.retiradas.total),ajustes:R.aj.total,transferenciasReserva:R.res.total,
   saldoFinal:R.fin.total,fecha:R.fecha,futuro:R.futuro,ateEfetivo:R.fim};
 };
 
@@ -107,6 +107,7 @@ function render(){
  $('fcIniNota').textContent=s?(R.futuro?'Posição de hoje (período futuro)':`Posição ao fim de ${dayText(dayBefore(s))}`):'Sem data inicial: não há saldo anterior';
  $('fcRec').textContent=money(R.rec.total);
  $('fcPag').textContent=money(Math.abs(R.pag.total));
+ if($('fcRetiradas'))$('fcRetiradas').textContent=money(Math.abs(R.retiradas.total));
  $('fcAj').textContent=signed(R.aj.total);
  $('fcFin').textContent=signed(R.fin.total);
  $('fcFinNota').textContent=R.futuro?'Período ainda não começou':`Posição ao fim de ${dayText(R.fim)}`;
@@ -125,6 +126,7 @@ function render(){
  if(!R.fecha)av.push(`<p><b>Atenção:</b> a fórmula não fechou com o saldo acumulado das linhas do Caixa. Avise o suporte.</p>`);
  else av.push(`<p><b>Fecha (total e cada conta):</b> ${signed(R.ini.total)} + ${money(R.rec.total)} − ${money(Math.abs(R.pag.total))} ${R.aj.total<0?'−':'+'} ${money(Math.abs(R.aj.total))} ${R.res.total<0?'−':'+'} ${money(Math.abs(R.res.total))} (reserva) = <b>${signed(R.fin.total)}</b>.</p>`);
  if(Math.abs(R.aj.total)>0.004||AV.some(k=>Math.abs(R.aj[k])>0.004))av.push(`<p><b>Ajustes de saldo:</b> ${signed(R.aj.total)} no período. Ajuste é diferença sem origem registrada (ou saldo inicial lançado na implantação); confira se algum deles esconde uma entrada ou saída que deveria ter sido lançada.</p>`);
+ if(R.retiradas.total<-.004)av.push(`<p><b>Retiradas particulares:</b> ${money(-R.retiradas.total)} incluídos nos pagamentos, sem efeito na DRE. Caixa líquido antes das retiradas: ${signed(r2(R.rec.total+R.pag.total-R.retiradas.total))}.</p>`);
  av.push(`<p>Cartão da loja entra no Caixa já líquido da taxa, por isso a taxa do cartão (que o DRE mostra como despesa) não aparece como pagamento aqui.</p>`);
  if(R.interno>0.004)av.push(`<p>Transferências entre as três contas no período: ${money(R.interno)}. Não entram como recebimento nem como pagamento: movem o saldo entre as contas e somam zero no total.</p>`);
  if(R.conf){
