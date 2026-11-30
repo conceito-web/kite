@@ -20,7 +20,7 @@ window.ckrEncomendaOn=isOn;
 // Todas as unidades da encomenda já estão no estoque?
 function ready(o){
  const need={};o.items.forEach(i=>{need[i.productId]=(need[i.productId]||0)+Number(i.quantity||0);});
- return Object.keys(need).every(pid=>{const p=productById(pid);return !!p&&Number(p.stock||0)>=need[pid];});
+ return Object.keys(need).every(pid=>{const p=productById(pid);return !!p&&freeStock(p,o.id)>=need[pid];});
 }
 
 // ---------- modo "Encomenda" no formulário de venda ----------
@@ -94,8 +94,17 @@ window.ckrEncomendaSubmit=function(){
  const old=pending?list().find(x=>x.id===pending.id&&x.status==='aberta'):null;
  let alloc=0;
  const items=saleCart.map((it,i)=>{let lt;if(i===saleCart.length-1)lt=r2(t.total-alloc);else{lt=t.subtotal?r2(r2(it.quantity*it.price)*(t.total/t.subtotal)):0;alloc+=lt;}return {productId:it.productId,name:it.name,quantity:it.quantity,price:it.price,cost:Number(it.cost||0),lineTotal:lt};});
- const date=saleDateISO('vendaData',old?old.date:null);
- const payments=pays.map((p,i)=>({...p,id:id(),date:p.paidDate||(old&&old.payments&&old.payments[i]&&old.payments[i].date)||date,by}));
+ // Confirmação explícita do custo garantido, sem substituir o custo PEPS da entrega.
+ for(const it of items){const previous=old?.items?.find(x=>x.productId===it.productId&&Number(x.price)===Number(it.price)&&Number(x.quantity)===Number(it.quantity));
+  if(previous?.contractCostConfirmed&&Number(previous.cost)>0){it.cost=Number(previous.cost);it.contractCostConfirmed=true;continue;}
+  const answer=prompt('Custo unitário garantido pela fábrica — '+it.name+' (R$). Confirme ou corrija:',Number(previous?.cost??it.cost??0).toFixed(2).replace('.',','));
+  if(answer===null)return true;
+  const raw=answer.trim(),value=raw.includes(',')?Number(raw.replace(/\./g,'').replace(',','.')):Number(raw);
+  if(!raw||!Number.isFinite(value)||value<=0)return err('Informe um custo unitário garantido maior que zero.');
+  it.cost=r2(value);it.contractCostConfirmed=true;
+ }
+ const date=saleDateISO('vendaData',old?.date);if(old&&localDateKey(date)!==localDateKey(old.date)&&!confirm('Corrigir a data original da contratação? Os indicadores comerciais serão recalculados.'))return true;
+ const payments=pays.map((p,i)=>({...p,...enrichPayment(p),id:id(),date:p.paidDate||(old&&old.payments&&old.payments[i]&&old.payments[i].date)||date,by}));
  const base={client,note:$('vendaObs').value.trim(),eta:$('vendaEncPrevisao').value||'',items,subtotal:t.subtotal,discountCash:t.discountCash,discountPercent:t.discountPercent,discount:r2(t.subtotal-t.total),total:t.total,payments};
  let o;
  if(old){Object.assign(old,base,{editedAt:now,editedBy:by});o=old;}
@@ -108,10 +117,26 @@ window.ckrEncomendaSubmit=function(){
 };
 
 // ---------- entrega: a venda foi confirmada, encomenda vira "Entregue" ----------
-window.ckrEncomendaDone=function(saleId){
+window.ckrEncomendaEntregaId=()=>!isOn()&&pending?pending.id:'';
+window.ckrValidarEntrega=function(totals,client,payments){
+ if(!pending||isOn()||editingSale)return true;
+ const o=list().find(x=>x.id===pending.id&&x.status==='aberta');if(!o){toast('Encomenda não está aberta.',true);return false;}
+ const signature=items=>items.map(x=>[x.productId,Number(x.quantity),Number(x.price)].join('|')).sort().join(';');
+ if(signature(o.items)!==signature(saleCart)||Math.abs(Number(o.total)-totals.total)>.009||String(o.client).trim()!==client){toast('Para alterar cliente, itens ou valor, edite primeiro a encomenda original. Depois registre a entrega.',true);return false;}
+ const d=$('vendaData').value;if(!d||d<localDateKey(commercialDate(o.date))||d>todayISO()){toast('Informe a data efetiva da entrega, entre a contratação e hoje.',true);return false;}
+ for(const [i,original] of (o.payments||[]).entries()){
+  const key='enc-'+o.id+'-'+i,matches=payments.filter(x=>x.preorderPaymentKey===key);
+  if(matches.length!==1||!samePrepaidPayment(matches[0],original)){toast('Não altere nem remova os pagamentos anteriores na entrega. Corrija a encomenda de origem, se necessário.',true);return false;}
+  const historical=original.fee!=null&&original.factoryCredit!=null&&original.feeRate!=null?original:enrichPayment(original);
+  const paidDate=localDateKey(commercialDate(original.date||o.date));if(!paidDate||paidDate>d){toast('Data do pagamento antecipado inválida ou posterior à entrega.',true);return false;}
+  Object.assign(matches[0],historical,{paidDate,preorderPaymentKey:key});
+ }
+ return true;
+};
+window.ckrEncomendaDone=function(saleId,date){
  if(!pending||editingSale)return;
  const o=list().find(x=>x.id===pending.id);
- if(o&&o.status==='aberta'){o.status='entregue';o.saleId=saleId;o.deliveredAt=new Date().toISOString();o.deliveredBy=currentUserName();}
+ if(o&&o.status==='aberta'){o.status='entregue';o.saleId=saleId;o.deliveredAt=date||new Date().toISOString();o.deliveryRecordedAt=new Date().toISOString();o.deliveredBy=currentUserName();}
  pending=null;
 };
 
@@ -120,8 +145,8 @@ function load(o,deliver){
  if(editingSale){toast('Termine ou cancele a edição da venda antes de abrir uma encomenda.',true);return;}
  if(saleCart.length&&!confirm('O carrinho de Registrar venda tem itens. Substituí-los pelos da encomenda?'))return;
  const lines=[],missing=[];
- o.items.forEach(it=>{const p=productById(it.productId);if(!p){missing.push(it.name);return;}lines.push({productId:p.id,name:p.name,quantity:it.quantity,price:it.price,cost:Number(p.cost||0)});});
- if(missing.length)toast('Produto(s) não encontrado(s) no catálogo e ignorado(s): '+missing.join(', '),true);
+ o.items.forEach(it=>{const p=productById(it.productId);if(!p){missing.push(it.name);return;}lines.push({productId:p.id,name:p.name,quantity:it.quantity,price:it.price,cost:Number(it.cost||0)});});
+ if(missing.length){toast('Produto(s) não encontrado(s) no catálogo: '+missing.join(', ')+'. Regularize antes de continuar.',true);return;}
  if(!lines.length)return;
  if(deliver&&!ready(o)&&!confirm('O estoque ainda não tem todas as unidades desta encomenda.\n\nAntes de confirmar a venda, dê entrada do produto em "Entrada de estoque". Abrir mesmo assim?'))return;
  saleCart=lines;pending={id:o.id};
@@ -132,7 +157,7 @@ function load(o,deliver){
  $('vendaData').value=deliver?todayISO():localDateKey(o.date);
  $('linhasPagamento').innerHTML='';
  const pays=o.payments||[];
- pays.forEach(pm=>{
+ pays.forEach((pm,pi)=>{
   const row=addPaymentRow();
   row.querySelector('.pagamentoMetodo').value=pm.method||'';
   row.querySelector('.pagamentoValor').value=fmt(pm.amount||0);
@@ -141,7 +166,8 @@ function load(o,deliver){
   row.querySelector('.pagamentoBandeira').value=pm.brand||'vm';
   row.querySelector('.pagamentoVencimento').value=pm.dueDate||'';
   row.querySelector('.pagamentoExtendido').checked=pm.extended!==false;
-  if(pm.date)row.dataset.paidDate=localDateKey(pm.date);   // na entrega o sinal continua com a data em que foi pago
+  if(deliver)row.dataset.preorderPaymentKey='enc-'+o.id+'-'+pi;
+  if(pm.date)row.dataset.paidDate=/^\d{4}-\d{2}-\d{2}$/.test(pm.date)?pm.date:localDateKey(pm.date);   // na entrega o sinal continua com a data em que foi pago
   updatePaymentRow(row);
  });
  const rem=restOf(o);
@@ -234,7 +260,7 @@ function render(){
  $('encLista').innerHTML=rows.map(o=>{
   const pays=(o.payments||[]).map(p=>`${esc(p.method)} ${money(p.amount)} (${esc(brDate(localDateKey(p.date)))})`).join('<br>');
   const actions=btn('pdf','Comprovante PDF',o.id)+(o.status==='aberta'?btn('entregar','Entregar (virar venda)',o.id,'enc-main')+(restOf(o)>0.009?btn('pagar','Receber pagamento',o.id):'')+btn('editar','Editar',o.id)+btn('cancelar','Cancelar',o.id,'delete'):'')+(o.status==='cancelada'?btn('reabrir','Reabrir',o.id):'');
-  return `<tr${o.status==='cancelada'?' class="row-canceled"':''}><td>${esc(num(o))}</td><td>${esc(new Date(o.date).toLocaleDateString('pt-BR'))}</td><td>${esc(o.client)}</td><td class="enc-items">${o.items.map(i=>`${i.quantity}× ${esc(i.name)}`).join('<br>')}</td><td>${money(o.total)}</td><td>${money(paidOf(o))}${pays?`<br><small>${pays}</small>`:''}</td><td><b>${o.status==='aberta'?money(restOf(o)):'—'}</b></td><td>${o.eta?esc(brDate(o.eta)):'—'}</td><td class="sale-status">${pill(o)}</td><td>${actions}</td></tr>`;
+  return `<tr${o.status==='cancelada'?' class="row-canceled"':''}><td>${esc(num(o))}</td><td>${esc(new Date(o.date).toLocaleDateString('pt-BR'))}</td><td>${esc(o.client)}</td><td class="enc-items">${o.items.map(i=>`${i.quantity}× ${esc(i.name)}`).join('<br>')}</td><td>${money(o.total)}<br><small>Custo contratado: ${o.items.every(i=>Number(i.cost)>0)?money(o.items.reduce((n,i)=>n+Number(i.cost)*Number(i.quantity),0)):'A conferir'}${o.items.every(i=>i.contractCostConfirmed)?'':' · histórico a conferir'}</small>${o.status==='entregue'&&o.deliveredAt?`<br><small>Entrega: ${esc(brDate(localDateKey(o.deliveredAt)))}</small>`:''}</td><td>${money(paidOf(o))}${pays?`<br><small>${pays}</small>`:''}</td><td><b>${o.status==='aberta'?money(restOf(o)):'—'}</b></td><td>${o.eta?esc(brDate(o.eta)):'—'}</td><td class="sale-status">${pill(o)}</td><td>${actions}</td></tr>`;
  }).join('')||'<tr><td colspan="10" class="cart-empty">Nenhuma encomenda encontrada.</td></tr>';
 }
 $('encFiltro').addEventListener('change',render);$('encBusca').addEventListener('input',render);
