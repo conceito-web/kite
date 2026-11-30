@@ -1,5 +1,5 @@
-const CACHE = 'conceito-v142-apropriacao-mensal';
-const CORE = ['./', 'index.html', 'app.js?v=142', 'modulos.js?v=142', 'encomendas.js?v=142', 'despesas.js?v=142', 'caixa.js?v=142', 'impostos.js?v=142', 'dre.js?v=142', 'fluxo.js?v=142', 'style.css?v=142', 'contribuicao.js?v=142', 'dashboard.js?v=142', 'backup_seguro.js?v=142', 'precos.js?v=142', 'metas.js?v=142', 'auditoria.js?v=142', 'comparativo.js?v=142', 'blu.js?v=142', 'estoque_estrategico.js?v=142', 'reserva.js?v=142', 'manifest.webmanifest',
+const CACHE = 'conceito-v143-restaura-servicos';
+const CORE = ['./', 'index.html', 'app.js?v=143', 'modulos.js?v=143', 'encomendas.js?v=143', 'despesas.js?v=143', 'caixa.js?v=143', 'impostos.js?v=143', 'dre.js?v=143', 'fluxo.js?v=143', 'style.css?v=143', 'contribuicao.js?v=143', 'dashboard.js?v=143', 'backup_seguro.js?v=143', 'precos.js?v=143', 'metas.js?v=143', 'auditoria.js?v=143', 'comparativo.js?v=143', 'blu.js?v=143', 'estoque_estrategico.js?v=143', 'reserva.js?v=143', 'servicos.js?v=143', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
