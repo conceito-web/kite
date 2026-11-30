@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • Gestão de Estoque</title>
-  <link rel="stylesheet" href="style.css?v=124">
+  <link rel="stylesheet" href="style.css?v=141">
 <style id="conceito-alert-style-v112-2">
 
 /* CONCEITO v112.2 — Visual correto para o HTML gerado pelo painel.
@@ -1599,20 +1599,26 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" referrerpolicy="no-referrer"></script>
-  <script src="app.js?v=137"></script>
-  <script src="modulos.js?v=138"></script>
-  <script src="encomendas.js?v=137"></script>
+  <script src="app.js?v=141"></script>
+  <script src="modulos.js?v=141"></script>
+  <script src="encomendas.js?v=141"></script>
   <script>
-  window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:''};
+  window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
+  window.addEventListener('error',function(ev){
+   var d=window.ckrDespesasModuloEstado, file=String(ev.filename||ev.target&&ev.target.src||'');
+   if(/(?:^|\/)despesas\.js(?:[?#]|$)/i.test(file))d.erroInicial=ev.message||'Falha ao baixar despesas.js. Verifique os arquivos da atualização.';
+  },true);
   window.addEventListener('load',function(){
-   var d=window.ckrDespesasModuloEstado||{}, a=document.getElementById('finDe'),b=document.getElementById('finAte');
-   if(d.carregado && d.inicializado && a&&a.value && b&&b.value && !d.erro)return;
+   var d=window.ckrDespesasModuloEstado||{};
+   if(d.versao===141 && d.carregado && d.inicializado && !d.erro && !d.erroInicial)return;
+   var detalhe=d.erroInicial||d.erro||(!d.carregado?'O arquivo despesas.js não foi executado.':d.versao!==141?'Foi carregada uma versão antiga do módulo de despesas.':'O módulo não concluiu a inicialização.');
    var aviso=document.getElementById('finCarregamentoAviso');
-   if(aviso){aviso.hidden=false;aviso.style.display='block';aviso.textContent='O painel de despesas não carregou corretamente. Confirme que despesas.js foi atualizado junto dos demais arquivos e recarregue com Ctrl+F5. Não registre pagamentos até que os indicadores apareçam.'+(d.erro?' Erro: '+d.erro:'');}
+   if(aviso){aviso.hidden=false;aviso.style.display='block';aviso.textContent='Gestão de Despesas indisponível. Não registre pagamentos. Detalhe: '+detalhe+' (versão esperada: 141). Recarregue com Ctrl+F5.';}
    ['finDesp','finPagas','finPend','finVenc2'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='Indisponível';});
+   ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=140"></script>
+<script src="despesas.js?v=141"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -1983,12 +1989,12 @@
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=140"></script>
-  <script src="impostos.js?v=15"></script>
-  <script src="dre.js?v=140"></script>
-  <script src="fluxo.js?v=140"></script>
-  <script src="dashboard.js?v=140"></script>
-  <script src="contribuicao.js?v=137"></script>
+  <script src="caixa.js?v=141"></script>
+  <script src="impostos.js?v=141"></script>
+  <script src="dre.js?v=141"></script>
+  <script src="fluxo.js?v=141"></script>
+  <script src="dashboard.js?v=141"></script>
+  <script src="contribuicao.js?v=141"></script>
   <script id="pe-calculo-integrado-v1172">
 'use strict';
 /* Conceito v117.1 — Ponto de equilíbrio operacional (consulta e simulação, sem gravação).
@@ -2408,7 +2414,7 @@
 })();
   </script>
 
-<script src="backup_seguro.js?v=3"></script>
+<script src="backup_seguro.js?v=141"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -2856,12 +2862,12 @@
   window.ckrSaudeEstoqueAnalise=calc; // Somente consulta / testes
 })();
 </script>
-<script src="precos.js?v=137"></script>
-<script src="metas.js?v=137"></script>
-<script src="auditoria.js?v=134"></script>
-<script src="comparativo.js?v=137"></script>
-<script src="blu.js?v=130"></script>
-<script src="estoque_estrategico.js?v=138"></script>
-<script src="reserva.js?v=140"></script>
+<script src="precos.js?v=141"></script>
+<script src="metas.js?v=141"></script>
+<script src="auditoria.js?v=141"></script>
+<script src="comparativo.js?v=141"></script>
+<script src="blu.js?v=141"></script>
+<script src="estoque_estrategico.js?v=141"></script>
+<script src="reserva.js?v=141"></script>
 </body>
 </html>
