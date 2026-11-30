@@ -77,6 +77,24 @@ const autoLineOf=x=>{const it=itemOf(x);return(it&&LBL[it.line])?it.line:autoLin
 // Prioridade: 1) escolha manual na DRE, 2) item do catálogo, 3) palavras-chave.
 const lineOf=x=>(x.dre&&LBL[x.dre])?x.dre:autoLineOf(x);
 window.ckrEhRetiradaSocio=x=>!!x&&lineOf(x)==='retiradasSocios';
+// Apropriação por competências inteiras: uma despesa original, sem criar pagamentos.
+const monthOK=m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m||''));
+const allocLine=k=>LINES.some(l=>l[0]===k&&l[2]==='fixa');
+function schedule(amount,start,months){
+ const n=Number(months), cents=Math.round(Number(amount)*100);
+ if(!monthOK(start)||!Number.isInteger(n)||n<2||n>120||!Number.isSafeInteger(cents)||cents<n)return [];
+ const [y,m]=start.split('-').map(Number);if(y<1000||y>9999||y+Math.floor((m-1+n-1)/12)>9999)return [];
+ const q=Math.floor(cents/n),rem=cents%n;let left=cents;
+ return Array.from({length:n},(_,i)=>{const j=m-1+i,month=String(y+Math.floor(j/12))+'-'+String(j%12+1).padStart(2,'0'),part=q+(i<rem?1:0);left-=part;return {month,date:month+'-01',amount:part/100,remaining:left/100};});
+}
+window.ckrApropriacaoCronograma=schedule;
+window.ckrApropriacaoLinhaPermitida=allocLine;
+function expenseSchedule(x){
+ if(!x.appropriation)return [];
+ if(x.status!=='pago'||x.recurring||!allocLine(lineOf(x)))return [];
+ return schedule(x.amount,x.appropriation.start,x.appropriation.months);
+}
+window.ckrDespesaApropriacoes=expenseSchedule;
 const isFine=x=>/multa|penalidade/.test(fold([itemOf(x)?.name,x.description,x.note].join(' ')))&&fold(x.category||'')==='operacionais';
 const fixedKeys=()=>LINES.filter(l=>l[2]==='fixa').map(l=>l[0]).concat(['salariosOp','fgtsOp']);
 
@@ -132,9 +150,19 @@ function compute(s,e){
  (typeof window.ckrServicos==='function'?window.ckrServicos():[]).forEach(sv=>{if(!inR(localDateKey(sv.date),s,e))return;C.servico+=Number(sv.amount||0);C.fee+=Number((sv.payment||{}).fee||0);C.credFab+=Number((sv.payment||{}).factoryCredit||0);});   // serviço não tem CMV; o crédito da fábrica do serviço também é só informativo
  // despesas lançadas (pela data de competência)
  const L={};LINES.forEach(l=>L[l[0]]=0);
- const itens=[],dasPend=[],dasPago={},dasRegistrados={},dasParc={};
+ const itens=[],dasPend=[],dasPago={},dasRegistrados={},dasParc={},apropriacoes=[],apropriacoesInvalidas=[];
  exps().forEach(x=>{
   if(x.forecast===true||x.canceled===true)return; // previsões não entram na DRE
+  if(x.appropriation){
+   const parts=expenseSchedule(x),k=lineOf(x);
+   if(parts.length){
+    const selected=parts.filter(p=>inR(p.date,s,e)),v=r2(selected.reduce((n,p)=>n+p.amount,0));
+    if(selected.length){L[k]+=v;itens.push({x,k,v,cd:selected[0].date,apropr:selected});}
+    if(selected.length||((!e||parts[0].date<=e)&&(!s||parts[parts.length-1].date>=s)))apropriacoes.push({id:x.id,description:x.description,total:Number(x.amount),start:parts[0].month,end:parts[parts.length-1].month,amount:v,remaining:r2(parts.filter(p=>e&&p.date>e).reduce((n,p)=>n+p.amount,0))});
+    return;
+   }
+   apropriacoesInvalidas.push(x.description||x.id); // preserva cálculo normal e avisa, não esconde despesa inválida
+  }
   const cd=lineOf(x)==='retiradasSocios'?(x.status==='pago'?(x.paidDate||x.date):x.date):compDate(x);
   if(!inR(cd,s,e))return;
   const k=lineOf(x),v=Number(x.amount||0);
@@ -215,7 +243,7 @@ function compute(s,e){
  R.divers=r2(R.financeiro-L.descontosConc);
  R.res=r2(R.oper+R.divers);
  R.rendReserva=rendReserva;R.L=L;R.itens=itens;R.sem=C.sem;R.vendasQtd=C.vendasQtd;R.meses=sn.meses;R.ignorado=r2(L.ignorar);R.retiradasSocios=r2(L.retiradasSocios);
- R.dasPago=dasPago;R.dasParc=dasParc;R.dasPend=dasPend;R.simplesFonte=simplesFonte;
+ R.apropriacoes=apropriacoes;R.apropriacoesInvalidas=apropriacoesInvalidas;R.dasPago=dasPago;R.dasParc=dasParc;R.dasPend=dasPend;R.simplesFonte=simplesFonte;
  // Conferência gerencial: notas da aba Impostos podem não coincidir com as vendas
  // devido a diferença de competência, vendas sem nota ou ajustes fiscais.
  const notas=Array.isArray(data.taxNotes)?data.taxNotes.filter(n=>n&&n.fiscalStatus!=='cancelada'):[];
@@ -237,7 +265,7 @@ window.ckrDreResumoPeriodo=function(inicio,fim){
  return {receitaBruta:R.rec,descontos:R.desc,devolucoes:R.dev,receitaLiquida:R.liq,
    faturamento:r2(R.rec-R.desc-R.dev),lucro:R.res,cmv:R.cmv,despesasOperacionais:r2(R.fixas+R.variaveis+R.eventuais),despesasVendas:R.vend,resultadoBruto:R.bruto,
    despesasFixas:R.baseFixa,despesasEventuais:R.eventuais,despesasOperacionaisVariaveis:R.variaveis,resultadoOperacional:R.oper,resultadoOperacionalNormal:R.operNormal,resultadoFinanceiro:R.financeiro,
-   rendimentosReserva:R.rendReserva,retiradasSocios:R.retiradasSocios,margem:R.rec>0?r2(100*R.res/R.rec):null,vendas:R.vendasQtd,semCusto:R.sem};
+   apropriacoes:R.apropriacoes,rendimentosReserva:R.rendReserva,retiradasSocios:R.retiradasSocios,margem:R.rec>0?r2(100*R.res/R.rec):null,vendas:R.vendasQtd,semCusto:R.sem};
 };
 
 // API SOMENTE LEITURA v117 — fonte única de despesas fixas do ponto de equilíbrio.
@@ -338,6 +366,8 @@ function renderCards(R){
 }
 function renderAvisos(R,s,e){
  const av=[];
+ if(R.apropriacoes.length)av.push('Despesas antecipadas: '+R.apropriacoes.map(a=>`${a.description}: ${money(a.amount)} nesta seleção; ${money(a.remaining)} a apropriar após o fim do período (${a.start} a ${a.end}).`).join(' · ')+' Apropriação por competências inteiras, na data inicial de cada mês; use meses completos para análise mensal. O pagamento permanece único no Caixa.');
+ if(R.apropriacoesInvalidas.length)av.push('ATENÇÃO: apropriação inválida; aplicada regra integral de segurança. Revise na Gestão de Despesas: '+R.apropriacoesInvalidas.join(', '));
  if(R.sem)av.push(`ATENÇÃO: ${R.sem} lançamento(s) de venda com custo ausente, zero ou inválido. CMV incompleto; o resultado pode estar superestimado.`);
  if(R.devCount||R.dev>0)av.push(`Devoluções: ${R.devCount} movimento(s) de estoque, ${money(R.devMov)}; dedução registrada em despesas: ${money(R.dev)}. Confira correspondência e estorno do CMV; a DRE ainda não reconcilia automaticamente devoluções físicas com despesas.`);
  if(R.finesReview.length)av.push(`${R.finesReview.length} possível(is) multa(s) operacional(is) fora da linha de eventuais (${money(r2(R.finesReview.reduce((n,o)=>n+o.v,0)))}). Revise o item do catálogo ou a linha manual; nenhuma classificação foi alterada automaticamente.`);
@@ -373,9 +403,10 @@ function groupedOptions(){
 function renderClassif(R){
  const opts=groupedOptions();
  const itens=R.itens.slice().sort((a,b)=>String(b.cd).localeCompare(String(a.cd)));
- $('dreDespLista').innerHTML=itens.map(({x,k,v,cd,fora})=>{
+ $('dreDespLista').innerHTML=itens.map(({x,k,v,cd,fora,apropr})=>{
   const manual=!!(x.dre&&LBL[x.dre]);
   const comp=`${cd.slice(5,7)}/${cd.slice(0,4)}`;
+  if(apropr)return `<tr><td>${dayText(x.date)}<small class="fin-sub">Apropriação ${esc(apropr[0].month)}${apropr.length>1?' a '+esc(apropr[apropr.length-1].month):''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(LBL[k])} · valor original ${money(x.amount)}</small></td><td><b>${money(v)}</b></td><td><button type="button" class="button button-light button-small" data-dre-aprop="${esc(x.id)}">Editar apropriação</button></td></tr>`;
   return `<tr><td>${dayText(x.date)}<small class="fin-sub">Competência ${comp}${fora?' · fora do resultado ('+esc(fora)+')':''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(x.category||'Outras')}</small></td><td><b>${money(v)}</b></td><td><select class="dre-sel" data-dre-id="${esc(x.id)}"><option value="">Automático: ${esc(LBL[autoLineOf(x)])}</option>${opts}</select><input type="month" class="dre-sel dre-month" data-dre-id="${esc(x.id)}" value="${esc(x.compMonth||'')}" title="Competência explícita (vazio usa a regra automática)" aria-label="Mês de competência explícito"><select class="dre-sel dre-comp" data-dre-id="${esc(x.id)}" title="Em qual mês a despesa entra na DRE"><option value="">Competência automática: ${COMP_LBL[compAuto(x)]}</option><option value="pag">${COMP_LBL.pag}</option><option value="ant">${COMP_LBL.ant}</option></select></td></tr>`;
  }).join('')||'<tr><td colspan="4" class="cart-empty">Nenhuma despesa lançada neste período.</td></tr>';
  $('dreDespLista').querySelectorAll('select.dre-sel').forEach(sel=>{
@@ -420,6 +451,7 @@ function init(){
  $('drePreset').addEventListener('change',()=>{setPreset($('drePreset').value);render();});
  ['dreDe','dreAte'].forEach(k=>$(k).addEventListener('change',()=>{$('drePreset').value='custom';render();}));
  $('dreCsv').addEventListener('click',exportCsv);
+ $('dreDespLista').addEventListener('click',ev=>{const b=ev.target.closest('[data-dre-aprop]');if(!b||!hasFullAccess())return;goTo('financeiro');window.ckrDespesaEdit?.(b.dataset.dreAprop);});
  $('dreDespLista').addEventListener('change',ev=>{
   const sel=ev.target.closest('select.dre-sel,input.dre-month');if(!sel||!hasFullAccess())return;
   const x=exps().find(i=>i.id===sel.dataset.dreId);if(!x)return;
