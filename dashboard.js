@@ -86,6 +86,7 @@
    statusEl('execReceber',signed(receber));
    statusEl('execPagar',signed(pagar));
    statusEl('execFaturamento',signed(dre.faturamento));
+   const commercial=window.ckrVendasComerciais().filter(x=>localDateKey(x.date)>=start&&localDateKey(x.date)<=end);statusEl('execContratadas',signed(sum(commercial.map(x=>x.type==='devolucao'?-number(x.total):number(x.total)))));
    statusEl('execLucro',signed(dre.lucro),dre.lucro);
    statusEl('execMargem',fmtPct(dre.margem),dre.margem);
    statusEl('execCaixaLiquido',signed(dfc.liquido),dfc.liquido);
@@ -118,7 +119,7 @@
   }catch(err){
    console.error('Conceito · Visão Geral',err);
    $('execConferencia').textContent='Indicadores indisponíveis: '+(err&&err.message?err.message:'confira os arquivos financeiros atualizados')+'. Nenhum dado foi alterado.';
-   ['execDisponivel','execReceber','execPagar','execFaturamento','execLucro','execMargem','execCaixaLiquido'].forEach(k=>statusEl(k,'—'));
+   ['execContratadas','execDisponivel','execReceber','execPagar','execFaturamento','execLucro','execMargem','execCaixaLiquido'].forEach(k=>statusEl(k,'—'));
    ['execRevenueChart','execCashChart'].forEach(k=>$(k).innerHTML='<div class="exec-chart-empty">Indicador indisponível. Consulte os módulos originais.</div>');
    $('execAlertRows').textContent='Alertas indisponíveis. Consulte os painéis de despesas e recebíveis.';
   }
