@@ -24,12 +24,15 @@ const LINES=[
  ['energia','Energia','fixa'],['telefone','Telefone e Internet','fixa'],['propaganda','Propaganda e Publicidade','fixa'],['gps','GPS','fixa'],
  ['nfce','Solução NF-CE','fixa'],['iptu','IPTU/TMRSD','fixa'],['material','Material de consumo','fixa'],['salariosF','Salários (F)','fixa'],
  ['servprof','Serviços Profissionais Contra.','fixa'],['outras','Outras despesas operacionais','fixa'],
+ ['combustivel','Combustível e manutenção (base operacional)','fixa'],
+ ['operVariavel','Outras despesas operacionais variáveis','var'],
+ ['multas','Multas e penalidades operacionais','event'],['eventuais','Outras despesas operacionais eventuais','event'],
  ['rendimentos','Rendimentos de Aplicação Fin.','div'],['jurosAtivos','Juros Ativos','div'],['despBancarias','Despesas Bancárias','div'],
  ['jurosPassivos','Juros Passivos','div'],['descontosConc','Descontos Concedidos','div'],
  ['ignorar','Não entra na DRE (já contado em outra linha)','x']
 ];
 const LBL=Object.fromEntries(LINES.map(l=>[l[0],l[1]]));
-const GROUPS=[['ded','Deduções'],['vend','Despesas de vendas'],['fixa','Despesas operacionais (fixas)'],['div','Receitas/Despesas diversas'],['x','Outros']];
+const GROUPS=[['ded','Deduções'],['vend','Despesas de vendas'],['fixa','Despesas operacionais — base normal'],['var','Despesas operacionais variáveis'],['event','Despesas operacionais eventuais'],['div','Resultado financeiro e outras receitas/despesas'],['x','Outros']];
 window.ckrDreLines=LINES;window.ckrDreGroups=GROUPS;   // usados pelo catálogo de itens (despesas.js)
 // Classificação automática pela categoria + descrição (a ordem importa: o primeiro que casar vale).
 const RULES=[
@@ -38,6 +41,7 @@ const RULES=[
  ['descontosConc',/desconto.*conced|conced.*desconto/],
  ['rendimentos',/rendimento|aplicacao|\bcdb\b|renda fixa/],
  ['jurosAtivos',/juros (ativo|recebido)|juros a receber/],
+ ['multas',/multa.*(transito|ford|veiculo)|multas e penalidades|penalidade.*(transito|operacional)/],
  ['jurosPassivos',/juros|multa|\bmora\b|emprestimo|financiamento/],
  ['simples',/simples nacional/],
  ['despBancarias',/tarifa|bancari|\bted\b|\bdoc\b|anuidade|manutencao de conta/],
@@ -71,6 +75,8 @@ const itemOf=x=>(x&&x.itemId)?(cat().find(i=>i.id===x.itemId)||null):null;
 const autoLineOf=x=>{const it=itemOf(x);return(it&&LBL[it.line])?it.line:autoLine(x);};
 // Prioridade: 1) escolha manual na DRE, 2) item do catálogo, 3) palavras-chave.
 const lineOf=x=>(x.dre&&LBL[x.dre])?x.dre:autoLineOf(x);
+const isFine=x=>/multa|penalidade/.test(fold([itemOf(x)?.name,x.description,x.note].join(' ')))&&fold(x.category||'')==='operacionais';
+const fixedKeys=()=>LINES.filter(l=>l[2]==='fixa').map(l=>l[0]).concat(['salariosOp','fgtsOp']);
 
 // ---------- competência ----------
 // Despesas lançadas pela data do PAGAMENTO, mas que se referem ao mês anterior (conta de luz, contador, internet...),
@@ -116,7 +122,7 @@ function compute(s,e){
   C.fee+=Number(m.fee||0);
   C.credFab+=Number(m.factoryCredit||0);   // só informativo (ativo): não entra no CMV nem no resultado
   const c=numN(m.costTotal);
-  if(Number.isFinite(c))C.cmv+=c;else C.sem++;   // CMV = custo real do produto (PEPS) gravado na venda
+  if(Number.isFinite(c)&&c>=0){C.cmv+=c;if(qty>0&&c===0)C.sem++;}else C.sem++;   // CMV = custo real do produto (PEPS) gravado na venda
  });
  C.vendasQtd=vendas.size;
  // receitas de serviços (janela "Serviço"): entram como receita; a taxa do cartão vai para a despesa com taxa de cartão
@@ -126,7 +132,7 @@ function compute(s,e){
  const L={};LINES.forEach(l=>L[l[0]]=0);
  const itens=[],dasPend=[],dasPago={},dasRegistrados={},dasParc={};
  exps().forEach(x=>{
-  if(x.forecast===true)return; // previsões não entram na DRE
+  if(x.forecast===true||x.canceled===true)return; // previsões não entram na DRE
   const cd=compDate(x);
   if(!inR(cd,s,e))return;
   const k=lineOf(x),v=Number(x.amount||0);
@@ -196,16 +202,29 @@ function compute(s,e){
  R.vend=r2(L.comissao+L.salariosOp+L.frete+L.fgtsOp+R.taxa);
  const fixas=LINES.filter(l=>l[2]==='fixa').map(l=>l[0]);
  R.fixas=r2(fixas.reduce((n,k)=>n+L[k],0));
- R.oper=r2(R.bruto-R.vend-R.fixas);
- R.divers=r2(L.rendimentos+L.jurosAtivos-L.despBancarias-L.jurosPassivos-L.descontosConc);
+ R.variaveis=r2(L.operVariavel);
+ R.eventuais=r2(L.multas+L.eventuais);
+ R.folhaVendas=r2(L.salariosOp+L.fgtsOp);
+ R.baseFixa=r2(R.fixas+R.folhaVendas);
+ R.operNormal=r2(R.bruto-R.vend-R.fixas-R.variaveis);
+ R.oper=r2(R.operNormal-R.eventuais);
+ R.financeiro=r2(L.rendimentos+L.jurosAtivos-L.despBancarias-L.jurosPassivos);
+ R.divers=r2(R.financeiro-L.descontosConc);
  R.res=r2(R.oper+R.divers);
  R.rendReserva=rendReserva;R.L=L;R.itens=itens;R.sem=C.sem;R.vendasQtd=C.vendasQtd;R.meses=sn.meses;R.ignorado=r2(L.ignorar);
  R.dasPago=dasPago;R.dasParc=dasParc;R.dasPend=dasPend;R.simplesFonte=simplesFonte;
  // Conferência gerencial: notas da aba Impostos podem não coincidir com as vendas
  // devido a diferença de competência, vendas sem nota ou ajustes fiscais.
- const notas=Array.isArray(data.taxNotes)?data.taxNotes:[];
+ const notas=Array.isArray(data.taxNotes)?data.taxNotes.filter(n=>n&&n.fiscalStatus!=='cancelada'):[];
  R.baseNotas=r2(notas.filter(n=>inR(String(n.date||''),s,e)).reduce((n,x)=>n+Number(x.value||0),0));
  R.diferencaBase=r2((R.rec-R.desc-R.dev)-R.baseNotas);
+ const returns=data.movements.filter(m=>m.type==='devolucao'&&!m.canceled&&inR(localDateKey(m.date),s,e));
+ R.devMov=r2(returns.reduce((n,m)=>n+Number(m.total||0),0));
+ R.devCount=returns.length;
+ R.finesReview=itens.filter(o=>!o.fora&&isFine(o.x)&&o.k!=='multas'&&o.k!=='eventuais');
+ R.noCatalog=itens.filter(o=>!itemOf(o.x)).length;
+ R.otherNormal=r2(L.outras);
+ R.pending=r2(itens.filter(o=>!o.fora&&o.k!=='ignorar'&&o.x.status!=='pago').reduce((n,o)=>n+o.v,0));
  return R;
 }
 
@@ -213,7 +232,8 @@ function compute(s,e){
 window.ckrDreResumoPeriodo=function(inicio,fim){
  const R=compute(inicio,fim);
  return {receitaBruta:R.rec,descontos:R.desc,devolucoes:R.dev,receitaLiquida:R.liq,
-   faturamento:r2(R.rec-R.desc-R.dev),lucro:R.res,cmv:R.cmv,despesasOperacionais:R.fixas,despesasVendas:R.vend,resultadoBruto:R.bruto,
+   faturamento:r2(R.rec-R.desc-R.dev),lucro:R.res,cmv:R.cmv,despesasOperacionais:r2(R.fixas+R.variaveis+R.eventuais),despesasVendas:R.vend,resultadoBruto:R.bruto,
+   despesasFixas:R.baseFixa,despesasEventuais:R.eventuais,despesasOperacionaisVariaveis:R.variaveis,resultadoOperacional:R.oper,resultadoOperacionalNormal:R.operNormal,resultadoFinanceiro:R.financeiro,
    rendimentosReserva:R.rendReserva,margem:R.rec>0?r2(100*R.res/R.rec):null,vendas:R.vendasQtd,semCusto:R.sem};
 };
 
@@ -221,10 +241,11 @@ window.ckrDreResumoPeriodo=function(inicio,fim){
 // Reaproveita compute() da DRE para manter competência e critérios idênticos.
 window.ckrDrePontoEquilibrioPeriodo=function(inicio,fim){
  const R=compute(inicio,fim);
- const lines=LINES.filter(l=>l[2]==='fixa').map(l=>({key:l[0],name:l[1],value:r2(R.L[l[0]]||0)}));
- const bases=R.itens.filter(it=>!it.fora&&LINES.some(l=>l[0]===it.k&&l[2]==='fixa'));
+ const keys=fixedKeys();
+ const lines=LINES.filter(l=>keys.includes(l[0])).map(l=>({key:l[0],name:l[1],value:r2(R.L[l[0]]||0)}));
+ const bases=R.itens.filter(it=>!it.fora&&keys.includes(it.k));
  return {
-   fixed:r2(R.fixas),lines,registeredFixedCount:bases.length,
+   fixed:R.baseFixa,lines,registeredFixedCount:bases.length,operatingVariable:R.variaveis,eventualExpenses:R.eventuais,unreviewedOther:R.otherNormal,
    salesCommission:r2(R.L.comissao||0),sellingFreight:r2(R.L.frete||0),
    salesPayroll:r2((R.L.salariosOp||0)+(R.L.fgtsOp||0)),
    financialExpenses:r2((R.L.despBancarias||0)+(R.L.jurosPassivos||0)+(R.L.descontosConc||0)),
@@ -249,12 +270,19 @@ function rows(R){
  head('(−) Despesa de Vendas',R.vend);
  ['comissao','salariosOp','frete','fgtsOp'].forEach(k=>sub(LBL[k],L[k]));
  sub('Despesa com taxa de cartão',R.taxa);
- head('(−) Despesas Operacionais (fixas)',R.fixas);
+ head('(−) Despesas operacionais — base normal',R.fixas);
  LINES.filter(l=>l[2]==='fixa').forEach(l=>sub(l[1],L[l[0]]));
- tot('(=) Lucro Operacional',R.oper);
- head('(+/−) Receitas/Despesas Diversas',R.divers);
+ head('(−) Despesas operacionais variáveis',R.variaveis);
+ sub(LBL.operVariavel,L.operVariavel);
+ tot('(=) Resultado operacional antes dos eventuais',R.operNormal);
+ head('(−) Despesas operacionais eventuais',R.eventuais);
+ sub(LBL.multas,L.multas);sub(LBL.eventuais,L.eventuais);
+ tot('(=) Resultado operacional após eventuais',R.oper);
+ head('(+/−) Resultado financeiro',R.financeiro);
  sub('(+) '+LBL.rendimentos,L.rendimentos);sub('(+) '+LBL.jurosAtivos,L.jurosAtivos);
- sub('(−) '+LBL.despBancarias,L.despBancarias);sub('(−) '+LBL.jurosPassivos,L.jurosPassivos);sub('(−) '+LBL.descontosConc,L.descontosConc);
+ sub('(−) '+LBL.despBancarias,L.despBancarias);sub('(−) '+LBL.jurosPassivos,L.jurosPassivos);
+ head('(−) Outras despesas — descontos concedidos',L.descontosConc);
+ sub(LBL.descontosConc,L.descontosConc);
  tot('(=) Lucro/Prejuízo',R.res);
  out.push({t:'info',label:'Informativo: crédito retido com a fábrica no período (ativo, fora do resultado)',val:R.credFab});
  return out;
@@ -297,10 +325,19 @@ function renderCards(R){
  $('dreOperNota').textContent=R.rec>0?`Margem operacional: ${pct(R.oper/R.rec*100)}`:'';
  $('dreRes').textContent=signed(R.res);tone($('dreRes'),R.res);
  $('dreResNota').textContent=R.rec>0?`Margem líquida: ${pct(R.res/R.rec*100)}`:'';
+ const set=(id,v)=>{const el=$(id);if(el){el.textContent=signed(v);tone(el,v);}};
+ set('dreNormal',R.operNormal);set('dreFinanceiro',R.financeiro);
+ if($('dreEventuais'))$('dreEventuais').textContent=money(R.eventuais);
+ if($('drePendentes'))$('drePendentes').textContent=money(R.pending);
+ if($('dreQualidade'))$('dreQualidade').textContent=`${R.sem} linha(s) com custo ausente/zero/inválido · ${R.noCatalog} despesa(s) sem item · ${R.finesReview.length} possível(is) multa(s) a reclassificar. Conferir também impostos, devoluções e provisões antes do fechamento.`;
 }
 function renderAvisos(R,s,e){
  const av=[];
- if(R.sem)av.push(`${R.sem} lançamento(s) de venda antigos não têm custo registrado: o CMV deles não foi considerado.`);
+ if(R.sem)av.push(`ATENÇÃO: ${R.sem} lançamento(s) de venda com custo ausente, zero ou inválido. CMV incompleto; o resultado pode estar superestimado.`);
+ if(R.devCount||R.dev>0)av.push(`Devoluções: ${R.devCount} movimento(s) de estoque, ${money(R.devMov)}; dedução registrada em despesas: ${money(R.dev)}. Confira correspondência e estorno do CMV; a DRE ainda não reconcilia automaticamente devoluções físicas com despesas.`);
+ if(R.finesReview.length)av.push(`${R.finesReview.length} possível(is) multa(s) operacional(is) fora da linha de eventuais (${money(r2(R.finesReview.reduce((n,o)=>n+o.v,0)))}). Revise o item do catálogo ou a linha manual; nenhuma classificação foi alterada automaticamente.`);
+ if(R.otherNormal>0)av.push(`${money(R.otherNormal)} em Outras despesas operacionais na base normal: revise se há custos variáveis ou eventuais.`);
+ av.push('Resultado antes dos eventuais é um subtotal gerencial, não lucro distribuível nem EBITDA. Não há provisão automática de depreciação, férias ou 13º; confira a competência e eventuais retiradas pessoais com o contador.');
  if(R.credFab>0.004)av.push(`Crédito retido com a fábrica no período: ${money(R.credFab)}. É um ativo (valor a usar em compras na fábrica), não custo: o CMV usa sempre o custo real do produto. A divisão dinheiro/crédito aparece no Caixa (DFC), não na DRE.`);
  {
   const mm=k=>k.slice(5)+'/'+k.slice(0,4),fontes=R.simplesFonte||{};
@@ -333,7 +370,7 @@ function renderClassif(R){
  $('dreDespLista').innerHTML=itens.map(({x,k,v,cd,fora})=>{
   const manual=!!(x.dre&&LBL[x.dre]);
   const comp=`${cd.slice(5,7)}/${cd.slice(0,4)}`;
-  return `<tr><td>${dayText(x.date)}<small class="fin-sub">Competência ${comp}${fora?' · fora do resultado ('+esc(fora)+')':''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(x.category||'Outras')}</small></td><td><b>${money(v)}</b></td><td><select class="dre-sel" data-dre-id="${esc(x.id)}"><option value="">Automático: ${esc(LBL[autoLineOf(x)])}</option>${opts}</select><select class="dre-sel dre-comp" data-dre-id="${esc(x.id)}" title="Em qual mês a despesa entra na DRE"><option value="">Competência automática: ${COMP_LBL[compAuto(x)]}</option><option value="pag">${COMP_LBL.pag}</option><option value="ant">${COMP_LBL.ant}</option></select></td></tr>`;
+  return `<tr><td>${dayText(x.date)}<small class="fin-sub">Competência ${comp}${fora?' · fora do resultado ('+esc(fora)+')':''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(x.category||'Outras')}</small></td><td><b>${money(v)}</b></td><td><select class="dre-sel" data-dre-id="${esc(x.id)}"><option value="">Automático: ${esc(LBL[autoLineOf(x)])}</option>${opts}</select><input type="month" class="dre-sel dre-month" data-dre-id="${esc(x.id)}" value="${esc(x.compMonth||'')}" title="Competência explícita (vazio usa a regra automática)" aria-label="Mês de competência explícito"><select class="dre-sel dre-comp" data-dre-id="${esc(x.id)}" title="Em qual mês a despesa entra na DRE"><option value="">Competência automática: ${COMP_LBL[compAuto(x)]}</option><option value="pag">${COMP_LBL.pag}</option><option value="ant">${COMP_LBL.ant}</option></select></td></tr>`;
  }).join('')||'<tr><td colspan="4" class="cart-empty">Nenhuma despesa lançada neste período.</td></tr>';
  $('dreDespLista').querySelectorAll('select.dre-sel').forEach(sel=>{
   const x=exps().find(i=>i.id===sel.dataset.dreId);
@@ -378,13 +415,15 @@ function init(){
  ['dreDe','dreAte'].forEach(k=>$(k).addEventListener('change',()=>{$('drePreset').value='custom';render();}));
  $('dreCsv').addEventListener('click',exportCsv);
  $('dreDespLista').addEventListener('change',ev=>{
-  const sel=ev.target.closest('select.dre-sel');if(!sel||!hasFullAccess())return;
+  const sel=ev.target.closest('select.dre-sel,input.dre-month');if(!sel||!hasFullAccess())return;
   const x=exps().find(i=>i.id===sel.dataset.dreId);if(!x)return;
-  const comp=sel.classList.contains('dre-comp');
-  if(comp){if(sel.value)x.dreComp=sel.value;else delete x.dreComp;}
+  const month=sel.classList.contains('dre-month'),comp=sel.classList.contains('dre-comp');
+  const old={...x};
+  if(month){if(sel.value&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(sel.value)){toast('Competência inválida.',true);return;}if(sel.value)x.compMonth=sel.value;else delete x.compMonth;}
+  else if(comp){if(sel.value)x.dreComp=sel.value;else delete x.dreComp;delete x.compMonth;}
   else{if(sel.value)x.dre=sel.value;else delete x.dre;}
   sel.blur();
-  if(saveData())toast(comp?'Competência da despesa atualizada.':'Linha da DRE atualizada.');
+  if(saveData())toast(month||comp?'Competência da despesa atualizada.':'Linha da DRE atualizada.');else{for(const key of ['compMonth','dreComp','dre'])delete x[key];Object.assign(x,old);render();}
  });
  // vincular despesa antiga (texto livre) a um item do catálogo
  if($('dreSemItemLista'))$('dreSemItemLista').addEventListener('change',ev=>{
