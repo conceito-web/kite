@@ -11,7 +11,7 @@
  let snapshot=null;
  function calculate(){const k=month();if(!valid(k)||!hasFullAccess())return null;const [y,m]=k.split('-').map(Number),end=k+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0'),today=todayISO(),until=end<today?end:today;
  const dre=k>today.slice(0,7)?null:window.ckrDreResumoPeriodo?.(k+'-01',until),dfc=k>today.slice(0,7)?null:window.ckrFluxoResumoPeriodo?.(k+'-01',until),cx=window.ckrCaixaPainelResumo?.();
- const bal=cx?[['Caixa BLU',cx.contas?.blu?.saldo],['Caixa NUBANK',cx.contas?.nubank?.saldo],['Dinheiro CAIXA',cx.contas?.dinheiro?.saldo],['Agenda BLU',cx.agenda],['Crédito com a fábrica',window.ckrCreditoFabricaSaldo?.()]]:[];
+ const bal=cx?[['Caixa BLU',cx.contas?.blu?.saldo],['Caixa NUBANK',cx.contas?.nubank?.saldo],['Dinheiro CAIXA',cx.contas?.dinheiro?.saldo],['Agenda BLU',cx.agenda],['Reserva Financeira',cx.reserva],['Crédito com a fábrica',window.ckrCreditoFabricaSaldo?.()]]:[];
  return {k,end,until,dre,dfc,bal,cx};}
  function card(t,v){return `<article class="surface" style="padding:16px"><small>${esc(t)}</small><h2>${esc(v)}</h2></article>`;}
  function render(){if(!hasFullAccess())return;try{snapshot=calculate();if(!snapshot)return;const s=snapshot; $('audStatus').textContent=(s.k<'2026-12'?'Período de testes — referência preliminar. ':'Período operacional oficial — sujeito a conciliação. ')+(s.end>=todayISO()?'Competência ainda não encerrada.':'Competência encerrada no calendário.');
