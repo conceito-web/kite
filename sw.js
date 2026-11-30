@@ -1,5 +1,5 @@
-const CACHE = 'conceito-v140-retiradas-socios';
-const CORE = ['./', 'index.html', 'app.js?v=137', 'modulos.js?v=138', 'encomendas.js?v=137', 'despesas.js?v=140', 'caixa.js?v=140', 'impostos.js?v=15', 'dre.js?v=140', 'fluxo.js?v=140', 'servicos.js?v=4', 'style.css?v=124', 'contribuicao.js?v=137', 'dashboard.js?v=140', 'backup_seguro.js?v=3', 'precos.js?v=137', 'metas.js?v=137', 'auditoria.js?v=134', 'comparativo.js?v=137', 'blu.js?v=130', 'estoque_estrategico.js?v=138', 'reserva.js?v=140', 'manifest.webmanifest',
+const CACHE = 'conceito-v141-correcao-despesas';
+const CORE = ['./', 'index.html', 'app.js?v=141', 'modulos.js?v=141', 'encomendas.js?v=141', 'despesas.js?v=141', 'caixa.js?v=141', 'impostos.js?v=141', 'dre.js?v=141', 'fluxo.js?v=141', 'servicos.js?v=141', 'style.css?v=141', 'contribuicao.js?v=141', 'dashboard.js?v=141', 'backup_seguro.js?v=141', 'precos.js?v=141', 'metas.js?v=141', 'auditoria.js?v=141', 'comparativo.js?v=141', 'blu.js?v=141', 'estoque_estrategico.js?v=141', 'reserva.js?v=141', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
@@ -29,7 +29,8 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin && req.url !== JSPDF && req.url !== JSZIP) return;
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
-    const cached = await c.match(req, { ignoreSearch: false }) || await c.match(req, { ignoreSearch: true });
+    const versionedAsset = url.origin===location.origin && /\.(?:js|css)$/i.test(url.pathname) && url.searchParams.has('v');
+    const cached = await c.match(req, { ignoreSearch: false }) || (!versionedAsset ? await c.match(req, { ignoreSearch: true }) : null);
     const important = url.origin===location.origin && (req.mode==='navigate'||/\.(?:js|html)$/i.test(url.pathname));
     const network = fetch(new Request(req,{cache:important?'no-store':'default'})).then(res => {
       if (res && res.ok) c.put(req,res.clone()).catch(()=>{});
