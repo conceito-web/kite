@@ -154,6 +154,9 @@ function compute(s,e){
   }
   L[k]+=v;itens.push({x,k,v,cd});
  });
+ // Rendimentos líquidos efetivamente creditados na reserva: receita financeira, não aporte.
+ const rendReserva=r2((data.cashLedger||[]).filter(x=>x.kind==='rendimento'&&x.account==='reserva'&&Number(x.amount)>0&&inR(/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))?x.date:localDateKey(x.date),s,e)).reduce((n,x)=>n+Number(x.amount),0));
+ L.rendimentos=r2(L.rendimentos+rendReserva);
  // Fonte prioritária: a apuração do painel Impostos, inclusive correções manuais salvas.
  // A apuração é independente de a guia ter sido paga ou não.
  const sn=typeof window.ckrSimplesPeriodo==='function'?window.ckrSimplesPeriodo(s,e):{total:0,meses:[]};
@@ -196,7 +199,7 @@ function compute(s,e){
  R.oper=r2(R.bruto-R.vend-R.fixas);
  R.divers=r2(L.rendimentos+L.jurosAtivos-L.despBancarias-L.jurosPassivos-L.descontosConc);
  R.res=r2(R.oper+R.divers);
- R.L=L;R.itens=itens;R.sem=C.sem;R.vendasQtd=C.vendasQtd;R.meses=sn.meses;R.ignorado=r2(L.ignorar);
+ R.rendReserva=rendReserva;R.L=L;R.itens=itens;R.sem=C.sem;R.vendasQtd=C.vendasQtd;R.meses=sn.meses;R.ignorado=r2(L.ignorar);
  R.dasPago=dasPago;R.dasParc=dasParc;R.dasPend=dasPend;R.simplesFonte=simplesFonte;
  // Conferência gerencial: notas da aba Impostos podem não coincidir com as vendas
  // devido a diferença de competência, vendas sem nota ou ajustes fiscais.
@@ -211,7 +214,7 @@ window.ckrDreResumoPeriodo=function(inicio,fim){
  const R=compute(inicio,fim);
  return {receitaBruta:R.rec,descontos:R.desc,devolucoes:R.dev,receitaLiquida:R.liq,
    faturamento:r2(R.rec-R.desc-R.dev),lucro:R.res,cmv:R.cmv,despesasOperacionais:R.fixas,despesasVendas:R.vend,resultadoBruto:R.bruto,
-   margem:R.rec>0?r2(100*R.res/R.rec):null,vendas:R.vendasQtd,semCusto:R.sem};
+   rendimentosReserva:R.rendReserva,margem:R.rec>0?r2(100*R.res/R.rec):null,vendas:R.vendasQtd,semCusto:R.sem};
 };
 
 // API SOMENTE LEITURA v117 — fonte única de despesas fixas do ponto de equilíbrio.
@@ -316,6 +319,7 @@ function renderAvisos(R,s,e){
  {const sem=R.itens.filter(o=>!itemOf(o.x)).length;if(sem)av.push(`${sem} despesa(s) do período ainda sem item do catálogo (classificadas pelas palavras-chave). Veja a lista “Despesas sem item do catálogo” abaixo para reclassificar.`);}
  if(R.ignorado>0)av.push(`${money(R.ignorado)} em despesas marcadas como “Não entra na DRE” (ex.: parcelamento de impostos, que não é despesa do período).`);
  av.push('Contas pagas no mês seguinte (contador, internet, luz, água, GPS, FGTS) podem entrar no mês anterior; o mês de competência de cada despesa pode ser ajustado ao lançá-la em Fluxo de Caixa. Por isso o mês atual pode mostrar essas contas zeradas até o pagamento ser lançado.');
+ if(R.rendReserva>0)av.push(`${money(R.rendReserva)} em rendimentos da reserva efetivamente creditados (Conceito Caixa). Aportes, resgates e ajustes não entram no resultado. Não registre o mesmo rendimento em Despesas.`);
  av.push('Devoluções, comissões, frete, salários, FGTS e as demais linhas vêm das despesas lançadas. Confira na lista abaixo em qual linha cada despesa caiu.');
  $('dreAvisos').innerHTML=av.map(t=>`<p>${esc(t)}</p>`).join('');
  $('drePeriodoDesc').textContent=`${s?dayText(s):'Desde o início'} até ${e?dayText(e):'hoje'} · vendas e Simples pelo mês da venda/nota (competência); despesas pelo mês a que se referem.`;
