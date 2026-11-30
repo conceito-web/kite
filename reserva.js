@@ -24,7 +24,7 @@ function basis(db,m){
  // Itens complementares têm valores planejados explícitos, não são lançamentos nem recorrências automáticas.
  for(const i of cat){const key='item:'+i.id, o=overrides[key];if(!used.has(i.id)&&i.active!==false&&(o||['monthly','annual'].includes(i.reserveClass)))rows.push({key,name:i.name,itemId:i.id,amount:non(o?.amount)?val(o.amount):null,source:'Complemento planejado',confirmed:non(o?.amount),extra:true});}
  let invalid=0,unclassified=0,provisional=0;
- const detail=rows.map(x=>{const c=cat.find(i=>i.id===x.itemId),o=overrides[x.key]||{}, salary=['model:sal_carlos','model:sal_celia','model:sal_raphael'].includes(x.key), cls=Object.hasOwn(o,'classification')?o.classification:c?.reserveClass||(salary?'monthly':''), ct=Object.hasOwn(o,'contingency')?o.contingency:c?.reserveContingency??(['model:sal_carlos','model:sal_celia'].includes(x.key)?2500:null), contingency=ct==null||ct===''?x.amount:val(ct), essential=cls==='monthly'||cls==='annual', factor=cls==='annual'?12:1;
+ const detail=rows.map(x=>{const c=cat.find(i=>i.id===x.itemId),o=overrides[x.key]||{}, salary=['model:sal_carlos','model:sal_celia','model:sal_raphael'].includes(x.key), cls=c?.line==='retiradasSocios'?'none':Object.hasOwn(o,'classification')?o.classification:c?.reserveClass||(salary?'monthly':''), ct=Object.hasOwn(o,'contingency')?o.contingency:c?.reserveContingency??(['model:sal_carlos','model:sal_celia'].includes(x.key)?2500:null), contingency=ct==null||ct===''?x.amount:val(ct), essential=c?.line!=='retiradasSocios'&&(cls==='monthly'||cls==='annual'), factor=cls==='annual'?12:1;
   if(!classes.includes(cls))unclassified++;
   if(essential&&(!non(x.amount)||!non(contingency)||contingency>x.amount))invalid++;
   if(essential&&!x.confirmed)provisional++;
