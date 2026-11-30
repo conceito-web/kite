@@ -12,16 +12,16 @@ const validMonth=m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m);
 const dateOK=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&localDateKey(new Date(d+'T12:00:00'))===d;
 const duration=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/86400000)+1;
 const defs=[
-  ['revenue','Faturamento comercial líquido','money'],
+  ['revenue','Vendas contratadas líquidas','money'],
   ['gross','Vendas antes de devoluções','money'],
   ['returns','Devoluções comerciais','money'],
   ['units','Unidades vendidas (brutas)','num'],
   ['count','Número de vendas','num'],
   ['ticket','Ticket médio antes de devoluções','money'],
   ['discount','Desconto médio ponderado estimado','pct'],
-  ['cost','CMV das vendas antes de devoluções','money'],
+  ['cost','Custo comercial registrado (antes de devoluções)','money'],
   ['margin','Margem bruta comercial','pct'],
-  ['mc','Margem de contribuição observada','pct'],
+  ['mc','Margem de contribuição contratada (estimada)','pct'],
   ['coverage','Cobertura da margem','pct'],
   ['oper','Despesas operacionais (DRE)','money'],
   ['selling','Despesas de vendas (DRE)','money'],
@@ -37,7 +37,7 @@ const rel=(a,b)=>n(a)!==null&&n(b)!==null&&b>0?100*(a-b)/b:null;
 const pps=(a,b)=>n(a)!==null&&n(b)!==null?a-b:null;
 
 function commercial(a,b){
-  const rows=(data.movements||[]).filter(x=>!x.canceled&&['venda','devolucao'].includes(x.type)&&localDateKey(x.date)>=a&&localDateKey(x.date)<=b);
+  const rows=window.ckrVendasComerciais().filter(x=>!x.canceled&&['venda','devolucao'].includes(x.type)&&localDateKey(x.date)>=a&&localDateKey(x.date)<=b);
   const sales=rows.filter(x=>x.type==='venda');
   const returns=rows.filter(x=>x.type==='devolucao');
   const gross=sum(sales,'total'),ret=sum(returns,'total');
@@ -66,7 +66,7 @@ function period(a,b){
   try{
     let rev=0,con=0,all=0;
     for(let m=a.slice(0,7),i=0;m<=b.slice(0,7)&&i<120;m=shift(m,1),i++){
-      const z=window.ckrContribuicaoAnalise?.(m);
+      const z=window.ckrContribuicaoAnalise?.(m,true);
       if(!z)continue;
       for(const x of z.all){
         const k=localDateKey(x.date);
@@ -83,7 +83,7 @@ function period(a,b){
     const cut=data.cashConfig?.start;
     if(cut&&a>=cut)f=window.ckrFluxoResumoPeriodo?.(a,b);
   }catch(e){console.warn(e);}
-  const hasDre=c.has||(data.expenses||[]).some(x=>{const k=String(x.compMonth||x.date||'');return k.slice(0,7)>=a.slice(0,7)&&k.slice(0,7)<=b.slice(0,7);});
+  const hasDre=!!(d&&(d.vendas>0||d.receitaBruta!==0||d.lucro!==0))||(data.expenses||[]).some(x=>{const k=String(x.compMonth||x.date||'');return k.slice(0,7)>=a.slice(0,7)&&k.slice(0,7)<=b.slice(0,7);});
   return {
     ...c,
     mc,
@@ -174,13 +174,13 @@ function render(){
   const warnings=[];
   warnings.push(`${classA} × ${classB}.`);
   if(duration(a,b)!==duration(c,d)) warnings.push('Períodos com durações diferentes.');
-  warnings.push('Resultados históricos dependem da qualidade dos registros.');
+  warnings.push('Resultados históricos dependem da qualidade dos registros. Comercial por contratação; DRE por realização e DFC por movimentação. Custos históricos de encomendas a conferir.');
   warnings.push('DFC só aparece após a data de corte cadastrada.');
   warnings.push('Não há ajuste pela inflação.');
   $('cmpWarning').innerHTML=`<div class="cmp-warning">${warnings.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`;
 
   $('cmpCards').innerHTML=[
-    cardHTML('revenue','Faturamento líquido','money',A.revenue,B.revenue),
+    cardHTML('revenue','Vendas contratadas líquidas','money',A.revenue,B.revenue),
     cardHTML('mc','Margem de contribuição','pct',A.mc,B.mc),
     cardHTML('oper','Despesas operacionais','money',A.oper,B.oper),
     cardHTML('profit','Resultado líquido','money',A.profit,B.profit)
