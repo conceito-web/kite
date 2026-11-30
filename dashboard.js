@@ -103,13 +103,17 @@
    $('execRevenueChart').innerHTML=revenueChart(items);
    $('execCashChart').innerHTML=cashChart(items);
    const count=(late,d)=>late+d.today+d.tomorrow,desc=(late,d)=>`${late} vencida(s) · ${d.today} hoje · ${d.tomorrow} amanhã`;
-   const urgent=count(obl.lateExp,obl.dueExp)+count(obl.lateFab,obl.dueFab)+count(obl.lateProm,obl.dueProm)+cx.agendaPendente;
+   const reserve=window.ckrReservaResumo?.(), reserveUrgent=!!(reserve?.minimum!=null&&reserve.balance!=null&&reserve.balance<reserve.minimum), reserveDue=today()>='2026-12-01'&&Number(today().slice(8,10))>=10&&!data.settings?.reservePolicy?.history?.[actualMonth];
+   const reserveSub=!reserve?.basis?.ready?'Classifique as despesas essenciais':reserve.basis.provisional?'Confirme os valores planejados':reserve.balance==null?'Saldo da reserva indisponível':reserveUrgent?'Abaixo de um mês de despesas essenciais':reserve.balance<3*reserve.minimum?'Meta ideal em formação':'Meta ideal atingida';
+   const urgent=Number(reserveUrgent)+Number(reserveDue)+count(obl.lateExp,obl.dueExp)+count(obl.lateFab,obl.dueFab)+count(obl.lateProm,obl.dueProm)+cx.agendaPendente;
    $('execAlertBadge').textContent=urgent?`${urgent} pendência(s) urgentes`:'Sem pendências urgentes';
    $('execAlertRows').innerHTML=[
     alertRow('Despesas — vencimentos',desc(obl.lateExp,obl.dueExp),count(obl.lateExp,obl.dueExp),'financeiro',count(obl.lateExp,obl.dueExp)>0),
     alertRow('Promissórias — vencimentos',desc(obl.lateProm,obl.dueProm),count(obl.lateProm,obl.dueProm),'promissorias',count(obl.lateProm,obl.dueProm)>0),
     alertRow('Parcelas da fábrica — vencimentos',desc(obl.lateFab,obl.dueFab),count(obl.lateFab,obl.dueFab),'pedidos',count(obl.lateFab,obl.dueFab)>0),
-    alertRow('Agenda BLU — conciliar',`${money(cx.agendaComprometida)} aguardando identificação`,cx.agendaPendente,'financeiro',cx.agendaPendente>0)
+    alertRow('Agenda BLU — conciliar',`${money(cx.agendaComprometida)} aguardando identificação`,cx.agendaPendente,'financeiro',cx.agendaPendente>0),
+    alertRow('Reserva financeira',reserveSub,reserveUrgent?'Atenção':'Ver','reserva',reserveUrgent),
+    alertRow('Apuração do excedente',reserveDue?'Apuração mensal pendente':'Referência: dia 10 de cada mês',reserveDue?'Pendente':'Ver','reserva',reserveDue)
    ].join('');
   }catch(err){
    console.error('Conceito · Visão Geral',err);
