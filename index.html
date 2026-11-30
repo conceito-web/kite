@@ -1504,7 +1504,9 @@
           <div id="pedAlertaPainel" class="prom-alert" hidden><span class="prom-alert-icon">!</span><p id="pedAlertaPainelTexto"></p></div>
           <section class="surface list-surface" style="margin-bottom:17px">
             <div class="surface-heading"><div><h2>Boletos e parcelas a pagar</h2><p>Só entram as parcelas em aberto (boleto e outras formas a prazo), em ordem de vencimento. Pix, dinheiro, transferência e débito já ficam como pagos.</p></div></div>
-            <div class="form-actions" style="margin:0 0 16px"><button type="button" class="button button-primary" id="pedLegadoAbrir">+ Cadastrar boletos anteriores</button></div><div class="table-wrap"><table><thead><tr><th>VENCIMENTO</th><th>SITUAÇÃO</th><th>VALOR</th><th>PARCELA · FORMA</th><th>PEDIDO</th><th></th></tr></thead><tbody id="pedAgenda"></tbody></table></div>
+            <div class="form-actions" style="margin:0 0 16px"><button type="button" class="button button-primary" id="pedLegadoAbrir">+ Cadastrar boletos anteriores</button></div>
+            <div class="form-grid" style="margin-bottom:12px"><label class="field">Vencimento de<input id="pedAgendaDe" type="date"></label><label class="field">Até<input id="pedAgendaAte" type="date"></label><label class="field">Situação documental<select id="pedAgendaStatus"><option value="todos">Todas</option><option value="confirmado">Confirmados</option><option value="previsto">Previstos / a conferir</option></select></label><label class="field">Origem<select id="pedAgendaOrigem"><option value="todos">Todos</option><option value="legado">Boletos anteriores</option><option value="pedido">Pedidos à fábrica</option></select></label><label class="field field-wide">Buscar por cabeçalho, fornecedor, NF, referência ou produto<input id="pedAgendaBusca" type="search" placeholder="Ex.: C279394, Zeflex, 1803320-1"></label><div class="form-actions"><button type="button" class="button button-light button-small" id="pedAgendaLimpar">Limpar filtros</button></div></div>
+            <p id="pedAgendaResumo" class="payment-notice" aria-live="polite"></p><div class="table-wrap"><table><thead><tr><th>VENCIMENTO</th><th>SITUAÇÃO</th><th>VALOR</th><th>PARCELA · FORMA</th><th>PEDIDO</th><th></th></tr></thead><tbody id="pedAgenda"></tbody></table></div>
             <div id="pedAgendaVazio" class="empty-state"><div class="empty-symbol">✓</div><b>Nenhuma parcela em aberto</b><p>Pedidos pagos a prazo (ex.: boleto 30/60/90) aparecem aqui com data e valor.</p></div>
           </section>
           <section class="surface form-surface">
@@ -1513,7 +1515,7 @@
               <label class="field">Data do pedido<input id="pedData" type="date"></label>
               <label class="field" style="grid-column:span 2">Observação (opcional)<input id="pedObs" type="text" autocomplete="off" placeholder="Ex.: pedido de colchões, NF 123"></label>
             </div>
-            <label class="check-filter" style="margin-top:12px"><input type="checkbox" id="pedEntregue"><span>Pedido já foi entregue</span></label>
+            <div class="form-grid" style="margin-top:12px"><label class="field">Fornecedor<input id="pedFornecedor" value="Ortobom" maxlength="100"></label><label class="field">Referência do pedido<input id="pedReferencia" maxlength="100" placeholder="Ex.: C279394"></label><label class="field">Previsão de chegada (opcional)<input id="pedEta" type="date"></label></div><label class="check-filter" style="margin-top:12px"><input type="checkbox" id="pedEntregue"><span>Pedido já foi recebido integralmente</span></label>
             <div class="table-wrap" style="margin-top:14px"><table class="ped-table"><thead><tr><th>PRODUTO</th><th style="width:90px">QUANT.</th><th style="width:140px">VAL. UNIT. (R$)</th><th style="width:120px">VALOR TOTAL</th><th style="width:40px"></th></tr></thead><tbody id="pedItens"></tbody></table></div>
             <datalist id="pedProdutos"></datalist>
             <div class="form-actions" style="margin:10px 0 0;align-items:center;justify-content:space-between;flex-wrap:wrap"><button class="button button-light button-small" id="pedAddItem" type="button">+ Adicionar produto</button><div class="sale-total" style="flex:0 1 280px"><span>Total geral</span><strong id="pedTotal">R$ 0,00</strong></div></div>
@@ -1541,7 +1543,8 @@
             <div class="form-actions" style="margin-top:16px"><button class="button button-primary" id="pedSalvar" type="button">Salvar pedido</button><button class="button button-light" id="pedPdf" type="button">PDF para a fábrica</button><button class="button button-light" id="pedLimpar" type="button">Limpar</button></div>
           </section>
           <section class="surface list-surface">
-            <div class="surface-heading responsive-heading"><div><h2>Pedidos registrados</h2><p>Cada pedido mostra o crédito usado, a forma de pagamento do restante e as parcelas.</p></div><div class="search-tools"><select id="pedFiltroEntrega" aria-label="Filtrar entrega"><option value="todos">Todos os pedidos</option><option value="aguardando">Aguardando entrega</option><option value="entregues">Entregues</option></select><label class="search-box"><span>⌕</span><input id="pedBusca" type="search" placeholder="Buscar produto, data ou forma" autocomplete="off"></label></div></div>
+            <div class="surface-heading responsive-heading"><div><h2>Pedidos registrados</h2><p>Cada pedido mostra o crédito usado, a forma de pagamento do restante e as parcelas.</p></div><div class="search-tools"><select id="pedFiltroEntrega" aria-label="Filtrar entrega"><option value="todos">Todos os pedidos</option><option value="aguardando">Aguardando entrega</option><option value="entregues">Recebidos integralmente</option><option value="fabricacao">Em fabricação</option><option value="transporte">Em transporte</option><option value="legado">Boletos anteriores</option></select><label class="search-box"><span>⌕</span><input id="pedBusca" type="search" placeholder="Buscar cabeçalho, NF, fornecedor ou produto" autocomplete="off"></label></div></div>
+            <div class="form-grid" style="margin-bottom:12px"><label class="field">Data do pedido de<input id="pedFiltroDe" type="date"></label><label class="field">Até<input id="pedFiltroAte" type="date"></label><div class="form-actions"><button type="button" class="button button-light button-small" id="pedFiltroLimpar">Limpar filtros</button></div></div><p id="pedListaResumo" class="payment-notice" aria-live="polite"></p>
             <div class="table-wrap"><table><thead><tr><th>DATA</th><th>PRODUTOS</th><th>TOTAL</th><th>CRÉDITO USADO</th><th>RESTANTE · FORMA</th><th>PRAZO</th><th>ENTREGA</th><th></th></tr></thead><tbody id="pedLista"></tbody></table></div>
             <div id="pedVazio" class="empty-state"><div class="empty-symbol">⊕</div><b>Nenhum pedido registrado</b><p>Faça o primeiro pedido no formulário acima.</p></div>
           </section>
@@ -1587,7 +1590,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" referrerpolicy="no-referrer"></script>
   <script src="app.js?v=137"></script>
-  <script src="modulos.js?v=137"></script>
+  <script src="modulos.js?v=138"></script>
   <script src="encomendas.js?v=137"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:''};
@@ -1599,7 +1602,7 @@
    ['finDesp','finPagas','finPend','finVenc2'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='Indisponível';});
   });
 </script>
-<script src="despesas.js?v=135"></script>
+<script src="despesas.js?v=138"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -1974,7 +1977,7 @@
   <script src="impostos.js?v=15"></script>
   <script src="dre.js?v=135"></script>
   <script src="fluxo.js?v=134"></script>
-  <script src="dashboard.js?v=137"></script>
+  <script src="dashboard.js?v=138"></script>
   <script src="contribuicao.js?v=137"></script>
   <script id="pe-calculo-integrado-v1172">
 'use strict';
@@ -2845,7 +2848,7 @@
 <script src="auditoria.js?v=134"></script>
 <script src="comparativo.js?v=137"></script>
 <script src="blu.js?v=130"></script>
-<script src="estoque_estrategico.js?v=131"></script>
+<script src="estoque_estrategico.js?v=138"></script>
 <script src="reserva.js?v=136"></script>
 </body>
 </html>
