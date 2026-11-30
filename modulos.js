@@ -636,6 +636,28 @@ $('taxasPadrao').addEventListener('click',()=>{
 const ledger=()=>data.factoryLedger||(data.factoryLedger=[]);
 const manual=()=>data.factoryCreditsManual||(data.factoryCreditsManual=[]);
 const orders=()=>data.factoryOrders||(data.factoryOrders=[]);
+// v138: confirmação documental independente do recebimento e do pagamento.
+const pedDoc=(o,p)=>p.paid||p.documentStatus==='confirmado'?'confirmado':p.documentStatus==='previsto'?'previsto':o.legacyObligation?'confirmado':'previsto';
+window.ckrParcelaFabricaConfirmada=(o,p)=>pedDoc(o,p)==='confirmado';
+const pedFornecedor=o=>o.supplier||(/zeflex/i.test(o.note||'')?'Zeflex':/\bsoft\b/i.test(o.note||'')?'Soft':'Ortobom');
+const pedLog=o=>o.legacyObligation?'legado':o.delivered?'entregues':(['fabricacao','transporte'].includes(o.logisticsStatus)?o.logisticsStatus:'aguardando');
+const pedLogLabel=o=>({legado:'Obrigação anterior',entregues:'Recebido integralmente',fabricacao:'Em fabricação',transporte:'Em transporte',aguardando:'Pedido realizado'})[pedLog(o)];
+const pedInRange=(day,from,to)=>(!from||day>=from)&&(!to||day<=to);
+const pedSearch=(o,p,q)=>!q||fold([o.num,'Nº '+o.num,o.date,brDate(o.date),pedFornecedor(o),o.orderReference,o.invoiceNumber,o.note,o.payMethod,pedLogLabel(o),o.legacyObligation?'obrigação anterior manual':'',...(o.items||[]).map(i=>i.name),...(p?[p]:(o.installments||[])).flatMap(x=>[x.reference,x.dueDate,brDate(x.dueDate),x.amount,money(x.amount),x.method])].join(' ')).includes(fold(q).trim());
+const pedDocPill=(o,p)=>`<span class="pill ${pedDoc(o,p)==='confirmado'?'recebida':'avencer'}">${pedDoc(o,p)==='confirmado'?'Confirmado':'Previsto / a conferir'}</span>`;
+const pedDocButton=(o,p)=>p.paid?'':`<button type="button" class="row-action" data-ped-doc="${esc(o.id)}|${p.n}">${pedDoc(o,p)==='confirmado'?'Revisar boleto':'Confirmar boleto'}</button>`;
+function pedOpenDoc(btn){
+ if(!hasFullAccess()){toast('Somente administrador pode confirmar boletos.',true);return;}
+ const [oid,n]=btn.dataset.pedDoc.split('|'),o=orders().find(x=>x.id===oid),p=o?.installments.find(x=>String(x.n)===n);if(!p||p.paid)return;
+ const ov=document.createElement('div');ov.className='ped-modal';ov.innerHTML=`<div class="ped-modal-box" role="dialog" aria-modal="true"><h3>Conferência documental da parcela</h3><p>${esc(pedFornecedor(o))} · Pedido nº ${o.num} · ${p.n}/${p.of}</p><label class="field">Situação<select class="pdStatus"><option value="confirmado">Confirmado pelo fornecedor</option><option value="previsto">Previsto / a conferir</option></select></label><label class="field">Vencimento<input type="date" class="pdDue" value="${esc(p.dueDate)}"></label><label class="field">Valor (R$)<input class="pdAmount" inputmode="numeric" value="${fmtBR(p.amount)}"></label><label class="field">Identificador do boleto (opcional)<input class="pdRef" maxlength="100" value="${esc(p.reference||'')}"></label><p class="payment-notice">Confirmação não é pagamento. Vencimentos confirmados não serão recalculados na chegada.</p><div class="form-actions"><button class="button button-primary pdSave" type="button">Salvar</button><button class="button button-light pdClose" type="button">Cancelar</button></div></div>`;
+ document.body.appendChild(ov);const q=s=>ov.querySelector(s);q('.pdStatus').value='confirmado';bindMoneyMask(q('.pdAmount'));q('.pdClose').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove();};
+ q('.pdSave').onclick=()=>{const due=q('.pdDue').value,amount=r2(parseMoneyInput(q('.pdAmount').value)),status=q('.pdStatus').value,reference=q('.pdRef').value.trim();if(!due||!(amount>0)){toast('Informe vencimento e valor positivo.',true);return;}if(reference&&!/^\d+\s*\/\s*\d+$/.test(reference)&&orders().some(x=>x.installments.some(y=>y!==p&&fold(y.reference).trim()===fold(reference).trim()))){toast('Identificador de boleto já cadastrado.',true);return;}if((due!==p.dueDate||amount!==p.amount)&&!confirm('Alterar o vencimento ou valor registrado da parcela?'))return;
+ p.documentStatus=status;p.documentReviewedAt=new Date().toISOString();p.documentReviewedBy=currentUserName();p.reference=reference;p.dueDate=due;p.days=keyDiff(pedBaseFor(o,p),due);p.amount=amount;delete p.baseDue;if(o.legacyObligation)o.total=o.remainder=r2(o.installments.reduce((s,x)=>s+Number(x.amount),0));ov.remove();if(saveData())toast(status==='confirmado'?'Boleto confirmado, sem lançamento financeiro.':'Parcela mantida como previsão.');};
+}
+function pedEditLog(o){
+ if(!hasFullAccess()||o.legacyObligation||o.delivered)return;
+ const ov=document.createElement('div');ov.className='ped-modal';ov.innerHTML=`<div class="ped-modal-box" role="dialog" aria-modal="true"><h3>Acompanhamento do pedido nº ${o.num}</h3><label class="field">Fornecedor<input class="plSupplier" value="${esc(pedFornecedor(o))}"></label><label class="field">Referência<input class="plRef" value="${esc(o.orderReference||'')}"></label><label class="field">Situação logística<select class="plStatus"><option value="aguardando">Pedido realizado</option><option value="fabricacao">Em fabricação</option><option value="transporte">Em transporte</option></select></label><label class="field">Previsão de chegada<input type="date" class="plEta" value="${esc(o.expectedArrival||'')}"></label><p class="payment-notice">Não altera o estoque nem confirma boletos.</p><div class="form-actions"><button type="button" class="button button-primary plSave">Salvar</button><button type="button" class="button button-light plClose">Cancelar</button></div></div>`;document.body.appendChild(ov);const q=s=>ov.querySelector(s);q('.plStatus').value=pedLog(o);q('.plClose').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove();};q('.plSave').onclick=()=>{const eta=q('.plEta').value;if(eta&&eta<o.date){toast('A previsão não pode anteceder o pedido.',true);return;}o.supplier=q('.plSupplier').value.trim()||'Ortobom';o.orderReference=q('.plRef').value.trim();o.logisticsStatus=q('.plStatus').value;o.expectedArrival=eta;ov.remove();if(saveData())toast('Acompanhamento atualizado.');};
+}
 function factoryStats(){
  const sales=r2(data.movements.filter(m=>m.type==='venda'&&!m.canceled).reduce((x,m)=>x+Number(m.factoryCredit||0),0)+(typeof window.ckrServicoCredito==='function'?window.ckrServicoCredito():0)+(typeof window.ckrEncomendaCredito==='function'?window.ckrEncomendaCredito():0)),man=r2(manual().reduce((x,e)=>x+Number(e.amount||0),0));
  const acc=r2(sales+man),used=r2(ledger().reduce((x,e)=>x+Number(e.amount||0),0));
@@ -857,7 +879,7 @@ $('pedAddPag').addEventListener('click',()=>{
 });
 function pedReset(){
  $('pedItens').innerHTML='';$('pedPicker').hidden=true;$('pedPickBusca').value='';
- $('pedData').value=localDateKey(new Date());$('pedObs').value='';$('pedEntregue').checked=false;$('pedUsarCredito').checked=false;$('pedCredito').value='';delete $('pedCredito').dataset.manual;
+ $('pedData').value=localDateKey(new Date());$('pedObs').value='';$('pedFornecedor').value='Ortobom';$('pedReferencia').value='';$('pedEta').value='';$('pedEntregue').checked=false;$('pedUsarCredito').checked=false;$('pedCredito').value='';delete $('pedCredito').dataset.manual;
  $('pedPagamentos').innerHTML='';pedSync();
 }
 $('pedLimpar').addEventListener('click',pedReset);
@@ -865,6 +887,7 @@ $('pedLimpar').addEventListener('click',pedReset);
 function pedCollect(){
  const s=pedState(),date=$('pedData').value;
  if(!date)return {err:'Informe a data do pedido.'};
+ if($('pedEta').value&&$('pedEta').value<date)return {err:'A previsão de chegada não pode anteceder o pedido.'};
  const filled=s.items.filter(i=>i.name||i.unit>0);
  if(!filled.length)return {err:'Adicione ao menos um produto.'};
  if(filled.some(i=>!i.name||i.qty<1||i.unit<=0))return {err:'Cada produto precisa de nome, quantidade e valor unitário.'};
@@ -888,15 +911,16 @@ function pedCollect(){
 function pedMakeOrder(c){
  return {num:pedNextNum(),date:c.date,items:c.filled.map(i=>({productId:i.pid,name:i.name,qty:i.qty,unit:i.unit,total:i.total})),total:c.total,creditUsed:c.credit,remainder:c.hasRest?c.rest:0,
   payMethod:[...new Set(c.pays.map(p=>p.method))].join(' + '),payments:c.pays.map(p=>({method:p.method,amount:p.amount,terms:p.terms})),
-  terms:[...new Set(c.installments.map(i=>i.days))].sort((a,b)=>a-b),installments:c.installments,note:$('pedObs').value.trim()};
+  terms:[...new Set(c.installments.map(i=>i.days))].sort((a,b)=>a-b),installments:c.installments.map(p=>({...p,documentStatus:p.paid?'confirmado':'previsto'})),note:$('pedObs').value.trim(),supplier:$('pedFornecedor').value.trim()||'Ortobom',orderReference:$('pedReferencia').value.trim(),expectedArrival:$('pedEta').value,logisticsStatus:'aguardando'};
 }
 // v123: obrigação anterior, sem entrada de estoque, crédito ou pagamento.
 $('pedLegadoAbrir').addEventListener('click',()=>{
  if(!hasFullAccess()){toast('Somente administrador pode cadastrar obrigações.',true);return;}
  const ov=document.createElement('div');ov.className='ped-modal';
- ov.innerHTML=`<div class="ped-modal-box" role="dialog" aria-modal="true" aria-label="Cadastrar boletos anteriores" style="max-height:85vh;overflow:auto;width:min(720px,94vw);max-width:720px"><h3>Cadastrar boletos anteriores</h3><p class="ped-modal-sub">Ortobom · informe apenas parcelas ainda não pagas. Não altera estoque, DRE ou caixa.</p><label class="field">Número da nota / referência (opcional)<input class="legNF" maxlength="100"></label><label class="field">Data da compra (opcional)<input type="date" class="legData"></label><label class="field">Observação<input class="legObs" maxlength="300" placeholder="Ex.: dívida anterior ao Conceito"></label><h4>Parcelas em aberto</h4><div class="legRows"></div><button type="button" class="button button-light legAdd">+ Adicionar parcela</button><p class="legTotal" aria-live="polite"></p><p class="legError" role="alert" style="color:#b42318;font-weight:700" hidden></p><div class="form-actions"><button type="button" class="button button-primary legSave">Cadastrar obrigação</button><button type="button" class="button button-light legCancel">Cancelar</button></div></div>`;
+ ov.innerHTML=`<div class="ped-modal-box" role="dialog" aria-modal="true" aria-label="Cadastrar boletos anteriores" style="max-height:85vh;overflow:auto;width:min(720px,94vw);max-width:720px"><h3>Cadastrar boletos anteriores</h3><p class="ped-modal-sub">Informe apenas parcelas ainda não pagas e já emitidas. Não altera estoque, DRE ou caixa.</p><details style="margin-bottom:14px"><summary>Pesquisar boletos anteriores já cadastrados</summary><div class="form-grid"><label class="field">Vencimento de<input type="date" class="legSearchDe"></label><label class="field">Até<input type="date" class="legSearchAte"></label><label class="field field-wide">Buscar cabeçalho, fornecedor, NF ou referência<input type="search" class="legSearchQ"></label></div><div class="legSearchResults" style="max-height:180px;overflow:auto" aria-live="polite"></div></details><label class="field">Fornecedor<input class="legSupplier" value="Ortobom" maxlength="100"></label><label class="field">Número da nota / referência (opcional)<input class="legNF" maxlength="100"></label><label class="field">Data da compra (opcional)<input type="date" class="legData"></label><label class="field">Observação<input class="legObs" maxlength="300" placeholder="Ex.: dívida anterior ao Conceito"></label><h4>Parcelas em aberto</h4><div class="legRows"></div><button type="button" class="button button-light legAdd">+ Adicionar parcela</button><p class="legTotal" aria-live="polite"></p><p class="legError" role="alert" style="color:#b42318;font-weight:700" hidden></p><div class="form-actions"><button type="button" class="button button-primary legSave">Cadastrar obrigação</button><button type="button" class="button button-light legCancel">Cancelar</button></div></div>`;
  document.body.appendChild(ov);
  const rows=ov.querySelector('.legRows'),q=s=>ov.querySelector(s),close=()=>{ov.remove();document.removeEventListener('keydown',escKey);},escKey=e=>{if(e.key==='Escape')close();};
+ const searchLegacy=()=>{const from=q('.legSearchDe').value,to=q('.legSearchAte').value,query=q('.legSearchQ').value;const found=orders().filter(o=>o.legacyObligation).flatMap(o=>o.installments.filter(p=>pedInRange(p.dueDate,from,to)&&pedSearch(o,p,query)).map(p=>({o,p})));q('.legSearchResults').innerHTML=found.length?found.map(({o,p})=>`<p style="margin:6px 0"><b>${esc(pedFornecedor(o))} · ${esc(o.invoiceNumber||o.num)}</b> · ${esc(brDate(p.dueDate))} · ${money(p.amount)} · ${p.paid?'Pago':'Em aberto'} ${esc(p.reference||'')}</p>`).join(''):'<p>Nenhum boleto anterior encontrado.</p>';};['.legSearchDe','.legSearchAte','.legSearchQ'].forEach(k=>q(k).addEventListener('input',searchLegacy));searchLegacy();
  const fail=msg=>{const el=q('.legError');el.hidden=false;el.textContent=msg;el.scrollIntoView({block:'nearest'});};
  const values=()=>[...rows.children].map(r=>({dueDate:r.querySelector('.legDue').value,amount:r2(parseMoneyInput(r.querySelector('.legAmount').value)),reference:r.querySelector('.legRef').value.trim().replace(/^\d+\s*\/\s*\d+$/,'')}));
  const total=()=>{q('.legTotal').textContent='Total pendente: '+money(r2(values().reduce((n,p)=>n+p.amount,0)));};
@@ -914,8 +938,8 @@ $('pedLegadoAbrir').addEventListener('click',()=>{
   if(suspects.length&&!confirm('Possível duplicidade: '+suspects.length+' parcela(s) coincidem em data e valor com pedidos ou despesas existentes. Confira os registros. Continuar somente se forem dívidas distintas?'))return;
   if(nf&&orders().some(o=>norm(o.invoiceNumber)===norm(nf))&&!confirm('Já existe registro com essa nota/referência. Confirma que estas parcelas ainda não foram cadastradas?'))return;
   const amount=r2(ps.reduce((n,x)=>n+x.amount,0));if(!confirm('Cadastrar '+ps.length+' boleto(s), total '+money(amount)+'? Nenhum pagamento será registrado.'))return;
-  const base=purchase||today, installments=ps.sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).map((x,i)=>({...x,n:i+1,of:ps.length,method:'Boleto',days:keyDiff(base,x.dueDate),paid:false,paidAt:''}));
-  const o={id:id(),num:Math.max(0,...orders().map(x=>Number(x.num)||0))+1,date:base,legacyObligation:true,purchaseDate:purchase,invoiceNumber:nf,items:[],total:amount,creditUsed:0,remainder:amount,payMethod:'Boleto',payments:[],terms:[],installments,note:q('.legObs').value.trim(),delivered:true,deliveredAt:'',by:currentUserName(),createdAt:now};
+  const base=purchase||today, installments=ps.sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).map((x,i)=>({...x,n:i+1,of:ps.length,method:'Boleto',days:keyDiff(base,x.dueDate),paid:false,paidAt:'',documentStatus:'confirmado'}));
+  const o={id:id(),num:Math.max(0,...orders().map(x=>Number(x.num)||0))+1,date:base,legacyObligation:true,supplier:q('.legSupplier').value.trim()||'Ortobom',purchaseDate:purchase,invoiceNumber:nf,items:[],total:amount,creditUsed:0,remainder:amount,payMethod:'Boleto',payments:[],terms:[],installments,note:q('.legObs').value.trim(),delivered:true,deliveredAt:'',by:currentUserName(),createdAt:now};
   // Não chamar saveData para evitar rollback ambíguo caso renderAll falhe depois de persistir.
   if(window.ckrStorageCorrompido){fail('Gravação bloqueada: restaure um backup válido.');return;}
   orders().push(o);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){orders().pop();fail('Não foi possível salvar a obrigação.');return;}
@@ -925,7 +949,7 @@ $('pedLegadoAbrir').addEventListener('click',()=>{
 
 $('pedSalvar').addEventListener('click',()=>{
  const c=pedCollect();if(c.err){toast(c.err,true);return;}
- const o={id:id(),...pedMakeOrder(c),delivered:$('pedEntregue').checked,deliveredAt:$('pedEntregue').checked?c.now:'',by:currentUserName(),createdAt:c.now};
+ const o={id:id(),...pedMakeOrder(c),delivered:$('pedEntregue').checked,deliveredAt:$('pedEntregue').checked?c.now:'',receivedDate:$('pedEntregue').checked?c.date:'',by:currentUserName(),createdAt:c.now};
  orders().push(o);
  if(c.credit>0.004)ledger().push({id:id(),date:c.now,amount:c.credit,note:`Pedido de ${brDate(c.date)}${o.note?' · '+o.note:''}`,by:currentUserName(),orderId:o.id});
  if(saveData()){pedReset();toast(`Pedido nº ${o.num} registrado.`);}
@@ -1001,33 +1025,43 @@ function renderPedidos(){
  
  const txt=[late.length?`${late.length} boleto(s)/parcela(s) da fábrica vencido(s) (${money(sum(late))})`:'',dueToday.length?`${dueToday.length} vence(m) hoje (${money(sum(dueToday))})`:'',dueTomorrow.length?`${dueTomorrow.length} vence(m) amanhã (${money(sum(dueTomorrow))})`:'',later.length?`${later.length} em até ${lim} dias (${money(sum(later))})`:''].filter(Boolean).join(' · ');
  $('pedAlerta').hidden=!urgent;$('pedAlertaPainel').hidden=!urgent;$('pedAlertaTexto').textContent=txt;$('pedAlertaPainelTexto').textContent=txt;
- $('pedAgenda').innerHTML=open.map(({o,p,st})=>`<tr><td><b>${esc(brDate(p.dueDate))}</b></td><td><span class="pill ${st.k}">${esc(st.t)}</span></td><td><b>${money(p.amount)}</b></td><td>${p.n}/${p.of} · ${esc(p.method||o.payMethod||'')} · ${o.legacyObligation?esc(p.reference||'Vencimento manual'):keyDiff(pedBaseFor(o,p),p.dueDate)+' dias'}</td><td><b>${o.legacyObligation?'Obrigação anterior nº':'Pedido nº'} ${o.num}</b> · ${esc(brDate(o.date))}${o.invoiceNumber?` · NF ${esc(o.invoiceNumber)}`:''}<br><small>${esc(o.items.map(i=>i.name).join(', '))}</small></td><td><button type="button" class="row-action" data-ped-pay="${esc(o.id)}|${p.n}">Marcar paga</button></td></tr>`).join('');
- $('pedAgendaVazio').style.display=open.length?'none':'block';
+ const aFrom=$('pedAgendaDe').value,aTo=$('pedAgendaAte').value,aQ=$('pedAgendaBusca').value,aSt=$('pedAgendaStatus').value,aOrg=$('pedAgendaOrigem').value;
+ const shown=open.filter(({o,p})=>pedInRange(p.dueDate,aFrom,aTo)&&pedSearch(o,p,aQ)&&(aSt==='todos'||pedDoc(o,p)===aSt)&&(aOrg==='todos'||(aOrg==='legado')===!!o.legacyObligation));
+ const confirmed=shown.filter(({o,p})=>pedDoc(o,p)==='confirmado'),predicted=shown.filter(({o,p})=>pedDoc(o,p)!=='confirmado');
+ $('pedAgendaResumo').textContent=`${shown.length} parcela(s) no filtro · Confirmadas: ${money(sum(confirmed))} · Previstas / a conferir: ${money(sum(predicted))} · Total: ${money(sum(shown))}`;
+ $('pedAgenda').innerHTML=shown.map(({o,p,st})=>`<tr><td><b>${esc(brDate(p.dueDate))}</b></td><td><span class="pill ${st.k}">${esc(st.t)}</span><br>${pedDocPill(o,p)}</td><td><b>${money(p.amount)}</b></td><td>${p.n}/${p.of} · ${esc(p.method||o.payMethod||'')} · ${o.legacyObligation?esc(p.reference||'Vencimento manual'):keyDiff(pedBaseFor(o,p),p.dueDate)+' dias'}</td><td><b>${o.legacyObligation?'Obrigação anterior nº':'Pedido nº'} ${o.num}</b> · ${esc(brDate(o.date))}${o.invoiceNumber?` · NF ${esc(o.invoiceNumber)}`:''}<br><small>${esc([pedFornecedor(o),o.orderReference,o.note,...o.items.map(i=>i.name)].filter(Boolean).join(' · '))}</small></td><td>${pedDocButton(o,p)} <button type="button" class="row-action" data-ped-pay="${esc(o.id)}|${p.n}">Marcar paga</button></td></tr>`).join('');
+ $('pedAgendaVazio').style.display=shown.length?'none':'block';
+ $('pedAgendaVazio').querySelector('b').textContent=open.length?'Nenhuma parcela corresponde aos filtros':'Nenhuma parcela em aberto';
  $('pedProdutos').innerHTML=data.products.map(p=>`<option value="${esc(p.name)}"></option>`).join('');
  const fe=$('pedFiltroEntrega').value;
- const list=all.filter(o=>(fe==='todos'||(fe==='aguardando'&&!o.delivered)||(fe==='entregues'&&o.delivered))&&(!q||fold([brDate(o.date),o.num,o.invoiceNumber,o.payMethod,o.note,o.legacyObligation?'obrigação anterior manual':'',o.installments.map(p=>p.reference||'').join(' '),o.items.map(i=>i.name).join(' ')].join(' ')).includes(q)));
+ const list=all.filter(o=>(fe==='todos'||(fe==='aguardando'&&!o.delivered&&!o.legacyObligation)||pedLog(o)===fe)&&pedInRange(o.date,$('pedFiltroDe').value,$('pedFiltroAte').value)&&pedSearch(o,null,q));
+ $('pedListaResumo').textContent=`${list.length} registro(s) · Total dos pedidos / obrigações: ${money(r2(list.reduce((s,o)=>s+Number(o.total||0),0)))}`;
  $('pedLista').innerHTML=list.map(o=>{
   const prods=o.legacyObligation?'<b>Obrigação anterior · manual</b>':o.items.map(i=>`${i.qty}× ${esc(i.name)} (${money(i.unit)})`).join('<br>');
   const ds=`data-oid="${esc(o.id)}"`;
   const parc=o.installments.length?o.installments.map(p=>{
    const st=pedStatus(p,lim),dias=keyDiff(pedBaseFor(o,p),p.dueDate),m=p.method||o.payMethod||'';
-   const edit=p.paid?`${esc(brDate(p.dueDate))} · <b>${money(p.amount)}</b>`:`<input type="date" class="ped-inline pedInstData" value="${esc(p.dueDate)}" ${ds} data-n="${p.n}" aria-label="Vencimento"> <input type="text" inputmode="numeric" autocomplete="off" class="ped-inline pedInstVal" value="${fmtBR(p.amount)}" ${ds} data-n="${p.n}" aria-label="Valor da parcela">`;
-   return `<span class="p">${p.n}/${p.of} · ${esc(m)} · ${o.legacyObligation?esc(p.reference||'Vencimento manual'):p.paid&&dias===0?'à vista':`<b>${dias} dias</b>`} · ${edit} <span class="pill ${st.k}">${esc(st.t)}</span><button type="button" class="row-action" data-ped-pay="${esc(o.id)}|${p.n}">${p.paid?'Desmarcar':'Marcar paga'}</button></span>`;
+   const edit=p.paid||pedDoc(o,p)==='confirmado'?`${esc(brDate(p.dueDate))} · <b>${money(p.amount)}</b>`:`<input type="date" class="ped-inline pedInstData" value="${esc(p.dueDate)}" ${ds} data-n="${p.n}" aria-label="Vencimento"> <input type="text" inputmode="numeric" autocomplete="off" class="ped-inline pedInstVal" value="${fmtBR(p.amount)}" ${ds} data-n="${p.n}" aria-label="Valor da parcela">`;
+   return `<span class="p">${p.n}/${p.of} · ${esc(m)} · ${o.legacyObligation?esc(p.reference||'Vencimento manual'):p.paid&&dias===0?'à vista':`<b>${dias} dias</b>`} · ${edit} <span class="pill ${st.k}">${esc(st.t)}</span> ${pedDocPill(o,p)} ${pedDocButton(o,p)}<button type="button" class="row-action" data-ped-pay="${esc(o.id)}|${p.n}">${p.paid?'Desmarcar':'Marcar paga'}</button></span>`;
   }).join(''):'<span class="p">Pago totalmente com crédito da fábrica</span>';
   const somaP=r2(o.installments.reduce((a,p)=>a+p.amount,0)),dif=r2(somaP-(o.remainder||0));
   const difHtml=(o.installments.length&&Math.abs(dif)>0.009)?`<span class="p"><span class="pill vencida">Parcelas somam ${money(somaP)}: ${dif>0?'acima':'abaixo'} do restante do pedido em ${money(Math.abs(dif))}</span></span>`:'';
   const restoTxt=o.remainder>0?((o.payments&&o.payments.length)?o.payments.map(x=>`${money(x.amount)} · <b>${esc(x.method)}</b>`).join('<br>'):`${money(o.remainder)} · <b>${esc(o.payMethod)}</b>`):'—';
   const prazoTxt=(o.payments&&o.payments.length)?o.payments.map(x=>termsText(x.terms)).join('<br>'):(o.terms.length?termsText(o.terms):'—');
-  return `<tr><td><b>Nº ${o.num}</b><br>${esc(brDate(o.date))}</td><td>${prods}${o.note?`<br><small>${esc(o.note)}</small>`:''}</td><td><b>${money(o.total)}</b></td><td>${o.creditUsed>0?money(o.creditUsed):'—'}</td><td>${restoTxt}</td><td>${prazoTxt}</td><td>${o.legacyObligation?'<span class="pill recebida">Sem movimento de estoque</span>':o.delivered?`<span class="pill recebida">Entregue</span>${o.deliveredAt?`<br><small>${esc(dateText(o.deliveredAt))}</small>`:''}${o.invoiceDate?`<br><small>Nota: ${esc(brDate(o.invoiceDate))}${o.invoiceNumber?` · nº ${esc(o.invoiceNumber)}`:''}</small>`:''}<br><button type="button" class="row-action" data-ped-ent="${esc(o.id)}">Desmarcar</button>`:`<span class="pill aberta">Aguardando</span><br><button type="button" class="row-action" data-ped-ent="${esc(o.id)}">Marcar entregue</button>`}</td><td>${o.legacyObligation?'':`<button type="button" class="row-action" data-ped-pdf="${esc(o.id)}">PDF</button>`}<button type="button" class="row-action delete" data-ped-del="${esc(o.id)}">Excluir</button></td></tr><tr class="ped-sub"><td></td><td colspan="7"><div class="ped-parc">${parc}${difHtml}</div></td></tr>`;
+  return `<tr><td><b>Nº ${o.num}</b><br>${esc(brDate(o.date))}</td><td><small><b>${esc(pedFornecedor(o))}</b>${o.orderReference?` · ${esc(o.orderReference)}`:''}${o.invoiceNumber?` · NF ${esc(o.invoiceNumber)}`:''}</small><br>${prods}${o.note?`<br><small>${esc(o.note)}</small>`:''}</td><td><b>${money(o.total)}</b></td><td>${o.creditUsed>0?money(o.creditUsed):'—'}</td><td>${restoTxt}</td><td>${prazoTxt}</td><td>${o.legacyObligation?'<span class="pill recebida">Sem movimento de estoque</span>':o.delivered?`<span class="pill recebida">Entregue</span>${o.receivedDate?`<br><small>Recebimento: ${esc(brDate(o.receivedDate))}</small>`:o.deliveredAt?`<br><small>${esc(dateText(o.deliveredAt))}</small>`:''}${o.invoiceDate?`<br><small>Nota: ${esc(brDate(o.invoiceDate))}${o.invoiceNumber?` · nº ${esc(o.invoiceNumber)}`:''}</small>`:''}<br><button type="button" class="row-action" data-ped-ent="${esc(o.id)}">Desmarcar</button>`:`<span class="pill aberta">${esc(pedLogLabel(o))}</span>${o.expectedArrival?`<br><small>Previsão: ${esc(brDate(o.expectedArrival))}</small>`:''}<br><button type="button" class="row-action" data-ped-log="${esc(o.id)}">Acompanhar</button><br><button type="button" class="row-action" data-ped-ent="${esc(o.id)}">Marcar entregue</button>`}</td><td>${o.legacyObligation?'':`<button type="button" class="row-action" data-ped-pdf="${esc(o.id)}">PDF</button>`}<button type="button" class="row-action delete" data-ped-del="${esc(o.id)}">Excluir</button></td></tr><tr class="ped-sub"><td></td><td colspan="7"><div class="ped-parc">${parc}${difHtml}</div></td></tr>`;
  }).join('');
  $('pedLista').querySelectorAll('.pedInstVal').forEach(el=>bindMoneyMask(el));
  $('pedVazio').style.display=list.length?'none':'block';
 }
 $('pedBusca').addEventListener('input',renderPedidos);$('pedFiltroEntrega').addEventListener('change',renderPedidos);
+['pedAgendaDe','pedAgendaAte','pedAgendaStatus','pedAgendaOrigem','pedAgendaBusca','pedFiltroDe','pedFiltroAte'].forEach(k=>$(k).addEventListener('input',renderPedidos));
+$('pedAgendaLimpar').onclick=()=>{['pedAgendaDe','pedAgendaAte','pedAgendaBusca'].forEach(k=>$(k).value='');$('pedAgendaStatus').value=$('pedAgendaOrigem').value='todos';renderPedidos();};
+$('pedFiltroLimpar').onclick=()=>{['pedFiltroDe','pedFiltroAte','pedBusca'].forEach(k=>$(k).value='');$('pedFiltroEntrega').value='todos';renderPedidos();};
 // Marcar paga: pede data, forma de pagamento e conta de origem. A saída entra no extrato da conta (Caixa) e em Gestão de Despesas (não na DRE).
 // Pago com crédito da fábrica: não sai dinheiro do caixa; só baixa o saldo de crédito. Desmarcar reverte tudo.
 const PED_CRED='Crédito da fábrica';
 function pedAskPayment(o,inst){
+ if(pedDoc(o,inst)!=='confirmado'&&!confirm('Esta parcela ainda está prevista / a conferir. Confirma que existe uma obrigação real a pagar?'))return;
  const ov=document.createElement('div');ov.className='ped-modal';
  const metodos=[...PED_PAY,PED_CRED],def=metodos.includes(inst.method)?inst.method:PED_PAY[0];
  const opts=(()=>{const t=document.createElement('select');t.innerHTML=typeof window.ckrAccountOptions==='function'?window.ckrAccountOptions():'';[...t.options].forEach(o=>{if(o.value&&o.value.indexOf('caixa:')!==0)o.remove();});t.querySelectorAll('optgroup').forEach(g=>{if(!g.children.length)g.remove();});return '<option value="">Selecione a conta…</option>'+[...t.children].filter(c=>c.tagName==='OPTGROUP').map(g=>g.outerHTML).join('');})();
@@ -1079,12 +1113,13 @@ function pedTogglePay(btn){
  data.factoryLedger=ledger().filter(x=>!(x.orderId===o.id&&x.instN===inst.n));   // devolve o crédito, se a parcela tinha sido paga com ele
  if(saveData())toast(had?'Parcela reaberta. A saída financeira foi revertida.':'Parcela reaberta.');
 }
-$('pedAgenda').addEventListener('click',e=>{const p=e.target.closest('[data-ped-pay]');if(p)pedTogglePay(p);});
+$('pedAgenda').addEventListener('click',e=>{const doc=e.target.closest('[data-ped-doc]');if(doc){pedOpenDoc(doc);return;}const p=e.target.closest('[data-ped-pay]');if(p)pedTogglePay(p);});
 // Mudar a data ou o valor de um boleto/parcela em aberto: os dias são recalculados a partir da data base (nota ou pedido)
 $('pedLista').addEventListener('change',e=>{
  const dt=e.target.closest('.pedInstData'),vl=e.target.closest('.pedInstVal'),el=dt||vl;if(!el)return;
  const o=orders().find(x=>x.id===el.dataset.oid),inst=o&&o.installments.find(x=>String(x.n)===el.dataset.n);
  if(!inst||inst.paid||(o.legacyObligation&&!hasFullAccess()))return;
+ if(pedDoc(o,inst)==='confirmado'){toast('Use Revisar boleto para modificar uma parcela confirmada.',true);renderPedidos();return;}
  if(dt){
   if(!dt.value){renderPedidos();return;}
   inst.dueDate=dt.value;inst.days=keyDiff(pedBaseFor(o,inst),dt.value);
@@ -1100,28 +1135,30 @@ $('pedLista').addEventListener('change',e=>{
 // Ao marcar entregue: pede a data (e o número) da nota e recalcula os boletos em aberto a partir dela (mantendo os prazos: 30/60/90...)
 function pedAskInvoiceDate(o){
  const ov=document.createElement('div');ov.className='ped-modal';
- const bol=o.installments.filter(p=>!p.paid&&pedIsBoleto(o,p));
- ov.innerHTML=`<div class="ped-modal-box" role="dialog" aria-modal="true"><h3>Marcar pedido como entregue</h3><p class="ped-modal-sub">Pedido nº ${o.num} de ${esc(brDate(o.date))} · ${money(o.total)}</p><label class="field">Data da nota<input type="date" class="pedNotaData" value="${localDateKey(new Date())}"></label><label class="field" style="margin-top:10px">Número da nota (opcional)<input type="text" class="pedNotaNum" autocomplete="off" placeholder="Ex.: 12345"></label><p class="ped-modal-prev"></p><div class="form-actions"><button class="button button-primary pedNotaOk" type="button">Confirmar entrega</button><button class="button button-light pedNotaCancel" type="button">Cancelar</button></div></div>`;
+ const bol=o.installments.filter(p=>!p.paid&&pedIsBoleto(o,p)&&pedDoc(o,p)!=='confirmado');
+ ov.innerHTML=`<div class="ped-modal-box" role="dialog" aria-modal="true"><h3>Registrar recebimento integral</h3><p class="ped-modal-sub">Pedido nº ${o.num} de ${esc(brDate(o.date))} · ${money(o.total)}</p><label class="field">Data efetiva de recebimento<input type="date" class="pedRecebData" value="${localDateKey(new Date())}"></label><label class="field">Data da nota<input type="date" class="pedNotaData" value="${localDateKey(new Date())}"></label><label class="field" style="margin-top:10px">Número da nota (opcional)<input type="text" class="pedNotaNum" autocomplete="off" placeholder="Ex.: 12345"></label><p class="ped-modal-prev"></p><div class="form-actions"><button class="button button-primary pedNotaOk" type="button">Confirmar entrega</button><button class="button button-light pedNotaCancel" type="button">Cancelar</button></div></div>`;
  document.body.appendChild(ov);
  const inp=ov.querySelector('.pedNotaData'),prev=ov.querySelector('.ped-modal-prev');
  const fechar=()=>ov.remove();
  const mostra=()=>{
-  prev.innerHTML=!bol.length?'Este pedido não tem boletos em aberto.':'Os boletos passam a contar a partir da data da nota:<br>'+bol.map(p=>`${p.n}/${p.of} · ${p.days} dias · ${esc(brDate(p.dueDate))} → <b>${inp.value?esc(brDate(addDaysKey(inp.value,p.days))):'—'}</b> · ${money(p.amount)}`).join('<br>');
+  prev.innerHTML=!bol.length?'Nenhum boleto previsto para recalcular. Os confirmados mantêm seus vencimentos.':'Somente boletos previstos serão recalculados; os confirmados mantêm seus vencimentos:<br>'+bol.map(p=>`${p.n}/${p.of} · ${p.days} dias · ${esc(brDate(p.dueDate))} → <b>${inp.value?esc(brDate(addDaysKey(inp.value,p.days))):'—'}</b> · ${money(p.amount)}`).join('<br>');
  };
  inp.addEventListener('input',mostra);inp.addEventListener('change',mostra);mostra();
  ov.addEventListener('click',e=>{if(e.target===ov)fechar();});
  ov.querySelector('.pedNotaCancel').addEventListener('click',fechar);
  ov.querySelector('.pedNotaOk').addEventListener('click',()=>{
   const nota=inp.value;if(!nota){toast('Informe a data da nota.',true);return;}
-  o.delivered=true;o.deliveredAt=new Date().toISOString();o.invoiceDate=nota;o.invoiceNumber=ov.querySelector('.pedNotaNum').value.trim();
+  const received=ov.querySelector('.pedRecebData').value;if(!received||received<o.date||received>localDateKey(new Date())){toast('Informe uma data de recebimento válida.',true);return;}
+  o.delivered=true;o.deliveredAt=new Date().toISOString();o.receivedDate=received;o.invoiceDate=nota;o.invoiceNumber=ov.querySelector('.pedNotaNum').value.trim();
   let n=0;
-  o.installments.forEach(p=>{if(!p.paid&&pedIsBoleto(o,p)){p.baseDue=p.dueDate;p.dueDate=addDaysKey(nota,p.days);n++;}});
+  o.installments.forEach(p=>{if(!p.paid&&pedIsBoleto(o,p)&&pedDoc(o,p)!=='confirmado'){p.baseDue=p.dueDate;p.dueDate=addDaysKey(nota,p.days);n++;}});
   fechar();
   if(saveData())toast(n?`Entrega registrada. ${n} boleto(s) recalculado(s) a partir de ${brDate(nota)}.`:'Pedido marcado como entregue.');
  });
  inp.focus();
 }
 $('pedLista').addEventListener('click',e=>{
+ const doc=e.target.closest('[data-ped-doc]');if(doc){pedOpenDoc(doc);return;}const log=e.target.closest('[data-ped-log]');if(log){const o=orders().find(x=>x.id===log.dataset.pedLog);if(o)pedEditLog(o);return;}
  const pf=e.target.closest('[data-ped-pdf]');if(pf){const o=orders().find(x=>x.id===pf.dataset.pedPdf);if(o)pedPdf(o);return;}
  const d=e.target.closest('[data-ped-del]'),p=e.target.closest('[data-ped-pay]'),en=e.target.closest('[data-ped-ent]');
  if(d){
@@ -1133,10 +1170,10 @@ $('pedLista').addEventListener('click',e=>{
  }else if(en){
   const o=orders().find(x=>x.id===en.dataset.pedEnt);if(!o)return;
   if(o.legacyObligation)return;if(!o.delivered){pedAskInvoiceDate(o);return;}
-  const volta=o.installments.some(p=>p.baseDue&&!p.paid);
+  const volta=o.installments.some(p=>p.baseDue&&!p.paid&&pedDoc(o,p)!=='confirmado');
   if(!confirm(volta?'Desmarcar a entrega? Os boletos em aberto voltam às datas anteriores à nota.':'Desmarcar a entrega?'))return;
-  o.installments.forEach(p=>{if(p.baseDue){if(!p.paid){p.dueDate=p.baseDue;p.days=keyDiff(o.date,p.dueDate);}delete p.baseDue;}});
-  o.delivered=false;o.deliveredAt='';o.invoiceDate='';o.invoiceNumber='';
+  o.installments.forEach(p=>{if(p.baseDue){if(!p.paid&&pedDoc(o,p)!=='confirmado'){p.dueDate=p.baseDue;p.days=keyDiff(o.date,p.dueDate);}delete p.baseDue;}});
+  o.delivered=false;o.deliveredAt='';o.receivedDate='';o.invoiceDate='';o.invoiceNumber='';
   if(saveData())toast('Entrega desmarcada.');
  }else if(p)pedTogglePay(p);
 });
