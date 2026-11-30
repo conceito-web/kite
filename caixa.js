@@ -147,7 +147,8 @@ function expenseEntries(){
    const acc=p.account.slice(6);if(!ACCS.some(a=>a.k===acc))return;
    const day=x.paidDate||x.date||'',amt=r2(p.amount);
    if(!day||(start&&day<start)||!(amt>0))return;
-   out.push({key:x.id+':'+i,date:day,ts:String(x.updatedAt||x.createdAt||''),acc,amount:-amt,desc:'Despesa: '+(x.description||'sem descrição'),sub:(x.category||'')+(pays.length>1?(x.category?' · ':'')+'pagamento dividido':'')});
+   const retirada=!!window.ckrEhRetiradaSocio?.(x);
+   out.push({key:x.id+':'+i,date:day,ts:String(x.updatedAt||x.createdAt||''),acc,amount:-amt,retirada,desc:(retirada?'Retirada particular: ':'Despesa: ')+(x.description||'sem descrição'),sub:(x.category||'')+(pays.length>1?(x.category?' · ':'')+'pagamento dividido':'')});
   });
  });
  // Parcelas de pedidos à fábrica pagas (Pedidos à fábrica ▸ Marcar paga) com uma conta do caixa. Pagamento com crédito da fábrica não sai do caixa.
@@ -317,7 +318,7 @@ function rowsAll(S){
   a.parcs.filter(p=>!(p.used>0&&p.amount<0.005)).forEach(p=>rows.push({acc:p.due?'blu':'agenda',date:p.date,ts:a.ts,amount:p.amount,auto:true,flow:'auto',src,cat:'Parcelas do cartão loja (já sem taxa)',desc,
    sub:`parcela ${p.i}/${p.n} · ${p.method} (líquido)${p.due?'':' · a receber'}${p.used>0?' · '+money(p.used)+' consumidos na conciliação da Agenda BLU (restante '+money(p.amount)+')':''}${lk}`}));
  });
- S.exp.forEach(x=>rows.push({acc:x.acc,date:x.date,ts:x.ts,amount:x.amount,auto:true,flow:'desp',src:x.fab?null:{t:'desp',id:String(x.key).split(':')[0]},cat:x.fab?'Pagamentos à fábrica':'Despesas pagas',desc:x.desc,sub:x.agPend?(x.sub?x.sub+' · ':'')+'aguardando conciliação da Agenda BLU':x.agConc?(x.sub?x.sub+' · ':'')+'conciliado com a Agenda BLU: '+money(x.agVal)+' já descontados dos recebíveis (sem novo desconto)':x.sub,pendConc:!!x.agPend}));
+ S.exp.forEach(x=>rows.push({acc:x.acc,date:x.date,ts:x.ts,amount:x.amount,auto:true,flow:'desp',src:x.fab?null:{t:'desp',id:String(x.key).split(':')[0]},cat:x.fab?'Pagamentos à fábrica':x.retirada?'Retiradas particulares dos sócios':'Despesas pagas',desc:x.desc,sub:x.agPend?(x.sub?x.sub+' · ':'')+'aguardando conciliação da Agenda BLU':x.agConc?(x.sub?x.sub+' · ':'')+'conciliado com a Agenda BLU: '+money(x.agVal)+' já descontados dos recebíveis (sem novo desconto)':x.sub,pendConc:!!x.agPend}));
  ledger().forEach(e=>{
   let desc=KIND[e.kind]||'Lançamento',sub=e.note||'';
   if(e.kind==='transf'){
