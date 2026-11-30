@@ -552,6 +552,10 @@ function lineOptions(sel){
  const L=window.ckrDreLines||[],G=window.ckrDreGroups||[];
  return '<option value="">Escolha a linha da DRE…</option>'+G.map(([g,n])=>`<optgroup label="${esc(n)}">${L.filter(l=>l[2]===g).map(l=>`<option value="${l[0]}"${l[0]===sel?' selected':''}>${esc(l[1])}</option>`).join('')}</optgroup>`).join('');
 }
+const reserveClasses=[['','Não classificada'],['monthly','Essencial mensal'],['annual','Essencial anual'],['none','Não essencial']];
+function reserveOptions(value){return reserveClasses.map(([k,label])=>`<option value="${k}"${k===(value||'')?' selected':''}>${label}</option>`).join('');}
+function contingencyValue(raw){if(raw.trim()==='')return null;const v=Number(raw);return Number.isFinite(v)&&v>=0&&Number.isSafeInteger(Math.round(v*100))?r2(v):NaN;}
+window.ckrReservaClassificacoes=()=>catalog().map(i=>({id:i.id,name:i.name,active:i.active!==false,classification:reserveClasses.some(([k])=>k===i.reserveClass)?i.reserveClass:'',contingency:i.reserveContingency==null?null:Number(i.reserveContingency)}));
 function openItems(fromForm){
  if(denied())return;
  if(!(window.ckrDreLines&&window.ckrDreLines.length)){toast('A DRE não carregou: recarregue a página e tente de novo.',true);return;}
@@ -559,12 +563,14 @@ function openItems(fromForm){
  const S='padding:8px 10px;border:1px solid #d9dfe9;border-radius:8px;font:inherit;font-size:13px;min-height:40px;box-sizing:border-box';
  const m=document.createElement('div');m.id='finItemsModal';m.className='users-modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
  m.innerHTML=`<div class="users-card" style="width:min(100%,920px)">
-  <div class="users-heading"><div><p class="auth-eyebrow">DESPESAS</p><h2>Itens do catálogo</h2><p>Cada item define a linha da DRE e a competência padrão. Renomear não quebra o histórico; item sem uso é desativado, não apagado.</p></div><button type="button" class="users-close" data-it-close aria-label="Fechar">×</button></div>
+  <div class="users-heading"><div><p class="auth-eyebrow">DESPESAS</p><h2>Itens do catálogo</h2><p>Cada item define a linha da DRE e a competência padrão. Renomear não quebra o histórico; item sem uso é desativado, não apagado. A classificação da reserva é independente da DRE; a contingência é opcional, na mesma periodicidade do item (mensal ou anual). Vazio utiliza o valor normal. Não altera despesas lançadas.</p></div><button type="button" class="users-close" data-it-close aria-label="Fechar">×</button></div>
   <div id="finItCriar" style="margin-top:14px;padding:12px;border:1px solid #e6eaf1;border-radius:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
    <label style="flex:1 1 180px;display:grid;gap:4px;font-size:12px;font-weight:700;color:#536178">Nome do item<input id="finItNome" maxlength="60" placeholder="Ex.: Salário Maria" style="${S};width:100%"></label>
    <label style="flex:1 1 140px;display:grid;gap:4px;font-size:12px;font-weight:700;color:#536178">Categoria<select id="finItCat" style="${S};width:100%">${cats().map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
    <label style="flex:1 1 220px;display:grid;gap:4px;font-size:12px;font-weight:700;color:#536178">Linha da DRE (obrigatória)<select id="finItLinha" style="${S};width:100%">${lineOptions('')}</select></label>
    <label style="flex:1 1 150px;display:grid;gap:4px;font-size:12px;font-weight:700;color:#536178">Competência padrão<select id="finItComp" style="${S};width:100%"><option value="pag">Mês do pagamento</option><option value="ant">Mês anterior</option></select></label>
+   <label style="flex:1 1 170px;display:grid;gap:4px;font-size:12px;font-weight:700;color:#536178">Classificação da reserva<select id="finItReserva" style="${S};width:100%">${reserveOptions('')}</select></label>
+   <label style="flex:1 1 170px;display:grid;gap:4px;font-size:12px;font-weight:700;color:#536178">Contingência (R$, opcional)<input id="finItCont" type="number" min="0" step="0.01" placeholder="Valor normal" style="${S};width:100%"></label>
    <button type="button" class="button button-primary" id="finItSalvar">＋ Criar item</button>
   </div>
   <p id="finItErro" class="auth-error" role="alert"></p>
@@ -574,13 +580,27 @@ function openItems(fromForm){
  if($('finCat').value)q('finItCat').value=$('finCat').value;
  function draw(){
   const all=catalog(),cs=cats().filter(c=>all.some(i=>i.category===c));
-  q('finItLista').innerHTML=cs.map(c=>`<h4 style="margin:16px 0 4px;font-size:13px">${esc(c)}</h4>`+all.filter(i=>i.category===c).sort(byNamePt).map(i=>`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:7px 0;border-bottom:1px solid #f0f2f6${i.active===false?';opacity:.55':''}"><input data-it="${esc(i.id)}" data-f="name" value="${esc(i.name)}" maxlength="60" style="${S};flex:1 1 200px;min-width:0"><select data-it="${esc(i.id)}" data-f="line" style="${S};flex:1 1 200px;min-width:0">${lineOptions(i.line)}</select><select data-it="${esc(i.id)}" data-f="comp" style="${S};flex:0 1 160px"><option value="pag"${i.comp!=='ant'?' selected':''}>Mês do pagamento</option><option value="ant"${i.comp==='ant'?' selected':''}>Mês anterior</option></select><label style="display:flex;gap:5px;align-items:center;font-size:12px;white-space:nowrap"><input type="checkbox" data-it="${esc(i.id)}" data-f="active"${i.active!==false?' checked':''} style="width:18px;min-height:0;height:18px"> Ativo</label></div>`).join('')).join('');
+  q('finItLista').innerHTML=cs.map(c=>`<h4 style="margin:16px 0 4px;font-size:13px">${esc(c)}</h4>`+all.filter(i=>i.category===c).sort(byNamePt).map(i=>`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:7px 0;border-bottom:1px solid #f0f2f6${i.active===false?';opacity:.55':''}"><input data-it="${esc(i.id)}" data-f="name" value="${esc(i.name)}" maxlength="60" style="${S};flex:1 1 200px;min-width:0"><select data-it="${esc(i.id)}" data-f="line" style="${S};flex:1 1 200px;min-width:0">${lineOptions(i.line)}</select><select data-it="${esc(i.id)}" data-f="comp" style="${S};flex:0 1 160px"><option value="pag"${i.comp!=='ant'?' selected':''}>Mês do pagamento</option><option value="ant"${i.comp==='ant'?' selected':''}>Mês anterior</option></select><label style="flex:1 1 165px;font-size:11px">Reserva<select aria-label="Classificação da reserva" data-it="${esc(i.id)}" data-f="reserveClass" style="${S};width:100%">${reserveOptions(i.reserveClass)}</select></label><label style="flex:1 1 145px;font-size:11px">Contingência (R$)<input aria-label="Valor em contingência" type="number" min="0" step="0.01" data-it="${esc(i.id)}" data-f="reserveContingency" value="${i.reserveContingency==null?'':esc(String(i.reserveContingency))}" placeholder="Valor normal" style="${S};width:100%" ${['monthly','annual'].includes(i.reserveClass)?'':'disabled'}></label><label style="display:flex;gap:5px;align-items:center;font-size:12px;white-space:nowrap"><input type="checkbox" data-it="${esc(i.id)}" data-f="active"${i.active!==false?' checked':''} style="width:18px;min-height:0;height:18px"> Ativo</label></div>`).join('')).join('');
  }
  draw();
  m.addEventListener('click',ev=>{if(ev.target===m||ev.target.closest('[data-it-close]'))closeItems();});
  m.addEventListener('change',ev=>{
   const el=ev.target,it=itemById(el.dataset.it),f=el.dataset.f;if(!it||!f)return;
   if(denied()){draw();return;}
+  if(f==='reserveClass'||f==='reserveContingency'){
+   const old={...it};
+   if(f==='reserveClass'){
+    if(!reserveClasses.some(([k])=>k===el.value)){draw();return;}
+    if(it.reserveClass!==el.value)it.reserveContingency=null; // mudança de periodicidade exige novo valor explícito
+    it.reserveClass=el.value;
+   }else{
+    if(!['monthly','annual'].includes(it.reserveClass)){draw();return;}
+    const v=contingencyValue(el.value);if(Number.isNaN(v)){toast('Informe um valor de contingência válido e não negativo.',true);draw();return;}
+    it.reserveContingency=v;
+   }
+   if(saveData()){toast('Parâmetro da reserva atualizado.');}else{delete it.reserveClass;delete it.reserveContingency;Object.assign(it,old);}
+   if(m.isConnected)draw();return;
+  }
   if(f==='name'){
    const n=el.value.trim().slice(0,60);
    if(!n){toast('O nome não pode ficar vazio.',true);draw();return;}
@@ -601,14 +621,18 @@ function openItems(fromForm){
   if(!category)return err('Escolha a categoria.');
   if(!line)return err('Escolha a linha da DRE: é ela que decide onde a despesa aparece.');
   if(dupItem(name,category,''))return err('Já existe um item com esse nome nesta categoria.');
-  const it={id:'it_'+id().replace(/-/g,'').slice(0,12),name,category,line,comp,active:true,createdAt:new Date().toISOString()};
+  const reserveClass=q('finItReserva').value, reserveContingency=['monthly','annual'].includes(reserveClass)?contingencyValue(q('finItCont').value):null;
+  if(Number.isNaN(reserveContingency))return err('Informe um valor de contingência válido e não negativo.');
+  const it={reserveClass,reserveContingency,id:'it_'+id().replace(/-/g,'').slice(0,12),name,category,line,comp,active:true,createdAt:new Date().toISOString()};
   catalog().push(it);
   if(saveData()){
    toast('Item criado no catálogo.');
    if(fromForm){closeItems();$('finCat').value=category;renderItems(it.id);compManual=false;syncComp();$('finValor').focus();return;}
-   q('finItNome').value='';q('finItLinha').value='';draw();
+   q('finItNome').value='';q('finItLinha').value='';q('finItReserva').value='';q('finItCont').value='';syncNewReserve();draw();
   }
  });
+ function syncNewReserve(){const enabled=['monthly','annual'].includes(q('finItReserva').value);q('finItCont').disabled=!enabled;if(!enabled)q('finItCont').value='';}
+ q('finItReserva').addEventListener('change',()=>{q('finItCont').value='';syncNewReserve();});syncNewReserve();
  document.addEventListener('keydown',itemsEsc);
  setTimeout(()=>q('finItNome').focus(),50);
 }
