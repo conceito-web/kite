@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • Gestão de Estoque</title>
-  <link rel="stylesheet" href="style.css?v=141">
+  <link rel="stylesheet" href="style.css?v=142">
 <style id="conceito-alert-style-v112-2">
 
 /* CONCEITO v112.2 — Visual correto para o HTML gerado pelo painel.
@@ -873,6 +873,13 @@
                 <label class="field">Tipo<select id="finTipo"><option value="avulsa">Avulsa</option><option value="rec">Recorrente (todo mês)</option></select></label>
                 <label class="field" id="finRepeteBox" hidden>Repetir por mais (meses)<input id="finRepete" type="number" min="0" max="0" step="1" value="0"></label>
                 <label class="field">Mês de competência na DRE<input id="finComp" type="month"><small class="imp-hint" id="finCompHint"></small></label>
+                <label class="field field-wide">Reconhecimento na DRE<select id="finAprop"><option value="single">Integral em uma competência</option><option value="monthly">Apropriação mensal (despesa antecipada)</option></select></label>
+                <div id="finApropBox" class="field-wide" hidden style="padding:12px;border:1px solid #cbd5e1;border-radius:10px">
+                  <div class="form-grid"><label class="field">Quantidade de meses<input id="finApropMeses" type="number" min="2" max="120" step="1" value="12"></label></div>
+                  <p id="finApropResumo" style="margin:8px 0 0;font-size:13px" aria-live="polite"></p>
+                  <details><summary>Ver cronograma de apropriação</summary><div class="table-wrap"><table><thead><tr><th>Competência</th><th>Despesa na DRE</th><th>Saldo a apropriar</th></tr></thead><tbody id="finApropLista"></tbody></table></div></details>
+                  <small class="imp-hint">Informe o mês inicial do benefício no campo de competência acima. Somente pagamento avulso já efetuado de despesa operacional da base normal. Não cria parcelas financeiras, nem novas obrigações.</small>
+                </div>
                 <div class="ui-form-section field-wide" role="heading" aria-level="3"><span>04</span><strong>Observações e conclusão</strong></div>
                 <label class="field field-wide">Observação (opcional)<input id="finObs" maxlength="180" placeholder="Ex.: contrato até dez/2026"></label>
                 <div class="form-actions field-wide"><button class="button button-primary" id="finSalvar" type="submit">Salvar despesa</button><button class="button button-light" id="finCancelar" type="button">Fechar</button></div>
@@ -1599,9 +1606,9 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" referrerpolicy="no-referrer"></script>
-  <script src="app.js?v=141"></script>
-  <script src="modulos.js?v=141"></script>
-  <script src="encomendas.js?v=141"></script>
+  <script src="app.js?v=142"></script>
+  <script src="modulos.js?v=142"></script>
+  <script src="encomendas.js?v=142"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -1610,15 +1617,15 @@
   },true);
   window.addEventListener('load',function(){
    var d=window.ckrDespesasModuloEstado||{};
-   if(d.versao===141 && d.carregado && d.inicializado && !d.erro && !d.erroInicial)return;
-   var detalhe=d.erroInicial||d.erro||(!d.carregado?'O arquivo despesas.js não foi executado.':d.versao!==141?'Foi carregada uma versão antiga do módulo de despesas.':'O módulo não concluiu a inicialização.');
+   if(d.versao===142 && d.carregado && d.inicializado && !d.erro && !d.erroInicial)return;
+   var detalhe=d.erroInicial||d.erro||(!d.carregado?'O arquivo despesas.js não foi executado.':d.versao!==142?'Foi carregada uma versão antiga do módulo de despesas.':'O módulo não concluiu a inicialização.');
    var aviso=document.getElementById('finCarregamentoAviso');
-   if(aviso){aviso.hidden=false;aviso.style.display='block';aviso.textContent='Gestão de Despesas indisponível. Não registre pagamentos. Detalhe: '+detalhe+' (versão esperada: 141). Recarregue com Ctrl+F5.';}
+   if(aviso){aviso.hidden=false;aviso.style.display='block';aviso.textContent='Gestão de Despesas indisponível. Não registre pagamentos. Detalhe: '+detalhe+' (versão esperada: 142). Recarregue com Ctrl+F5.';}
    ['finDesp','finPagas','finPend','finVenc2'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='Indisponível';});
    ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=141"></script>
+<script src="despesas.js?v=142"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -1989,12 +1996,12 @@
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=141"></script>
-  <script src="impostos.js?v=141"></script>
-  <script src="dre.js?v=141"></script>
-  <script src="fluxo.js?v=141"></script>
-  <script src="dashboard.js?v=141"></script>
-  <script src="contribuicao.js?v=141"></script>
+  <script src="caixa.js?v=142"></script>
+  <script src="impostos.js?v=142"></script>
+  <script src="dre.js?v=142"></script>
+  <script src="fluxo.js?v=142"></script>
+  <script src="dashboard.js?v=142"></script>
+  <script src="contribuicao.js?v=142"></script>
   <script id="pe-calculo-integrado-v1172">
 'use strict';
 /* Conceito v117.1 — Ponto de equilíbrio operacional (consulta e simulação, sem gravação).
@@ -2414,7 +2421,7 @@
 })();
   </script>
 
-<script src="backup_seguro.js?v=141"></script>
+<script src="backup_seguro.js?v=142"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -2862,12 +2869,12 @@
   window.ckrSaudeEstoqueAnalise=calc; // Somente consulta / testes
 })();
 </script>
-<script src="precos.js?v=141"></script>
-<script src="metas.js?v=141"></script>
-<script src="auditoria.js?v=141"></script>
-<script src="comparativo.js?v=141"></script>
-<script src="blu.js?v=141"></script>
-<script src="estoque_estrategico.js?v=141"></script>
-<script src="reserva.js?v=141"></script>
+<script src="precos.js?v=142"></script>
+<script src="metas.js?v=142"></script>
+<script src="auditoria.js?v=142"></script>
+<script src="comparativo.js?v=142"></script>
+<script src="blu.js?v=142"></script>
+<script src="estoque_estrategico.js?v=142"></script>
+<script src="reserva.js?v=142"></script>
 </body>
 </html>
