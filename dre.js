@@ -29,6 +29,7 @@ const LINES=[
  ['multas','Multas e penalidades operacionais','event'],['eventuais','Outras despesas operacionais eventuais','event'],
  ['rendimentos','Rendimentos de Aplicação Fin.','div'],['jurosAtivos','Juros Ativos','div'],['despBancarias','Despesas Bancárias','div'],
  ['jurosPassivos','Juros Passivos','div'],['descontosConc','Descontos Concedidos','div'],
+ ['retiradasSocios','Retiradas particulares dos sócios (fora do resultado)','x'],
  ['ignorar','Não entra na DRE (já contado em outra linha)','x']
 ];
 const LBL=Object.fromEntries(LINES.map(l=>[l[0],l[1]]));
@@ -75,6 +76,7 @@ const itemOf=x=>(x&&x.itemId)?(cat().find(i=>i.id===x.itemId)||null):null;
 const autoLineOf=x=>{const it=itemOf(x);return(it&&LBL[it.line])?it.line:autoLine(x);};
 // Prioridade: 1) escolha manual na DRE, 2) item do catálogo, 3) palavras-chave.
 const lineOf=x=>(x.dre&&LBL[x.dre])?x.dre:autoLineOf(x);
+window.ckrEhRetiradaSocio=x=>!!x&&lineOf(x)==='retiradasSocios';
 const isFine=x=>/multa|penalidade/.test(fold([itemOf(x)?.name,x.description,x.note].join(' ')))&&fold(x.category||'')==='operacionais';
 const fixedKeys=()=>LINES.filter(l=>l[2]==='fixa').map(l=>l[0]).concat(['salariosOp','fgtsOp']);
 
@@ -133,7 +135,7 @@ function compute(s,e){
  const itens=[],dasPend=[],dasPago={},dasRegistrados={},dasParc={};
  exps().forEach(x=>{
   if(x.forecast===true||x.canceled===true)return; // previsões não entram na DRE
-  const cd=compDate(x);
+  const cd=lineOf(x)==='retiradasSocios'?(x.status==='pago'?(x.paidDate||x.date):x.date):compDate(x);
   if(!inR(cd,s,e))return;
   const k=lineOf(x),v=Number(x.amount||0);
   if(k==='simples'){
@@ -158,6 +160,7 @@ function compute(s,e){
    itens.push({x,k,v,cd,fora:'DAS em Contas a Pagar/Caixa; competência calculada separadamente na DRE'});
    return;
   }
+  if(k==='retiradasSocios'){L[k]+=x.status==='pago'?v:0;itens.push({x,k,v,cd,fora:'retirada particular dos sócios, fora do resultado'});return;}
   L[k]+=v;itens.push({x,k,v,cd});
  });
  // Rendimentos líquidos efetivamente creditados na reserva: receita financeira, não aporte.
@@ -211,7 +214,7 @@ function compute(s,e){
  R.financeiro=r2(L.rendimentos+L.jurosAtivos-L.despBancarias-L.jurosPassivos);
  R.divers=r2(R.financeiro-L.descontosConc);
  R.res=r2(R.oper+R.divers);
- R.rendReserva=rendReserva;R.L=L;R.itens=itens;R.sem=C.sem;R.vendasQtd=C.vendasQtd;R.meses=sn.meses;R.ignorado=r2(L.ignorar);
+ R.rendReserva=rendReserva;R.L=L;R.itens=itens;R.sem=C.sem;R.vendasQtd=C.vendasQtd;R.meses=sn.meses;R.ignorado=r2(L.ignorar);R.retiradasSocios=r2(L.retiradasSocios);
  R.dasPago=dasPago;R.dasParc=dasParc;R.dasPend=dasPend;R.simplesFonte=simplesFonte;
  // Conferência gerencial: notas da aba Impostos podem não coincidir com as vendas
  // devido a diferença de competência, vendas sem nota ou ajustes fiscais.
@@ -234,7 +237,7 @@ window.ckrDreResumoPeriodo=function(inicio,fim){
  return {receitaBruta:R.rec,descontos:R.desc,devolucoes:R.dev,receitaLiquida:R.liq,
    faturamento:r2(R.rec-R.desc-R.dev),lucro:R.res,cmv:R.cmv,despesasOperacionais:r2(R.fixas+R.variaveis+R.eventuais),despesasVendas:R.vend,resultadoBruto:R.bruto,
    despesasFixas:R.baseFixa,despesasEventuais:R.eventuais,despesasOperacionaisVariaveis:R.variaveis,resultadoOperacional:R.oper,resultadoOperacionalNormal:R.operNormal,resultadoFinanceiro:R.financeiro,
-   rendimentosReserva:R.rendReserva,margem:R.rec>0?r2(100*R.res/R.rec):null,vendas:R.vendasQtd,semCusto:R.sem};
+   rendimentosReserva:R.rendReserva,retiradasSocios:R.retiradasSocios,margem:R.rec>0?r2(100*R.res/R.rec):null,vendas:R.vendasQtd,semCusto:R.sem};
 };
 
 // API SOMENTE LEITURA v117 — fonte única de despesas fixas do ponto de equilíbrio.
@@ -284,6 +287,7 @@ function rows(R){
  head('(−) Outras despesas — descontos concedidos',L.descontosConc);
  sub(LBL.descontosConc,L.descontosConc);
  tot('(=) Lucro/Prejuízo',R.res);
+ out.push({t:'info',label:'Informativo: retiradas particulares dos sócios pagas (fora do resultado)',val:R.retiradasSocios});
  out.push({t:'info',label:'Informativo: crédito retido com a fábrica no período (ativo, fora do resultado)',val:R.credFab});
  return out;
 }
@@ -327,6 +331,7 @@ function renderCards(R){
  $('dreResNota').textContent=R.rec>0?`Margem líquida: ${pct(R.res/R.rec*100)}`:'';
  const set=(id,v)=>{const el=$(id);if(el){el.textContent=signed(v);tone(el,v);}};
  set('dreNormal',R.operNormal);set('dreFinanceiro',R.financeiro);
+ if($('dreRetiradas'))$('dreRetiradas').textContent=money(R.retiradasSocios);
  if($('dreEventuais'))$('dreEventuais').textContent=money(R.eventuais);
  if($('drePendentes'))$('drePendentes').textContent=money(R.pending);
  if($('dreQualidade'))$('dreQualidade').textContent=`${R.sem} linha(s) com custo ausente/zero/inválido · ${R.noCatalog} despesa(s) sem item · ${R.finesReview.length} possível(is) multa(s) a reclassificar. Conferir também impostos, devoluções e provisões antes do fechamento.`;
@@ -354,6 +359,7 @@ function renderAvisos(R,s,e){
   av.push('Simples Nacional: a DRE usa a apuração por competência da aba Impostos, com eventuais ajustes salvos. O DAS pago é quitação e não é deduzido uma segunda vez. Confira notas e RBT12 com o contador.');
  }
  {const sem=R.itens.filter(o=>!itemOf(o.x)).length;if(sem)av.push(`${sem} despesa(s) do período ainda sem item do catálogo (classificadas pelas palavras-chave). Veja a lista “Despesas sem item do catálogo” abaixo para reclassificar.`);}
+ if(R.retiradasSocios>0)av.push(`${money(R.retiradasSocios)} em retiradas particulares pagas no período: não são despesas da DRE. Confira a natureza patrimonial e tributária com o contador.`);
  if(R.ignorado>0)av.push(`${money(R.ignorado)} em despesas marcadas como “Não entra na DRE” (ex.: parcelamento de impostos, que não é despesa do período).`);
  av.push('Contas pagas no mês seguinte (contador, internet, luz, água, GPS, FGTS) podem entrar no mês anterior; o mês de competência de cada despesa pode ser ajustado ao lançá-la em Fluxo de Caixa. Por isso o mês atual pode mostrar essas contas zeradas até o pagamento ser lançado.');
  if(R.rendReserva>0)av.push(`${money(R.rendReserva)} em rendimentos da reserva efetivamente creditados (Conceito Caixa). Aportes, resgates e ajustes não entram no resultado. Não registre o mesmo rendimento em Despesas.`);
