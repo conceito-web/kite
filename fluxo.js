@@ -23,6 +23,7 @@ const FORA='Transferências com a Agenda BLU (conta fora do grupo)';
 // Tipo do lançamento no fluxo: 'aj' ajuste de saldo | 'int' transferência entre contas disponíveis | 'rec' recebimento | 'pag' pagamento
 function tipo(r){
  if(r.flow==='ajuste')return 'aj';
+ if(r.flow==='transf'&&r.pairAcc==='reserva')return 'res';
  if(r.flow==='transf'&&AV.indexOf(r.pairAcc)>=0)return 'int';
  return r.amount>=0?'rec':'pag';
 }
@@ -43,12 +44,12 @@ function compute(s,e){
  if(!s){ini=zero();mov=rows.filter(r=>r.dk<=fim);}
  else if(futuro){ini=somaPor(rows.filter(r=>r.dk<=hoje));mov=[];}
  else{ini=somaPor(rows.filter(r=>r.dk<s));mov=rows.filter(r=>r.dk>=s&&r.dk<=fim);}
- const por={rec:[],pag:[],aj:[],int:[]};
+ const por={rec:[],pag:[],aj:[],int:[],res:[]};
  mov.forEach(r=>por[tipo(r)].push(r));
  const grp=(lista)=>{const m=new Map();lista.forEach(r=>{const g=grupo(r);const o=m.get(g)||[];o.push(r);m.set(g,o);});
   return [...m.entries()].map(([nome,rs])=>({nome,v:somaPor(rs)})).sort((a,b)=>Math.abs(b.v.total)-Math.abs(a.v.total));};
- const rec=somaPor(por.rec),pag=somaPor(por.pag),aj=somaPor(por.aj),itn=somaPor(por.int),interno=r2(por.int.filter(r=>r.amount>0).reduce((n,r)=>n+r.amount,0));
- const fin=zero();AV.forEach(k=>{fin[k]=r2(ini[k]+rec[k]+pag[k]+aj[k]+itn[k]);});fin.total=r2(fin.blu+fin.nubank+fin.dinheiro);
+ const rec=somaPor(por.rec),pag=somaPor(por.pag),aj=somaPor(por.aj),itn=somaPor(por.int),res=somaPor(por.res),interno=r2(por.int.filter(r=>r.amount>0).reduce((n,r)=>n+r.amount,0));
+ const fin=zero();AV.forEach(k=>{fin[k]=r2(ini[k]+rec[k]+pag[k]+aj[k]+itn[k]+res[k]);});fin.total=r2(fin.blu+fin.nubank+fin.dinheiro);
  // contra-prova: saldo acumulado até a data final, direto das linhas (tem de ser igual à fórmula)
  const direto=futuro?ini:somaPor(rows.filter(r=>r.dk<=fim));
  const fecha=Math.abs(direto.total-fin.total)<0.005&&AV.every(k=>Math.abs(direto[k]-fin[k])<0.005);   // confere conta por conta, não só o total
@@ -59,7 +60,7 @@ function compute(s,e){
   const fut=rows.filter(r=>r.dk>hoje);
   conf={atual,dif,futQtd:fut.length,futVal:r2(fut.reduce((n,r)=>n+r.amount,0))};
  }
- return {s,e,fim,hoje,futuro,ini,rec,pag,aj,itn,fin,interno,fecha,conf,inicio:L.inicio,
+ return {s,e,fim,hoje,futuro,ini,rec,pag,aj,itn,res,fin,interno,fecha,conf,inicio:L.inicio,
   gRec:grp(por.rec),gPag:grp(por.pag),gAj:grp(por.aj),mov:mov.map(r=>Object.assign({},r,{t:tipo(r)}))};
 }
 
@@ -68,7 +69,7 @@ window.ckrFluxoResumoPeriodo=function(inicio,fim){
  const R=compute(inicio,fim);
  if(!R)return null;
  return {entradas:R.rec.total,saidas:r2(Math.abs(R.pag.total)),
-  liquido:r2(R.rec.total+R.pag.total),ajustes:R.aj.total,
+  liquido:r2(R.rec.total+R.pag.total),ajustes:R.aj.total,transferenciasReserva:R.res.total,
   saldoFinal:R.fin.total,fecha:R.fecha,futuro:R.futuro,ateEfetivo:R.fim};
 };
 
@@ -116,12 +117,13 @@ function render(){
  body+=linha('(−) Pagamentos',R.pag,'head')+R.gPag.map(g=>linha(g.nome,g.v)).join('');
  body+=linha('(±) Ajustes de saldo',R.aj,'head')+R.gAj.map(g=>linha(g.nome,g.v)).join('');
  if(AV.some(k=>Math.abs(R.itn[k])>0.004))body+=linha('(±) Transferências entre contas',R.itn,'head');
+ if(AV.some(k=>Math.abs(R.res[k])>0.004))body+=linha('(±) Aportes e resgates da reserva',R.res,'head');
  body+=linha('= Saldo final',R.fin,'total');
  $('fcCorpo').innerHTML=body;
 
  const av=[];
  if(!R.fecha)av.push(`<p><b>Atenção:</b> a fórmula não fechou com o saldo acumulado das linhas do Caixa. Avise o suporte.</p>`);
- else av.push(`<p><b>Fecha (total e cada conta):</b> ${signed(R.ini.total)} + ${money(R.rec.total)} − ${money(Math.abs(R.pag.total))} ${R.aj.total<0?'−':'+'} ${money(Math.abs(R.aj.total))} = <b>${signed(R.fin.total)}</b>.</p>`);
+ else av.push(`<p><b>Fecha (total e cada conta):</b> ${signed(R.ini.total)} + ${money(R.rec.total)} − ${money(Math.abs(R.pag.total))} ${R.aj.total<0?'−':'+'} ${money(Math.abs(R.aj.total))} ${R.res.total<0?'−':'+'} ${money(Math.abs(R.res.total))} (reserva) = <b>${signed(R.fin.total)}</b>.</p>`);
  if(Math.abs(R.aj.total)>0.004||AV.some(k=>Math.abs(R.aj[k])>0.004))av.push(`<p><b>Ajustes de saldo:</b> ${signed(R.aj.total)} no período. Ajuste é diferença sem origem registrada (ou saldo inicial lançado na implantação); confira se algum deles esconde uma entrada ou saída que deveria ter sido lançada.</p>`);
  av.push(`<p>Cartão da loja entra no Caixa já líquido da taxa, por isso a taxa do cartão (que o DRE mostra como despesa) não aparece como pagamento aqui.</p>`);
  if(R.interno>0.004)av.push(`<p>Transferências entre as três contas no período: ${money(R.interno)}. Não entram como recebimento nem como pagamento: movem o saldo entre as contas e somam zero no total.</p>`);
@@ -134,7 +136,7 @@ function render(){
  $('fcAvisos').innerHTML=av.join('');
 
  const ord=R.mov.slice().sort((a,b)=>b.dk.localeCompare(a.dk)||String(b.ts||'').localeCompare(String(a.ts||'')));
- const NT={rec:'Recebimento',pag:'Pagamento',aj:'Ajuste de saldo',int:'Transf. interna'};
+ const NT={rec:'Recebimento',pag:'Pagamento',aj:'Ajuste de saldo',int:'Transf. interna',res:'Aporte/resgate da reserva'};
  $('fcResumoLista').textContent=`${ord.length} lançamento(s) nas três contas dentro do período.`;
  $('fcLinhas').innerHTML=ord.slice(0,300).map(r=>`<tr><td>${dayText(r.dk)}</td><td>${esc(NOME[r.acc])}</td><td><span class="product-name">${esc(r.desc)}</span>${r.sub?`<small class="fin-sub">${esc(r.sub)}</small>`:''}</td><td><span class="pill ${r.t==='aj'?'cxman':'cxauto'}">${NT[r.t]}</span></td><td><b class="${r.amount<0?'cx-neg':'cx-pos'}">${signed(r.amount)}</b></td></tr>`).join('')
   +(ord.length>300?`<tr><td colspan="5" class="fin-meta-text">Mostrando os 300 mais recentes. Os totais acima consideram todos.</td></tr>`:'');
@@ -153,6 +155,7 @@ function exportCsv(){
  add('(−) Pagamentos',R.pag);R.gPag.forEach(g=>add('  '+g.nome,g.v));
  add('(±) Ajustes de saldo',R.aj);R.gAj.forEach(g=>add('  '+g.nome,g.v));
  if(AV.some(k=>Math.abs(R.itn[k])>0.004))add('(±) Transferências entre contas',R.itn);
+ if(AV.some(k=>Math.abs(R.res[k])>0.004))add('(±) Aportes e resgates da reserva',R.res);
  add('= Saldo final',R.fin);
  const blob=new Blob(['\ufeff'+out.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download=`fluxo-de-caixa-${s||'inicio'}_a_${R.fim}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
