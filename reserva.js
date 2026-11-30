@@ -22,7 +22,12 @@ function planRows(db,m){
 function basis(db,m){
  const p=settings(db), overrides=p.items||{}, cat=arr(db.expenseCatalog), rows=planRows(db,m), used=new Set(rows.map(x=>x.itemId).filter(Boolean));
  // Itens complementares têm valores planejados explícitos, não são lançamentos nem recorrências automáticas.
- for(const i of cat){const key='item:'+i.id, o=overrides[key];if(!used.has(i.id)&&i.active!==false&&(o||['monthly','annual'].includes(i.reserveClass)))rows.push({key,name:i.name,itemId:i.id,amount:non(o?.amount)?val(o.amount):null,source:'Complemento planejado',confirmed:non(o?.amount),extra:true});}
+ for(const i of cat){const key='item:'+i.id, o=overrides[key];if(!used.has(i.id)&&i.active!==false&&(o||['monthly','annual'].includes(i.reserveClass))){
+  const annual=(o?.classification||i.reserveClass)==='annual';
+  const last=annual?arr(db.expenses).filter(e=>realExpense(e)&&e.status==='pago'&&e.itemId===i.id&&Number(e.appropriation?.months)===12&&String(e.appropriation.start)<=m&&non(e.amount)&&e.amount>0).sort((a,b)=>String(b.appropriation.start).localeCompare(String(a.appropriation.start))||String(b.paidDate||b.date).localeCompare(String(a.paidDate||a.date)))[0]:null;
+  const manual=non(o?.amount),amount=manual?val(o.amount):last?val(last.amount):null;
+  rows.push({key,name:i.name,itemId:i.id,amount,source:manual?'Complemento planejado':last?'Última compra anual registrada (referência)':'Complemento planejado',confirmed:manual||!!last,extra:true});
+ }}
  let invalid=0,unclassified=0,provisional=0;
  const detail=rows.map(x=>{const c=cat.find(i=>i.id===x.itemId),o=overrides[x.key]||{}, salary=['model:sal_carlos','model:sal_celia','model:sal_raphael'].includes(x.key), cls=c?.line==='retiradasSocios'?'none':Object.hasOwn(o,'classification')?o.classification:c?.reserveClass||(salary?'monthly':''), ct=Object.hasOwn(o,'contingency')?o.contingency:c?.reserveContingency??(['model:sal_carlos','model:sal_celia'].includes(x.key)?2500:null), contingency=ct==null||ct===''?x.amount:val(ct), essential=c?.line!=='retiradasSocios'&&(cls==='monthly'||cls==='annual'), factor=cls==='annual'?12:1;
   if(!classes.includes(cls))unclassified++;
