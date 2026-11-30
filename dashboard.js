@@ -90,6 +90,7 @@
    statusEl('execLucro',signed(dre.lucro),dre.lucro);
    statusEl('execMargem',fmtPct(dre.margem),dre.margem);
    statusEl('execCaixaLiquido',signed(dfc.liquido),dfc.liquido);
+   if($('execCaixaNota'))$('execCaixaNota').textContent=`Recebimentos menos pagamentos · retiradas ${money(dfc.retiradasSocios||0)}`;
    $('execReceberNota').textContent=`Agenda BLU ${signed(cx.agenda)} + promissórias ${money(obl.promValue)}`;
    $('execPagarNota').textContent=`Obrigações registradas ${money(obl.expensesValue)} + fábrica ${money(obl.factoryValue)} · previsões excluídas`;
    let notes=[];
