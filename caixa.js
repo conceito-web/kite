@@ -17,7 +17,8 @@ const ACCS=[
  {k:'blu',name:'Caixa BLU',sub:'Cartão fábrica e parcelas da loja que já venceram'},
  {k:'nubank',name:'Caixa NUBANK',sub:'Recebe os Pix das vendas e transferências'},
  {k:'dinheiro',name:'Dinheiro CAIXA',sub:'Dinheiro físico da loja'},
- {k:'agenda',name:'Caixa AGENDA BLU',sub:'Parcelas do cartão loja que ainda vão entrar no Caixa BLU'}
+ {k:'agenda',name:'Caixa AGENDA BLU',sub:'Parcelas do cartão loja que ainda vão entrar no Caixa BLU'},
+ {k:'reserva',name:'Reserva Financeira',sub:'Recursos segregados · fora do caixa operacional'}
 ];
 const accName=k=>(ACCS.find(a=>a.k===k)||{}).name||k;
 const ledger=()=>data.cashLedger||(data.cashLedger=[]);
@@ -30,7 +31,7 @@ const addDays=(day,n)=>{const p=String(day).split('-').map(Number);return localD
 const nextBiz=day=>{let d=addDays(day,1);for(let i=0;i<10;i++){const p=d.split('-').map(Number),w=new Date(p[0],p[1]-1,p[2]).getDay();if(w!==0&&w!==6)return d;d=addDays(d,1);}return d;};
 const maxD=(a,b)=>a>b?a:b;
 const dias=deb=>{const v=Number(conf()[deb?'debitDays':'creditDays']);return Number.isFinite(v)&&v>=0?Math.floor(v):(deb?1:30);};
-const pixAcc=()=>{const k=conf().pixAccount;return ACCS.some(a=>a.k===k)?k:'nubank';};
+const pixAcc=()=>{const k=conf().pixAccount;return ACCS.some(a=>a.k===k&&a.k!=='reserva')?k:'nubank';};
 const monthStart=()=>{const n=new Date();return localDateKey(new Date(n.getFullYear(),n.getMonth(),1));};
 const fmtIn=v=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const KIND={transf:'Transferência',entrada:'Entrada',saida:'Saída',ajuste:'Ajuste de saldo'};
@@ -159,7 +160,7 @@ function expenseEntries(){
  return out;
 }
 function balances(){
- const b={blu:0,nubank:0,dinheiro:0,agenda:0},auto=autoEntries(),exp=expenseEntries(),pa=pixAcc(),hoje=todayISO(),parcs=[];
+ const b={blu:0,nubank:0,dinheiro:0,agenda:0,reserva:0},auto=autoEntries(),exp=expenseEntries(),pa=pixAcc(),hoje=todayISO(),parcs=[];
  let fab=0,cash=0,pix=0,lojaRec=0,lojaPend=0;
  const lock={blu:0,nubank:0,dinheiro:0,agenda:0},lockRows=[],lockFabRows=[];
  let lockFab=0;   // valores de encomenda (ainda não entregue): contam no saldo, mas não podem ser usados
@@ -182,7 +183,7 @@ function balances(){
 // Agenda BLU: valores comprometidos = pagamentos à fábrica feitos com a Agenda e ainda pendentes de conciliação.
 // A saída deles JÁ está em b.agenda (expenseEntries), então b.agenda é o saldo disponível: o comprometido só é somado de volta para mostrar o bruto.
 const agComp=r2(exp.filter(x=>x.agPend).reduce((n,x)=>n-x.amount,0)),agQtd=exp.filter(x=>x.agPend).length;
- return {b,lock,lockRows,lockFab:r2(lockFab),lockFabRows,auto,exp,parcs,fab:r2(fab),cash:r2(cash),pix:r2(pix),pa,lojaRec:r2(lojaRec),lojaPend:r2(lojaPend),total:r2(b.blu+b.nubank+b.dinheiro+b.agenda),agComp,agQtd,agBruto:r2(b.agenda+agComp),agDisp:r2(b.agenda-(lock.agenda||0))};
+ return {b,lock,lockRows,lockFab:r2(lockFab),lockFabRows,auto,exp,parcs,fab:r2(fab),cash:r2(cash),pix:r2(pix),pa,lojaRec:r2(lojaRec),lojaPend:r2(lojaPend),total:r2(b.blu+b.nubank+b.dinheiro+b.agenda+b.reserva),agComp,agQtd,agBruto:r2(b.agenda+agComp),agDisp:r2(b.agenda-(lock.agenda||0))};
 }
 
 // Total de Recebimentos no período (usado por Despesas e Lucro): só o que efetivamente entrou, pelas mesmas regras do Caixa
@@ -227,15 +228,15 @@ window.ckrCaixaPainelResumo=function(){
  const S=balances(),keys=['blu','nubank','dinheiro'],hoje=todayISO();
  // A tela Caixa pode exibir lançamento manual datado no futuro. O painel só considera
  // disponível o que consta no extrato ATÉ HOJE (mesma base cronológica do DFC).
- const realizados={blu:0,nubank:0,dinheiro:0};
+ const realizados={blu:0,nubank:0,dinheiro:0,reserva:0};
  rowsAll(S).forEach(r=>{
-  if(!keys.includes(r.acc)||!r.date)return;
+  if((!keys.includes(r.acc)&&r.acc!=='reserva')||!r.date)return;
   const dia=/^\d{4}-\d{2}-\d{2}$/.test(String(r.date))?String(r.date):localDateKey(r.date);
   if(dia&&dia<=hoje)realizados[r.acc]=r2(realizados[r.acc]+Number(r.amount||0));
  });
  const disponivel=r2(keys.reduce((n,k)=>n+realizados[k]-Number(S.lock[k]||0),0));
  const futuro=r2(keys.reduce((n,k)=>n+S.b[k]-realizados[k],0));
- return {disponivel,contas:Object.fromEntries(keys.map(k=>[k,{saldo:realizados[k],bloqueado:S.lock[k]||0}])),
+ return {disponivel,reserva:realizados.reserva,contas:Object.fromEntries(keys.map(k=>[k,{saldo:realizados[k],bloqueado:S.lock[k]||0}])),
    agenda:S.b.agenda,agendaBloqueada:S.lock.agenda||0,agendaPendente:S.agQtd,
    agendaComprometida:S.agComp,lancamentosFuturos:futuro,inicio:conf().start||''};
 };
@@ -286,7 +287,7 @@ function ajustarFab(){
 // ---------- tela ----------
 function renderCard(S){
  $('cxTotal').textContent=signed(S.total);
- const tl=document.querySelector('#cxCard .cx-total span');if(tl)tl.textContent='Saldo total (com o que está a receber)';
+ const tl=document.querySelector('#cxCard .cx-total span');if(tl)tl.textContent='Saldo total (inclui reserva e recebíveis)';
  $('cxContas').innerHTML=ACCS.map(a=>{
   let sub=a.sub;
   if(a.k==='blu')sub+=` · fábrica ${money(S.fab)} + loja ${money(S.lojaRec)}`;
@@ -299,7 +300,7 @@ function renderCard(S){
   return `<div class="cx-acc"><div class="cx-acc-top"><div><b>${esc(a.name)}</b><small>${esc(sub)}</small></div><strong class="${S.b[a.k]<0?'cx-neg':''}">${signed(S.b[a.k])}</strong></div><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="transf" data-acc="${a.k}">Transferir</button><button type="button" class="row-action" data-cx="ajuste" data-acc="${a.k}">Editar saldo</button><button type="button" class="row-action" data-cx="extrato" data-acc="${a.k}">Extrato</button>${lk>0.004?`<button type="button" class="row-action" data-cx="lock" data-acc="${a.k}">⚠ ${money(lk)} de encomenda · saiba mais</button>`:''}</div>${wp}</div>`;
  }).join('')+(()=>{const fs=fabSaldo();return `<div class="cx-acc"><div class="cx-acc-top"><div><b>Crédito com a fábrica</b><small>Saldo disponível · não entra no saldo total</small></div><strong class="${fs<0?'cx-neg':''}">${signed(fs)}</strong></div><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="ajustefab">Editar saldo</button><button type="button" class="row-action" data-cx="extratofab">Extrato</button>${S.lockFab>0.004?`<button type="button" class="row-action" data-cx="lockfab">⚠ ${money(S.lockFab)} de encomenda · saiba mais</button>`:''}</div></div>`;})();
  const fabPct=100-getSettings().factoryCreditPct;
- $('cxNota').innerHTML=`<b>Caixa BLU:</b> cartão fábrica entra na hora com ${fabPct.toLocaleString('pt-BR',{maximumFractionDigits:2})}% do valor (o resto vira crédito com a fábrica); cartão loja entra já sem a taxa, parcela por parcela, na data de entrada (veja a Agenda BLU abaixo). <b>Dinheiro CAIXA:</b> vendas pagas em dinheiro. <b>Encomendas:</b> seguem as mesmas regras de recebimento das vendas; cartão fábrica reconhecido imediatamente, cartão loja conforme vencimento das parcelas. A entrega é que baixa o estoque. <b>Pix:</b> entra com o valor cheio na conta escolhida abaixo. Despesas pagas saem da conta escolhida em "Saiu de qual conta?". <label class="field" style="margin-top:10px">Pix entra em qual conta?<select id="cxPixAcc">${ACCS.map(a=>`<option value="${a.k}"${a.k===S.pa?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label> <label class="field" style="margin-top:10px">Contar vendas a partir de<input type="date" id="cxStart" value="${esc(conf().start||'')}"></label>`;
+ $('cxNota').innerHTML=`<b>Caixa BLU:</b> cartão fábrica entra na hora com ${fabPct.toLocaleString('pt-BR',{maximumFractionDigits:2})}% do valor (o resto vira crédito com a fábrica); cartão loja entra já sem a taxa, parcela por parcela, na data de entrada (veja a Agenda BLU abaixo). <b>Dinheiro CAIXA:</b> vendas pagas em dinheiro. <b>Encomendas:</b> seguem as mesmas regras de recebimento das vendas; cartão fábrica reconhecido imediatamente, cartão loja conforme vencimento das parcelas. A entrega é que baixa o estoque. <b>Pix:</b> entra com o valor cheio na conta escolhida abaixo. Despesas pagas saem da conta escolhida em "Saiu de qual conta?". <label class="field" style="margin-top:10px">Pix entra em qual conta?<select id="cxPixAcc">${ACCS.filter(a=>a.k!=='reserva').map(a=>`<option value="${a.k}"${a.k===S.pa?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label> <label class="field" style="margin-top:10px">Contar vendas a partir de<input type="date" id="cxStart" value="${esc(conf().start||'')}"></label>`;
 }
 function rowsAll(S){
  const rows=[];
@@ -474,16 +475,27 @@ function openEdit(id0){
  const c=$('cxFormCard');c.style.display='';c.scrollIntoView({behavior:'smooth',block:'start'});
  setTimeout(()=>$('cxValor').focus({preventScroll:true}),250);
 }
+function validateReserva(op,de,para,note,date){
+ const from=(op==='transf'||op==='saida')&&de==='reserva',to=(op==='transf'||op==='entrada'||op==='ajuste')&&para==='reserva';
+ if(!from&&!to)return true;
+ if(date>todayISO()){toast('Registre movimentos da reserva somente após sua efetivação.',true);return false;}
+ if(op==='transf'&&(de==='agenda'||para==='agenda')){toast('A reserva só aceita transferências de recursos financeiros disponíveis.',true);return false;}
+ if(op==='entrada'||op==='saida'){toast('Use transferência ou ajuste conciliatório para a reserva. Rendimentos terão tratamento próprio em etapa posterior.',true);return false;}
+ if(!note){toast('Informe o motivo da movimentação da reserva.',true);return false;}
+ return true;
+}
 function saveEdit(){
  const e0=ledger().find(x=>x.id===editing.id);if(!e0){closeForm();return;}
  const par=e0.pair?ledger().filter(x=>x.pair===e0.pair):[e0],ids=new Set(par.map(x=>x.id));
  const op=e0.pair?'transf':$('cxOp').value,de=$('cxDe').value,para=$('cxPara').value,v=r2(parseMoneyInput($('cxValor').value)),
   date=$('cxData').value||todayISO(),note=$('cxDesc').value.trim();
+ if(!validateReserva(op,de,para,note,date))return;
  if(!(v>0)){toast('Informe um valor maior que zero.',true);$('cxValor').focus();return;}
  if(op==='transf'&&de===para){toast('Escolha contas diferentes para transferir.',true);return;}
  // saldo da conta de origem SEM este lançamento (para avisar se a correção deixaria a conta negativa)
  const keep=data.cashLedger;data.cashLedger=keep.filter(x=>!ids.has(x.id));
  let BS;try{BS=balances();}finally{data.cashLedger=keep;}
+ if(op==='transf'&&de==='reserva'&&v>BS.b[de]+0.009){toast('O resgate não pode exceder o saldo da reserva.',true);return;}
  if((op==='transf'||op==='saida')&&v>BS.b[de]+0.009&&!confirm(`${accName(de)} ficará com ${signed(r2(BS.b[de]-v))}. Salvar mesmo assim?`))return;
  const snap=JSON.parse(JSON.stringify(par)),now=new Date().toISOString(),by=(typeof currentUserName==='function'?currentUserName():'');
  const touch=x=>{x.date=date;x.note=note;x.editedAt=now;x.editedBy=by;};
@@ -504,6 +516,8 @@ function save(ev){
  if(editing){saveEdit();return;}
  const op=$('cxOp').value,de=$('cxDe').value,para=$('cxPara').value,raw=$('cxValor').value.trim(),v=r2(parseMoneyInput(raw)),
   date=$('cxData').value||todayISO(),note=$('cxDesc').value.trim(),BS=balances(),bal=BS.b,lkd=BS.lock;
+ if(!validateReserva(op,de,para,note,date))return;
+ const oldLen=ledger().length;
  if(op==='ajuste'){
   if(!raw){toast('Informe o saldo correto da conta.',true);$('cxValor').focus();return;}
   const diff=r2(v-bal[para]);
@@ -514,6 +528,7 @@ function save(ev){
   if(op==='transf'){
    if(de===para){toast('Escolha contas diferentes para transferir.',true);return;}
    if(lkd[de]>0.004&&v>r2(bal[de]-lkd[de])+0.009){toast(`Só ${money(Math.max(0,r2(bal[de]-lkd[de])))} de ${accName(de)} pode ser usado: ${money(lkd[de])} são de encomenda ainda não entregue.`,true);return;}
+   if(de==='reserva'&&v>bal[de]+0.009){toast('O resgate não pode exceder o saldo da reserva.',true);return;}
    if(v>bal[de]+0.009&&!confirm(`${accName(de)} tem só ${signed(bal[de])}. Transferir ${money(v)} mesmo assim? A conta ficará negativa.`))return;
    const pair=id();push(de,-v,'transf',date,note,pair);push(para,v,'transf',date,note,pair);
   }else if(op==='entrada')push(para,v,'entrada',date,note);
@@ -523,7 +538,7 @@ function save(ev){
    push(de,-v,'saida',date,note);
   }
  }
- if(saveData()){closeForm();toast('Caixa atualizado.');}
+ if(saveData()){closeForm();toast('Caixa atualizado.');}else{data.cashLedger=ledger().slice(0,oldLen);}
 }
 function showLock(k){
  const S=balances(),rows=S.lockRows.filter(r=>r.amts[k]>0.004);
