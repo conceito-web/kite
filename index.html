@@ -482,7 +482,7 @@
             <div class="exec-mini-grid">
               <article class="exec-mini"><span>Lucro líquido · DRE</span><strong id="execLucro">—</strong><small>Competência do mês selecionado</small></article>
               <article class="exec-mini"><span>Margem líquida · DRE</span><strong id="execMargem">—</strong><small>Lucro ÷ receita bruta da DRE</small></article>
-              <article class="exec-mini"><span>Geração líquida de caixa</span><strong id="execCaixaLiquido">—</strong><small>Recebimentos menos pagamentos no período</small></article>
+              <article class="exec-mini"><span>Geração líquida de caixa</span><strong id="execCaixaLiquido">—</strong><small id="execCaixaNota">Recebimentos menos pagamentos no período</small></article>
             </div>
             <p id="execConferencia" class="exec-conference" role="status">Carregando indicadores financeiros…</p>
             <div class="exec-chart-grid">
@@ -780,7 +780,7 @@
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-orange">↘</span><span class="stat-label">Total de pagamentos</span></div><strong id="finDesp">R$ 0,00</strong><div class="stat-foot" id="finDespNota"></div></article>
           </div>
           <div class="stats-grid fin-stats">
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-green">✓</span><span class="stat-label">Despesas pagas</span></div><strong id="finPagas">R$ 0,00</strong></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-green">✓</span><span class="stat-label">Pagamentos realizados</span></div><strong id="finPagas">R$ 0,00</strong><div class="stat-foot">Retiradas particulares: <span id="finRetiradas">—</span></div></article>
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-orange">◔</span><span class="stat-label">Contas pendentes efetivas (vencidas + a vencer)</span></div><strong id="finPend">R$ 0,00</strong><div class="stat-foot" id="finPendNota"></div></article>
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-orange">!</span><span class="stat-label">Vencidas</span></div><strong id="finVenc2">R$ 0,00</strong><div class="stat-foot" id="finVencNota"></div></article>
           </div>
@@ -1267,7 +1267,8 @@
               <article class="stat-card"><div class="stat-label">Operacional antes dos eventuais</div><strong id="dreNormal">—</strong></article>
               <article class="stat-card"><div class="stat-label">Despesas eventuais</div><strong id="dreEventuais">—</strong></article>
               <article class="stat-card"><div class="stat-label">Resultado financeiro</div><strong id="dreFinanceiro">—</strong></article>
-              <article class="stat-card"><div class="stat-label">Despesas reconhecidas a pagar*</div><strong id="drePendentes">—</strong><div class="stat-foot">*Sem DAS e quitações de compras.</div></article>
+              <article class="stat-card"><div class="stat-label">Despesas reconhecidas a pagar*</div><strong id="drePendentes">—</strong><div class="stat-foot">*Sem DAS, quitações de compras e retiradas.</div></article>
+              <article class="stat-card"><div class="stat-label">Retiradas particulares pagas</div><strong id="dreRetiradas">—</strong><div class="stat-foot">Informativo, fora do resultado.</div></article>
             </div><p id="dreQualidade" class="fin-meta-text" style="padding:0 16px 12px"></p>
           </section>
           <section class="surface list-surface" style="margin-bottom:17px">
@@ -1305,7 +1306,7 @@
           <div class="stats-grid fin-stats">
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-blue">⇤</span><span class="stat-label">Saldo inicial</span></div><strong id="fcIni">R$ 0,00</strong><div class="stat-foot" id="fcIniNota"></div></article>
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-green">↙</span><span class="stat-label">Recebimentos</span></div><strong id="fcRec">R$ 0,00</strong></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-orange">↗</span><span class="stat-label">Pagamentos</span></div><strong id="fcPag">R$ 0,00</strong></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-orange">↗</span><span class="stat-label">Pagamentos</span></div><strong id="fcPag">R$ 0,00</strong><div class="stat-foot">Inclui retiradas: <span id="fcRetiradas">—</span></div></article>
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-violet">±</span><span class="stat-label">Ajustes de saldo</span></div><strong id="fcAj">R$ 0,00</strong><div class="stat-foot">Separados das movimentações</div></article>
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-blue">=</span><span class="stat-label">Saldo final</span></div><strong id="fcFin">R$ 0,00</strong><div class="stat-foot" id="fcFinNota"></div></article>
           </div>
@@ -1611,7 +1612,7 @@
    ['finDesp','finPagas','finPend','finVenc2'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='Indisponível';});
   });
 </script>
-<script src="despesas.js?v=138"></script>
+<script src="despesas.js?v=140"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -1982,11 +1983,11 @@
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=137"></script>
+  <script src="caixa.js?v=140"></script>
   <script src="impostos.js?v=15"></script>
-  <script src="dre.js?v=139"></script>
-  <script src="fluxo.js?v=134"></script>
-  <script src="dashboard.js?v=138"></script>
+  <script src="dre.js?v=140"></script>
+  <script src="fluxo.js?v=140"></script>
+  <script src="dashboard.js?v=140"></script>
   <script src="contribuicao.js?v=137"></script>
   <script id="pe-calculo-integrado-v1172">
 'use strict';
@@ -2861,6 +2862,6 @@
 <script src="comparativo.js?v=137"></script>
 <script src="blu.js?v=130"></script>
 <script src="estoque_estrategico.js?v=138"></script>
-<script src="reserva.js?v=136"></script>
+<script src="reserva.js?v=140"></script>
 </body>
 </html>
