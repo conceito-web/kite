@@ -6,7 +6,7 @@
 (function(){
 const $=x=>document.getElementById(x), r2=n=>Math.round(Number(n||0)*100)/100;
 const diag=window.ckrDespesasModuloEstado=window.ckrDespesasModuloEstado||{carregado:false,inicializado:false,erro:''};
-diag.carregado=true;diag.versao=143;diag.inicializado=false;diag.erroInicial='';
+diag.carregado=true;diag.versao=144;diag.inicializado=false;diag.erroInicial='';
 function finError(err){
  const msg=String(err&&err.message||err||'Falha desconhecida');diag.erro=msg;
  const box=$('finCarregamentoAviso');
