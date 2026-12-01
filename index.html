@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • Gestão de Estoque</title>
-  <link rel="stylesheet" href="style.css?v=144">
+  <link rel="stylesheet" href="style.css?v=145">
 <style id="conceito-alert-style-v112-2">
 
 /* CONCEITO v112.2 — Visual correto para o HTML gerado pelo painel.
@@ -481,12 +481,12 @@
             </div>
             <div class="exec-mini-grid">
               <article class="exec-mini"><span>Lucro líquido · DRE</span><strong id="execLucro">—</strong><small>Competência do mês selecionado</small></article>
-              <article class="exec-mini"><span>Margem líquida · DRE</span><strong id="execMargem">—</strong><small>Lucro ÷ receita bruta da DRE</small></article>
+              <article class="exec-mini"><span>Margem líquida gerencial</span><strong id="execMargem">—</strong><small>Lucro ÷ faturamento após descontos e devoluções</small></article>
               <article class="exec-mini"><span>Geração líquida de caixa</span><strong id="execCaixaLiquido">—</strong><small id="execCaixaNota">Recebimentos menos pagamentos no período</small></article>
             </div>
             <p id="execConferencia" class="exec-conference" role="status">Carregando indicadores financeiros…</p>
             <div class="exec-chart-grid">
-              <section class="surface exec-chart-card"><div class="exec-heading"><div><h2>Faturamento e margem líquida</h2><p>6 meses · vendas/serviços e rentabilidade segundo a DRE</p></div></div><div id="execRevenueChart" class="exec-chart" role="img" aria-label="Gráfico de faturamento e margem líquida dos seis últimos meses"></div><div class="exec-legend"><span><i class="exec-legend-dot exec-dot-blue"></i> Faturamento</span><span><i class="exec-legend-line"></i> Margem líquida</span></div></section>
+              <section class="surface exec-chart-card"><div class="exec-heading"><div><h2>Faturamento e margem líquida gerencial</h2><p>6 meses · vendas/serviços e rentabilidade segundo a DRE</p></div></div><div id="execRevenueChart" class="exec-chart" role="img" aria-label="Gráfico de faturamento e margem líquida dos seis últimos meses"></div><div class="exec-legend"><span><i class="exec-legend-dot exec-dot-blue"></i> Faturamento</span><span><i class="exec-legend-line"></i> Margem líquida</span></div></section>
               <section class="surface exec-chart-card"><div class="exec-heading"><div><h2>Entradas e saídas de caixa</h2><p>6 meses · movimentação monetária pelo DFC</p></div></div><div id="execCashChart" class="exec-chart" role="img" aria-label="Gráfico de recebimentos e pagamentos dos seis últimos meses"></div><div class="exec-legend"><span><i class="exec-legend-dot exec-dot-blue"></i> Entradas</span><span><i class="exec-legend-dot exec-dot-sand"></i> Saídas</span></div></section>
             </div>
             <section class="surface exec-alert-card"><div class="exec-heading"><div><h2>Pendências e alertas</h2><p>Contas vencidas, conciliações pendentes e compromissos próximos</p></div><span id="execAlertBadge" class="exec-alert-badge">—</span></div><div id="execAlertRows" class="exec-alert-rows" aria-live="polite"><p>Carregando pendências...</p></div></section>
@@ -1280,7 +1280,7 @@
           </section>
           <section class="surface list-surface" style="margin-bottom:17px">
             <div class="surface-heading"><div><h2>Demonstração do resultado</h2><p>Valores e percentual sobre a receita de vendas</p></div></div>
-            <div class="table-wrap"><table class="dre-table"><thead><tr><th>DESCRIÇÃO</th><th>VALOR</th><th>% DA RECEITA</th></tr></thead><tbody id="dreCorpo"></tbody></table></div>
+            <div class="table-wrap"><table class="dre-table"><thead><tr><th>DESCRIÇÃO</th><th>VALOR</th><th>% DA RECEITA BRUTA</th></tr></thead><tbody id="dreCorpo"></tbody></table></div>
           </section>
 
           <div class="notice"><span class="notice-icon">i</span><div id="dreAvisos" class="dre-avisos"></div></div>
@@ -1606,9 +1606,9 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" referrerpolicy="no-referrer"></script>
-  <script src="app.js?v=144"></script>
-  <script src="modulos.js?v=144"></script>
-  <script src="encomendas.js?v=144"></script>
+  <script src="app.js?v=145"></script>
+  <script src="modulos.js?v=145"></script>
+  <script src="encomendas.js?v=145"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -1617,15 +1617,15 @@
   },true);
   window.addEventListener('load',function(){
    var d=window.ckrDespesasModuloEstado||{};
-   if(d.versao===144 && d.carregado && d.inicializado && !d.erro && !d.erroInicial)return;
-   var detalhe=d.erroInicial||d.erro||(!d.carregado?'O arquivo despesas.js não foi executado.':d.versao!==144?'Foi carregada uma versão antiga do módulo de despesas.':'O módulo não concluiu a inicialização.');
+   if(d.versao===145 && d.carregado && d.inicializado && !d.erro && !d.erroInicial)return;
+   var detalhe=d.erroInicial||d.erro||(!d.carregado?'O arquivo despesas.js não foi executado.':d.versao!==145?'Foi carregada uma versão antiga do módulo de despesas.':'O módulo não concluiu a inicialização.');
    var aviso=document.getElementById('finCarregamentoAviso');
-   if(aviso){aviso.hidden=false;aviso.style.display='block';aviso.textContent='Gestão de Despesas indisponível. Não registre pagamentos. Detalhe: '+detalhe+' (versão esperada: 144). Recarregue com Ctrl+F5.';}
+   if(aviso){aviso.hidden=false;aviso.style.display='block';aviso.textContent='Gestão de Despesas indisponível. Não registre pagamentos. Detalhe: '+detalhe+' (versão esperada: 145). Recarregue com Ctrl+F5.';}
    ['finDesp','finPagas','finPend','finVenc2'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='Indisponível';});
    ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=144"></script>
+<script src="despesas.js?v=145"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -1996,12 +1996,12 @@
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=144"></script>
-  <script src="impostos.js?v=144"></script>
-  <script src="dre.js?v=144"></script>
-  <script src="fluxo.js?v=144"></script>
-  <script src="dashboard.js?v=144"></script>
-  <script src="contribuicao.js?v=144"></script>
+  <script src="caixa.js?v=145"></script>
+  <script src="impostos.js?v=145"></script>
+  <script src="dre.js?v=145"></script>
+  <script src="fluxo.js?v=145"></script>
+  <script src="dashboard.js?v=145"></script>
+  <script src="contribuicao.js?v=145"></script>
   <script id="pe-calculo-integrado-v1172">
 'use strict';
 /* Conceito v117.1 — Ponto de equilíbrio operacional (consulta e simulação, sem gravação).
@@ -2421,7 +2421,7 @@
 })();
   </script>
 
-<script src="backup_seguro.js?v=144"></script>
+<script src="backup_seguro.js?v=145"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -2869,13 +2869,13 @@
   window.ckrSaudeEstoqueAnalise=calc; // Somente consulta / testes
 })();
 </script>
-<script src="precos.js?v=144"></script>
-<script src="metas.js?v=144"></script>
-<script src="auditoria.js?v=144"></script>
-<script src="comparativo.js?v=144"></script>
-<script src="blu.js?v=144"></script>
-<script src="estoque_estrategico.js?v=144"></script>
-<script src="reserva.js?v=144"></script>
-<script src="servicos.js?v=144"></script>
+<script src="precos.js?v=145"></script>
+<script src="metas.js?v=145"></script>
+<script src="auditoria.js?v=145"></script>
+<script src="comparativo.js?v=145"></script>
+<script src="blu.js?v=145"></script>
+<script src="estoque_estrategico.js?v=145"></script>
+<script src="reserva.js?v=145"></script>
+<script src="servicos.js?v=145"></script>
 </body>
 </html>
