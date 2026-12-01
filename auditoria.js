@@ -4,6 +4,7 @@
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const fmt=v=>typeof v==='number'&&Number.isFinite(v)?money(v):'Indisponível';
  const round=v=>Math.round(v*100)/100;
+ const pct=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'Indisponível';
  const checks=['Vendas, descontos, cancelamentos e devoluções conferidos','Estoque físico e custos de aquisição conferidos','Notas fiscais e apuração tributária conferidas','Despesas, competências e fornecedores conferidos','Boletos antigos, parcelas e promissórias conferidos','Extratos bancários, Agenda BLU e crédito Ortobom conciliados','DRE e DFC revisados; divergências explicadas','Backup integral realizado'];
  const records=()=>data.settings?.auditMonthly||{};
  const month=()=> $('audMonth').value;
@@ -15,7 +16,7 @@
  return {k,end,until,dre,dfc,bal,cx};}
  function card(t,v){return `<article class="surface" style="padding:16px"><small>${esc(t)}</small><h2>${esc(v)}</h2></article>`;}
  function render(){if(!hasFullAccess())return;try{snapshot=calculate();if(!snapshot)return;const s=snapshot; $('audStatus').textContent=(s.k<'2026-12'?'Período de testes — referência preliminar. ':'Período operacional oficial — sujeito a conciliação. ')+(s.end>=todayISO()?'Competência ainda não encerrada.':'Competência encerrada no calendário.');
- $('audCards').innerHTML=card('Faturamento DRE',fmt(s.dre?.faturamento))+card('Resultado DRE',fmt(s.dre?.lucro))+card('Saldo final DFC',fmt(s.dfc?.saldoFinal))+card('Consistência interna DFC',s.dfc?.fecha===true?'Confere':s.dfc?.fecha===false?'Divergência':'Indisponível')+card('Vendas sem custo (DRE)',s.dre?.semCusto==null?'Indisponível':String(s.dre.semCusto))+card('Conciliações pendentes da Agenda',s.cx?.agendaPendente==null?'Indisponível':String(s.cx.agendaPendente));
+ $('audCards').innerHTML=card('Faturamento DRE',fmt(s.dre?.faturamento))+card('Resultado DRE',fmt(s.dre?.lucro))+card('Margem líquida gerencial',pct(s.dre?.margemGerencial))+card('Margem líquida contábil',pct(s.dre?.margemContabil))+card('Saldo final DFC',fmt(s.dfc?.saldoFinal))+card('Consistência interna DFC',s.dfc?.fecha===true?'Confere':s.dfc?.fecha===false?'Divergência':'Indisponível')+card('Vendas sem custo (DRE)',s.dre?.semCusto==null?'Indisponível':String(s.dre.semCusto))+card('Conciliações pendentes da Agenda',s.cx?.agendaPendente==null?'Indisponível':String(s.cx.agendaPendente));
  $('audBalances').innerHTML=s.bal.map(([name,v],i)=>`<tr><td>${esc(name)}</td><td>${fmt(v)}</td><td><input type="text" inputmode="decimal" data-aud-real="${i}" placeholder="Ex.: 1234,56"></td><td data-aud-diff="${i}">—</td></tr>`).join('');
  const rec=records()[s.k];$('audChecks').innerHTML=checks.map((t,i)=>`<label style="display:flex;gap:10px;align-items:center;margin:12px 0"><input type="checkbox" data-aud-check="${i}" ${rec?.checks?.[i]?'checked':''}>${esc(t)}</label>`).join('');$('audNote').value=rec?.note||'';$('audSaved').textContent=rec?`Último registro: ${new Date(rec.at).toLocaleString('pt-BR')} · ${rec.by||'—'} · ${rec.checks.filter(Boolean).length}/${checks.length} itens. Confira novamente após alterações.`:'Nenhuma conferência salva.';
  }catch(e){$('audStatus').textContent='Não foi possível consultar os indicadores: '+e.message;}}
