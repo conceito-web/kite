@@ -227,6 +227,7 @@ function compute(s,e){
  R.gross=r2(C.gross);R.servico=r2(C.servico);R.rec=r2(R.gross+R.servico);
  R.dev=r2(L.devolucoes);R.simples=r2(L.simples);R.desc=r2(C.desc);R.ded=r2(R.dev+R.simples+R.desc);
  R.liq=r2(R.rec-R.ded);
+ R.faturamento=r2(R.rec-R.desc-R.dev);
  R.cmv=r2(C.cmv);R.credFab=r2(C.credFab);
  R.bruto=r2(R.liq-R.cmv);
  R.taxa=r2(C.fee);
@@ -242,6 +243,8 @@ function compute(s,e){
  R.financeiro=r2(L.rendimentos+L.jurosAtivos-L.despBancarias-L.jurosPassivos);
  R.divers=r2(R.financeiro-L.descontosConc);
  R.res=r2(R.oper+R.divers);
+ R.margemGerencial=R.faturamento>0?r2(100*R.res/R.faturamento):null;
+ R.margemContabil=R.liq>0?r2(100*R.res/R.liq):null;
  R.rendReserva=rendReserva;R.L=L;R.itens=itens;R.sem=C.sem;R.vendasQtd=C.vendasQtd;R.meses=sn.meses;R.ignorado=r2(L.ignorar);R.retiradasSocios=r2(L.retiradasSocios);
  R.apropriacoes=apropriacoes;R.apropriacoesInvalidas=apropriacoesInvalidas;R.dasPago=dasPago;R.dasParc=dasParc;R.dasPend=dasPend;R.simplesFonte=simplesFonte;
  // Conferência gerencial: notas da aba Impostos podem não coincidir com as vendas
@@ -263,9 +266,9 @@ function compute(s,e){
 window.ckrDreResumoPeriodo=function(inicio,fim){
  const R=compute(inicio,fim);
  return {receitaBruta:R.rec,descontos:R.desc,devolucoes:R.dev,receitaLiquida:R.liq,
-   faturamento:r2(R.rec-R.desc-R.dev),lucro:R.res,cmv:R.cmv,despesasOperacionais:r2(R.fixas+R.variaveis+R.eventuais),despesasVendas:R.vend,resultadoBruto:R.bruto,
+   faturamento:R.faturamento,lucro:R.res,cmv:R.cmv,despesasOperacionais:r2(R.fixas+R.variaveis+R.eventuais),despesasVendas:R.vend,resultadoBruto:R.bruto,
    despesasFixas:R.baseFixa,despesasEventuais:R.eventuais,despesasOperacionaisVariaveis:R.variaveis,resultadoOperacional:R.oper,resultadoOperacionalNormal:R.operNormal,resultadoFinanceiro:R.financeiro,
-   apropriacoes:R.apropriacoes,rendimentosReserva:R.rendReserva,retiradasSocios:R.retiradasSocios,margem:R.rec>0?r2(100*R.res/R.rec):null,vendas:R.vendasQtd,semCusto:R.sem};
+   apropriacoes:R.apropriacoes,rendimentosReserva:R.rendReserva,retiradasSocios:R.retiradasSocios,margem:R.margemGerencial,margemGerencial:R.margemGerencial,margemContabil:R.margemContabil,vendas:R.vendasQtd,semCusto:R.sem};
 };
 
 // API SOMENTE LEITURA v117 — fonte única de despesas fixas do ponto de equilíbrio.
@@ -356,7 +359,7 @@ function renderCards(R){
  $('dreOper').textContent=signed(R.oper);tone($('dreOper'),R.oper);
  $('dreOperNota').textContent=R.rec>0?`Margem operacional: ${pct(R.oper/R.rec*100)}`:'';
  $('dreRes').textContent=signed(R.res);tone($('dreRes'),R.res);
- $('dreResNota').textContent=R.rec>0?`Margem líquida: ${pct(R.res/R.rec*100)}`:'';
+ $('dreResNota').textContent=`Margem líquida gerencial: ${R.margemGerencial==null?'—':pct(R.margemGerencial,2)} · Contábil: ${R.margemContabil==null?'—':pct(R.margemContabil,2)}`;
  const set=(id,v)=>{const el=$(id);if(el){el.textContent=signed(v);tone(el,v);}};
  set('dreNormal',R.operNormal);set('dreFinanceiro',R.financeiro);
  if($('dreRetiradas'))$('dreRetiradas').textContent=money(R.retiradasSocios);
@@ -438,8 +441,10 @@ function render(){
 
 function exportCsv(){
  const {s,e}=period(),R=compute(s,e),cell=v=>{const t=String(v??'');return /[";\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
- const lines=[['DRE',`${s?dayText(s):'Início'} a ${e?dayText(e):'hoje'}`].join(';'),['Descrição','Valor (R$)','% da receita'].join(';')];
+ const lines=[['DRE',`${s?dayText(s):'Início'} a ${e?dayText(e):'hoje'}`].join(';'),['Descrição','Valor (R$)','% da receita bruta'].join(';')];
  rows(R).forEach(r=>lines.push([r.label,r.val.toFixed(2).replace('.',','),(R.rec>0&&r.t!=='info')?(r.val/R.rec*100).toFixed(1).replace('.',','):''].map(cell).join(';')));
+ lines.push('', 'Indicador;Percentual');
+ for(const [label,value] of [['Margem líquida gerencial (lucro / faturamento após descontos e devoluções)',R.margemGerencial],['Margem líquida contábil (lucro / receita líquida)',R.margemContabil]])lines.push([label,value==null?'':value.toFixed(2).replace('.',',')].map(cell).join(';'));
  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download=`dre-${s||'inicio'}_a_${e||todayISO()}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  toast('DRE exportada.');
@@ -479,5 +484,4 @@ window.renderAll=function(){baseRender();render();};
 const baseGoTo=window.goTo;
 window.goTo=function(name){baseGoTo.apply(this,arguments);if(name==='dre')render();};
 })();
-// Carrega o módulo de receitas de serviços (servicos.js) sem precisar mexer no index.html.
-(function(){const s=document.createElement('script');s.src='servicos.js?v=4';document.body.appendChild(s);})();
+// Receitas de serviços: carregadas uma única vez pelo index.html.
