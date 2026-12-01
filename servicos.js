@@ -10,13 +10,14 @@
 // Usa funções do app.js (data, saveData, id, esc, money, parseMoneyInput, bindMoneyMask, toast, todayISO, localDateKey, brDate, PM, PAY_METHODS,
 // payExtraHtml, readPayExtra, syncPayExtra, validatePayments, enrichPayment, payLabel, hasFullAccess, currentUserName).
 (function(){
+if(window.ckrServicos)return; // inicialização única
 const $=x=>document.getElementById(x), r2=n=>Math.round(Number(n||0)*100)/100;
 const list=()=>{const c=data.cashConfig||(data.cashConfig={});return Array.isArray(c.servicos)?c.servicos:(c.servicos=[]);};
 // Lista usada pelo Caixa, pelo DRE e por Despesas e lucro.
 window.ckrServicos=()=>list().filter(s=>s&&Number(s.amount)>0);
 // Crédito com a fábrica gerado pelos serviços pagos "pela fábrica" (entra no saldo de crédito com a fábrica).
 window.ckrServicoCredito=()=>r2(window.ckrServicos().reduce((n,s)=>n+Number((s.payment||{}).factoryCredit||0),0));
-let editId=null;   // serviço em edição (vem do extrato do Caixa)
+let editId=null,editPayInitial=null;   // serviço em edição (vem do extrato do Caixa)
 const METHODS=PAY_METHODS.filter(m=>m!==PM.PROM);   // promissória exige cliente e controle de parcelas: fica só nas vendas
 
 const CSS=`
@@ -43,6 +44,7 @@ function build(){
   <form id="svcForm" class="svc-form" autocomplete="off">
    <label>DESCRIÇÃO DO SERVIÇO<input id="svcDesc" maxlength="150" placeholder="Ex.: entrega e montagem, reforma de colchão"></label>
    <label>CLIENTE (OPCIONAL)<input id="svcCliente" maxlength="150" list="clientesSugestoes" placeholder="Digite as primeiras letras"></label>
+   <label>VENDA VINCULADA (OPCIONAL)<select id="svcVenda"></select><small>Selecione a venda exata, pelo código, data e valor. Sem vínculo, o serviço permanece independente.</small></label>
    <div class="svc-two"><label>VALOR (R$)<input id="svcValor" type="text" inputmode="numeric" placeholder="0,00"></label><label>DATA<input id="svcData" type="date"></label></div>
    <label>FORMA DE PAGAMENTO<select id="svcForma"><option value="">Selecione...</option>${METHODS.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label>
    <div id="svcExtra" class="payment-card-options" hidden>${payExtraHtml()}</div>
@@ -76,23 +78,31 @@ function dateISO(v){
  return new Date(y,m-1,d,n.getHours(),n.getMinutes()).toISOString();   // hora local: evita cair no dia anterior
 }
 
-function abrir(clienteInputId){
+function preencherVendas(selected=''){
+ const select=$('svcVenda'),sales=getSales().filter(s=>!s.canceled||String(s.id)===String(selected));
+ select.innerHTML='<option value="">Sem vínculo — receita independente</option>'+sales.map(s=>`<option value="${esc(s.id)}">${esc(brDate(localDateKey(s.date)))} · ${esc(s.client||'Sem cliente')} · ${esc(money(s.total))} · Venda ${esc(s.id)}${s.canceled?' (cancelada)':''}</option>`).join('');
+ if(selected&&!sales.some(s=>String(s.id)===String(selected)))select.insertAdjacentHTML('beforeend',`<option value="${esc(selected)}">Venda ${esc(selected)} (não localizada)</option>`);
+ select.value=String(selected||'');
+}
+function abrir(clienteInputId,saleId=''){
  build();
- editId=null;$('svcTitulo').textContent='Cadastrar serviço';$('svcForm').querySelector('button[type=submit]').textContent='Salvar receita de serviço';
+ editId=null;editPayInitial=null;$('svcTitulo').textContent='Cadastrar serviço';$('svcForm').querySelector('button[type=submit]').textContent='Salvar receita de serviço';
  $('svcForm').reset();
  $('svcErro').textContent='';
  $('svcData').value=todayISO();
- const c=$(clienteInputId);if(c&&c.value.trim())$('svcCliente').value=c.value.trim();
+ const c=$(clienteInputId),sale=saleId?getSales().find(s=>String(s.id)===String(saleId)&&!s.canceled):null;if(sale)$('svcCliente').value=sale.client||'';else if(c&&c.value.trim())$('svcCliente').value=c.value.trim();
+ preencherVendas(sale?sale.id:'');
  sync();renderLista();
  $('svcModal').hidden=false;
  setTimeout(()=>$('svcDesc').focus(),50);
 }
+window.ckrServicoNovaVenda=saleId=>abrir('',saleId);
 function editar(sid){
  if(!hasFullAccess()){toast('Seu perfil não tem permissão para editar serviços.',true);return;}
  const s=list().find(x=>x.id===sid);if(!s){toast('Serviço não encontrado.',true);return;}
  build();$('svcForm').reset();$('svcErro').textContent='';editId=sid;
  $('svcTitulo').textContent='Editar serviço';$('svcForm').querySelector('button[type=submit]').textContent='Salvar alterações';
- $('svcDesc').value=s.description||'';$('svcCliente').value=s.client||'';
+ $('svcDesc').value=s.description||'';$('svcCliente').value=s.client||'';preencherVendas(s.saleId||'');
  $('svcValor').value=Number(s.amount||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  $('svcData').value=localDateKey(s.date);
  const p=s.payment||{};$('svcForma').value=p.method||'';sync();
@@ -100,12 +110,12 @@ function editar(sid){
  if(p.installments)q('.pagamentoParcelas').value=p.installments;
  q('.pagamentoResponsavel').value=p.responsible||'loja';q('.pagamentoBandeira').value=p.brand||'vm';
  q('.pagamentoVencimento').value=p.dueDate||'';q('.pagamentoExtendido').checked=p.extended!==false;
- sync();renderLista();$('svcModal').hidden=false;
+ sync();editPayInitial=JSON.stringify(readPayExtra($('svcExtra'),$('svcForma').value,r2(parseMoneyInput($('svcValor').value))));renderLista();$('svcModal').hidden=false;
  setTimeout(()=>$('svcDesc').focus(),50);
 }
 window.ckrServicoEdit=editar;   // usado pelo extrato do Caixa e por Movimentações
 function fechar(){
- editId=null;
+ editId=null;editPayInitial=null;
  if($('svcModal'))$('svcModal').hidden=true;
  document.querySelectorAll('.svcChk').forEach(c=>{c.checked=false;});   // o quadradinho desmarca para poder abrir de novo
 }
@@ -118,17 +128,19 @@ function salvar(ev){
  if(!description)return err('Descreva o serviço.');
  if(!(amount>0))return err('Informe o valor do serviço.');
  if(!method)return err('Escolha a forma de pagamento.');
+ const saleId=$('svcVenda').value,previous=editId?list().find(x=>x.id===editId):null;
+ if(saleId&&saleId!==String(previous?.saleId||'')&&!getSales().some(s=>String(s.id)===saleId&&!s.canceled))return err('Selecione uma venda ativa existente.');
  const pay=readPayExtra($('svcExtra'),method,amount),verr=validatePayments([pay],client);
  if(verr)return err(verr);
  if(editId){
   const s=list().find(x=>x.id===editId);if(!s){fechar();return;}
   const back={...s},dv=$('svcData').value;
-  Object.assign(s,{date:localDateKey(s.date)===dv?s.date:dateISO(dv),client,description,amount,payment:enrichPayment(pay),editedAt:new Date().toISOString(),editedBy:currentUserName()});
+  Object.assign(s,{date:localDateKey(s.date)===dv?s.date:dateISO(dv),client,description,amount,saleId,payment:JSON.stringify(pay)===editPayInitial?s.payment:enrichPayment(pay),editedAt:new Date().toISOString(),editedBy:currentUserName()});
   if(!saveData()){Object.assign(s,back);return;}
   toast(`Serviço atualizado para ${money(amount)}. Caixa, DRE e lucro foram recalculados.`);
   fechar();return;
  }
- const rec={id:id(),date:dateISO($('svcData').value),client,description,amount,payment:enrichPayment(pay),createdAt:new Date().toISOString(),by:currentUserName()};
+ const rec={id:id(),date:dateISO($('svcData').value),client,description,amount,saleId,payment:enrichPayment(pay),createdAt:new Date().toISOString(),by:currentUserName()};
  list().push(rec);
  if(!saveData()){list().pop();return;}
  toast(`Serviço de ${money(amount)} registrado. Já entrou no Caixa, no DRE e no lucro.`);
@@ -163,7 +175,7 @@ function instalar(){
   const lab=document.createElement('label');lab.className='svc-toggle';lab.title='Cadastrar receita de serviço';
   lab.innerHTML='<input type="checkbox" class="svcChk"><span>Serviço</span>';
   row.appendChild(lab);
-  lab.querySelector('input').addEventListener('change',e=>{if(e.target.checked)abrir(clienteId);});
+  lab.querySelector('input').addEventListener('change',e=>{if(e.target.checked)abrir(clienteId,clienteId==='vendaCliente'?(editingSale?.saleId||''):'');});
  });
 }
 // estilo do quadradinho disponível desde o início (a janela só é criada na primeira vez que for aberta)
