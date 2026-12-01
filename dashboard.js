@@ -6,7 +6,7 @@
  const r2=v=>Math.round((Number(v)||0)*100)/100;
  const number=v=>Number.isFinite(Number(v))?Number(v):0;
  const signed=v=>(v<-.004?'−':'')+money(Math.abs(r2(v)));
- const fmtPct=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+ const fmtPct=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
  const today=()=>todayISO();
  const newMonth=(key,off=0)=>{const m=/^(\d{4})-(\d{2})$/.exec(key||'');if(!m)return today().slice(0,7);const dt=new Date(+m[1],+m[2]-1+off,1);return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');};
  const bounds=key=>({start:key+'-01',end:localDateKey(new Date(+key.slice(0,4),+key.slice(5,7),0))});
@@ -88,7 +88,7 @@
    statusEl('execFaturamento',signed(dre.faturamento));
    const commercial=window.ckrVendasComerciais().filter(x=>localDateKey(x.date)>=start&&localDateKey(x.date)<=end);statusEl('execContratadas',signed(sum(commercial.map(x=>x.type==='devolucao'?-number(x.total):number(x.total)))));
    statusEl('execLucro',signed(dre.lucro),dre.lucro);
-   statusEl('execMargem',fmtPct(dre.margem),dre.margem);
+   statusEl('execMargem',fmtPct(dre.margemGerencial),dre.margemGerencial);
    statusEl('execCaixaLiquido',signed(dfc.liquido),dfc.liquido);
    if($('execCaixaNota'))$('execCaixaNota').textContent=`Recebimentos menos pagamentos · retiradas ${money(dfc.retiradasSocios||0)}`;
    $('execReceberNota').textContent=`Agenda BLU ${signed(cx.agenda)} + promissórias ${money(obl.promValue)}`;
