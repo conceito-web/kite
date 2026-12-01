@@ -11,7 +11,33 @@ let editingSale = null; // venda sendo editada em "Registrar venda"
 function emptyData(){return {version:4,products:[],movements:[],customers:[],cashSessions:[],xmlImports:[],receivables:[],quotes:[],preorders:[],productLinks:{},factoryLedger:[],factoryOrders:[],factoryCreditsManual:[],expenses:[],expenseCatalog:[],taxNotes:[],taxCfg:{},taxAdj:{},cashLedger:[],cashConfig:{},settings:{}};}
 const receivables=()=>data.receivables||(data.receivables=[]);
 function loadData(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return emptyData();const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object'||!Array.isArray(parsed.products)||!Array.isArray(parsed.movements)){window.ckrStorageCorrompido=true;return emptyData();}if(!Array.isArray(parsed.customers))parsed.customers=[];if(!Array.isArray(parsed.receivables))parsed.receivables=[];if(!Array.isArray(parsed.quotes))parsed.quotes=[];if(!Array.isArray(parsed.preorders))parsed.preorders=[];if(!parsed.productLinks||typeof parsed.productLinks!=='object'||Array.isArray(parsed.productLinks))parsed.productLinks={};if(!Array.isArray(parsed.factoryLedger))parsed.factoryLedger=[];if(!Array.isArray(parsed.expenses))parsed.expenses=[];if(!Array.isArray(parsed.taxNotes))parsed.taxNotes=[];if(!parsed.settings||typeof parsed.settings!=='object')parsed.settings={};if(!parsed.taxCfg||typeof parsed.taxCfg!=='object')parsed.taxCfg={};if(!parsed.taxAdj||typeof parsed.taxAdj!=='object')parsed.taxAdj={};return parsed;}catch(e){window.ckrStorageCorrompido=true;return emptyData();}}
-function saveData(){if(window.ckrStorageCorrompido){toast('Gravação bloqueada: dados locais ilegíveis. Abra Backup e transferência e restaure uma cópia válida.',true);return false;}try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));renderAll();return true;}catch(e){toast('Não foi possível salvar. Verifique o espaço disponível no navegador.',true);return false;}}
+// v144: persistência e atualização visual são etapas independentes.
+// Bloqueia novas operações até recarregar quando uma dessas etapas falha, sem apagar dados.
+function showSaveSafetyNotice(saved,error){
+ window.ckrSaveLocked=true;
+ console.error(saved?'Conceito: dados gravados; falha ao atualizar a interface.':'Conceito: gravação não concluída.',error);
+ const heading=saved?'Registro gravado — atualização visual incompleta':'Registro NÃO gravado';
+ const detail=saved?'A operação já foi salva. Não a repita. Recarregue e confira o registro no histórico.':'Não repita a operação nesta tela. Recarregue, confira o último registro salvo e verifique o espaço disponível. Alterações não gravadas serão descartadas ao recarregar.';
+ try{
+  let dialog=document.getElementById('ckrSaveSafetyNotice');
+  if(dialog)dialog.remove();
+  dialog=document.createElement('dialog');dialog.id='ckrSaveSafetyNotice';dialog.setAttribute('aria-labelledby','ckrSaveSafetyTitle');
+  dialog.style.cssText='width:min(92vw,460px);max-width:92vw;box-sizing:border-box;padding:22px;border:1px solid #d1d9e6;border-radius:14px;background:white;color:#142238;box-shadow:0 20px 70px #0005;z-index:2147483647';
+  const title=document.createElement('h2');title.id='ckrSaveSafetyTitle';title.textContent=heading;title.style.cssText='font-size:19px;margin:0 0 12px';
+  const body=document.createElement('p');body.textContent=detail;body.style.cssText='line-height:1.5;margin:0 0 18px';
+  const button=document.createElement('button');button.type='button';button.textContent='Recarregar e conferir';button.className='primary-button';button.style.cssText='padding:10px 16px;border:0;border-radius:8px;background:#2458cc;color:white;cursor:pointer';button.addEventListener('click',()=>location.reload());
+  dialog.append(title,body,button);document.body.appendChild(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());
+  if(typeof dialog.showModal==='function')dialog.showModal();else{dialog.setAttribute('open','');dialog.style.cssText+=';position:fixed;inset:0;margin:auto;box-shadow:0 0 0 100vmax #0008';}
+ }catch(_){try{alert(heading+'\n\n'+detail);}catch(__){}}
+}
+function saveData(){
+ if(window.ckrStorageCorrompido){toast('Gravação bloqueada: dados locais ilegíveis. Abra Backup e transferência e restaure uma cópia válida.',true);return false;}
+ if(window.ckrSaveLocked){toast('Gravação bloqueada até recarregar e conferir o último registro.',true);return false;}
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
+ catch(e){showSaveSafetyNotice(false,e);return false;}
+ try{renderAll();}catch(e){showSaveSafetyNotice(true,e);}
+ return true;
+}
 function id(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():`${Date.now()}-${Math.random().toString(16).slice(2)}`;}
 function money(n){return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 // Converte valores digitados em centavos automaticamente: 1050 -> 10,50.
@@ -140,7 +166,7 @@ function planFifo(lines,restoreMovs=[]){
 }
 function layersText(p){const L=ensureLayers(p);return L.length>1&&new Set(L.map(l=>l.cost)).size>1?'Lotes (PEPS): '+L.map(l=>`${l.qty} × ${money(l.cost)}`).join(' → '):'';}
 function typePill(m){if(m.type==='venda'&&m.canceled)return '<span class="pill cancelada">Venda cancelada</span>';return `<span class="pill ${m.type}">${m.type==='venda'?'Venda':'Entrada'}</span>`;}
-function dateText(d){return new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function dateText(d){if(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))return dayText(localDateKey(d));return new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});}
 // Usuários que não são ADMIN só acessam estes painéis:
 const USER_PANELS=['clientes','venda','pdv','orcamentos','encomendas','promissorias','backup','precos'];
 // Perfis: admin (tudo + usuários, sem prazo) | master (tudo, menos usuários, com prazo) | usuario (só USER_PANELS, com prazo)
@@ -251,7 +277,16 @@ function renderRecent(){
  document.getElementById('recentEmpty').style.display=list.length?'none':'block';
 }
 
-function localDateKey(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return '';return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function localDateKey(value){
+ if(value===null||value===undefined||value==='')return '';
+ // Uma data civil ISO não é um instante UTC; não deve recuar um dia no fuso local.
+ if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)){
+  const civil=new Date(value+'T00:00:00Z');
+  return !Number.isNaN(civil.getTime())&&civil.toISOString().slice(0,10)===value?value:'';
+ }
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return '';
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
 function renderDashboardInsights(){
  const now=new Date(),days=[];
  for(let i=6;i>=0;i--){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-i);const key=localDateKey(d);const total=data.movements.filter(m=>m.type==='venda'&&!m.canceled&&localDateKey(m.date)===key).reduce((s,m)=>s+Number(m.total||0),0);days.push({key,label:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),total});}
@@ -688,7 +723,7 @@ function createReceiptPdf(receipt){
  if(!window.jspdf||!window.jspdf.jsPDF){toast('A biblioteca de PDF não carregou. Verifique a internet e tente novamente.',true);return false;}
  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});let y=18;
  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('CONCEITO - RECIBO DE VENDA',15,y);y+=10;
- doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(`Data: ${new Date(receipt.date).toLocaleString('pt-BR')}`,15,y);y+=6;doc.text(`Cliente: ${receipt.client||'Não informado'}`,15,y);y+=9;
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(`Data: ${dateText(receipt.date)}`,15,y);y+=6;doc.text(`Cliente: ${receipt.client||'Não informado'}`,15,y);y+=9;
  doc.setFont('helvetica','bold');doc.text('PRODUTO',15,y);doc.text('QTD.',108,y);doc.text('VALOR UNIT.',126,y);doc.text('VALOR TOTAL',166,y);y+=3;doc.line(15,y,195,y);y+=6;doc.setFont('helvetica','normal');
  receipt.items.forEach(item=>{const name=doc.splitTextToSize(item.name,88);if(y+Math.max(7,name.length*5)>265){doc.addPage();y=18;}doc.text(name,15,y);doc.text(String(item.quantity),108,y);doc.text(money(item.price),126,y);doc.text(money(item.lineTotal),166,y);y+=Math.max(7,name.length*5);});
  y+=2;doc.line(15,y,195,y);y+=8;if(receipt.discount>0){doc.text('Subtotal:',135,y);doc.text(money(receipt.subtotal),195,y,{align:'right'});y+=6;doc.text('Desconto:',135,y);doc.text('- '+money(receipt.discount),195,y,{align:'right'});y+=7;}
@@ -699,7 +734,7 @@ function createReceiptPdf(receipt){
  doc.save(`recibo-conceito-${receipt.id}.pdf`);return true;
 }
 function receiptWhatsappText(receipt){
- const lines=[`Olá${receipt.client?' '+receipt.client:''}! Segue o resumo da sua compra na Conceito.`,`Data: ${new Date(receipt.date).toLocaleString('pt-BR')}`,...receipt.items.map(x=>`${x.name} | Qtd.: ${x.quantity} | Unit.: ${money(x.price)} | Total: ${money(x.lineTotal)}`)];
+ const lines=[`Olá${receipt.client?' '+receipt.client:''}! Segue o resumo da sua compra na Conceito.`,`Data: ${dateText(receipt.date)}`,...receipt.items.map(x=>`${x.name} | Qtd.: ${x.quantity} | Unit.: ${money(x.price)} | Total: ${money(x.lineTotal)}`)];
  if(receipt.discount>0){lines.push(`Subtotal: ${money(receipt.subtotal)}`,`Desconto: ${money(receipt.discount)}`);}
  lines.push(`TOTAL GERAL: ${money(receipt.total)}`);(receipt.payments||[]).forEach(p=>{lines.push('Pagamento: '+payLabel(p));if(p.method===PM.PROM)promissorySchedule(p).forEach(x=>lines.push(`  Parcela ${x.n}/${x.of}: vence em ${brDate(x.dueDate)} - ${money(x.amount)}`));});lines.push('Garantia: 3 meses (90 dias).');if(receipt.note)lines.push(`Observação: ${receipt.note}`);lines.push('O recibo em PDF será anexado nesta conversa.');return lines.join('\n');
 }
@@ -797,7 +832,9 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  if(wasEditing){const created=data.movements.splice(0,saleCart.length);data.movements.splice(insertAt,0,...created);}
  data.receivables=receivables().filter(r=>r.saleId!==saleId);
  receivables().push(...buildReceivables(saleId,client,customer,fin.payments,date));if(window.markQuoteSold)window.markQuoteSold(saleId,'venda');if(window.ckrEncomendaDone)window.ckrEncomendaDone(saleId,date);
- if(change>0&&trocoInfo&&typeof window.ckrRegistrarTroco==='function'){if(wasEditing&&window.ckrRemoverTroco)window.ckrRemoverTroco(saleId);window.ckrRegistrarTroco({saleId,client,date,amount:change,from:trocoInfo.from,to:trocoInfo.to});}
+ // Remove o par anterior inclusive se o novo pagamento não gera troco ou usa a própria conta.
+ if(wasEditing&&typeof window.ckrRemoverTroco==='function')window.ckrRemoverTroco(saleId);
+ if(change>0&&trocoInfo&&typeof window.ckrRegistrarTroco==='function')window.ckrRegistrarTroco({saleId,client,date,amount:change,from:trocoInfo.from,to:trocoInfo.to});
  if(saveData()){
   lastReceipt=snapshot;saleCart=[];exitSaleEdit();e.target.reset();setSaleDateToday();document.getElementById('linhasPagamento').innerHTML='';addPaymentRow();document.getElementById('reciboAcoes').hidden=false;
   document.getElementById('reciboStatus').textContent=wasEditing?`Venda ${saleId} atualizada. Baixe o PDF atualizado e envie ao cliente.`:`Venda ${saleId} registrada. Baixe o PDF e envie ao cliente.`;
@@ -937,6 +974,18 @@ function startSaleEdit(saleId){
  if(!hasFullAccess()){toast('Seu perfil não tem permissão para editar vendas.',true);return;}
  const s=getSales().find(x=>x.id===saleId);if(!s||s.canceled)return;
  if(!editingSale&&saleCart.length&&!confirm('O carrinho da venda em andamento será substituído pelos itens desta venda. Continuar?'))return;
+ const refChange=s.movements[0],editPayments=s.payments.map(p=>({...p}));
+ let editChangeFrom='dinheiro';
+ if(Number(refChange.change)>0&&refChange.changeFrom&&refChange.changeTo){
+  const pixA=typeof window.ckrPixConta==='function'?window.ckrPixConta():'nubank';
+  const method=refChange.changeTo==='dinheiro'?'Dinheiro':refChange.changeTo===pixA?'Pix':'';
+  if(!method||!CHANGE_ACC_NAME[refChange.changeFrom]){toast('A conta original do troco não corresponde à configuração atual. Concilie antes de editar esta venda.',true);return;}
+  // Os pagamentos salvos são líquidos do troco; reconstitui o valor entregue pelo cliente.
+  let pm=[...editPayments].reverse().find(p=>p.method===method&&!p.preorderPaymentKey);
+  if(!pm){pm={method,amount:0};editPayments.push(pm);}
+  pm.amount=round2(Number(pm.amount||0)+Number(refChange.change));
+  editChangeFrom=refChange.changeFrom;
+ }
  const qtyByProduct={};s.movements.forEach(m=>{qtyByProduct[m.productId]=(qtyByProduct[m.productId]||0)+Number(m.quantity||0);});
  editingSale={saleId:s.id,date:s.date,qtyByProduct};
  if(window.ckrTaxNoteSet)window.ckrTaxNoteSet('venda',s.taxNoteId);
@@ -951,7 +1000,8 @@ function startSaleEdit(saleId){
  document.getElementById('vendaData').value=localDateKey(s.date);document.getElementById('vendaDescontoReais').value=Number(ref.discountCash)>0?fmt(ref.discountCash):'';
  document.getElementById('vendaDescontoPercentual').value=Number(ref.discountPercent)>0?Number(ref.discountPercent).toLocaleString('pt-BR',{maximumFractionDigits:2}):'';
  document.getElementById('linhasPagamento').innerHTML='';
- (s.payments.length?s.payments:[null]).forEach(pm=>{
+ document.getElementById('vendaTrocoConta').value=editChangeFrom;
+ (editPayments.length?editPayments:[null]).forEach(pm=>{
   const row=addPaymentRow();if(!pm)return;
   row.querySelector('.pagamentoMetodo').value=pm.method||'';
   row.querySelector('.pagamentoValor').value=fmt(pm.amount||0);
