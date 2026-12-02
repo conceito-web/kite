@@ -491,6 +491,13 @@ document.getElementById('listaProdutos').addEventListener('click',e=>{
 document.getElementById('buscaProduto').addEventListener('input',renderProducts);
 document.getElementById('filtroEstoquePositivo').addEventListener('change',renderProducts);
 document.getElementById('formEntrada').addEventListener('submit',e=>{e.preventDefault();const p=productById(document.getElementById('entradaProduto').value),qty=Number(document.getElementById('entradaQuantidade').value),note=document.getElementById('entradaObs').value.trim();if(!p){toast('Cadastre e selecione um produto primeiro.',true);return;}if(!Number.isInteger(qty)||qty<1){toast('Informe uma quantidade inteira maior que zero.',true);return;}const uc=parseMoneyInput(document.getElementById('entradaCusto').value)||Number(p.cost||0);stockIn(p,qty,uc);recordMovement('entrada',p,qty,uc*qty,note,{unitCost:uc});if(saveData()){e.target.reset();toast('Entrada registrada com sucesso.');}});
+// Edita somente o preço negociado no carrinho; não altera o cadastro do produto.
+function askSaleUnitPrice(item){
+ const raw=prompt('Valor unitário negociado de '+item.name+' (R$). Pode ser maior ou menor que o preço de tabela.',Number(item.price).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}));
+ if(raw===null)return null;
+ const txt=raw.trim();if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(txt)){toast('Informe um valor válido, por exemplo 1250,50.',true);return null;}
+ const v=Number(txt.replace(/\./g,'').replace(',','.'));if(!Number.isFinite(v)||v<0||v>9999999999.99){toast('Informe um preço válido.',true);return null;}return Math.round(v*100)/100;
+}
 function clearVendaDiscount(){document.getElementById('vendaDescontoReais').value='';document.getElementById('vendaDescontoPercentual').value='';}
 function cartSubtotal(){return Math.round(saleCart.reduce((sum,item)=>sum+item.quantity*item.price,0)*100)/100;}
 function saleTotals(){
@@ -505,12 +512,12 @@ function renderCart(){
  const body=document.getElementById('carrinhoLinhas');
  document.getElementById('carrinhoQuantidade').textContent=`${saleCart.reduce((n,x)=>n+x.quantity,0)} item(ns)`;
  if(!saleCart.length){body.innerHTML='<tr><td colspan="5" class="cart-empty">O carrinho está vazio.</td></tr>';}
- else body.innerHTML=saleCart.map((item,i)=>`<tr><td>${esc(item.name)}</td><td>${item.quantity}</td><td>${money(item.price)}</td><td>${money(item.quantity*item.price)}</td><td><button type="button" class="cart-remove" data-cart-remove="${i}" aria-label="Remover ${esc(item.name)}">×</button></td></tr>`).join('');
+ else body.innerHTML=saleCart.map((item,i)=>`<tr><td>${esc(item.name)}</td><td>${item.quantity}</td><td><button type="button" class="sale-price-edit" data-cart-price="${i}" title="Editar valor unitário">${money(item.price)} · Editar</button></td><td>${money(item.quantity*item.price)}</td><td><button type="button" class="cart-remove" data-cart-remove="${i}" aria-label="Remover ${esc(item.name)}">×</button></td></tr>`).join('');
  document.getElementById('subtotalVendaPreview').textContent=money(saleTotals().subtotal);
  document.getElementById('totalVendaPreview').textContent=money(saleTotals().total);
  updatePaymentSummary();
 }
-document.getElementById('carrinhoLinhas').addEventListener('click',e=>{const b=e.target.closest('[data-cart-remove]');if(!b)return;saleCart.splice(Number(b.dataset.cartRemove),1);clearVendaDiscount();renderCart();});
+document.getElementById('carrinhoLinhas').addEventListener('click',e=>{const edit=e.target.closest('[data-cart-price]');if(edit){const it=saleCart[Number(edit.dataset.cartPrice)];if(!it)return;const v=askSaleUnitPrice(it);if(v!==null){it.price=v;renderCart();}return;}const b=e.target.closest('[data-cart-remove]');if(!b)return;saleCart.splice(Number(b.dataset.cartRemove),1);clearVendaDiscount();renderCart();});
 document.getElementById('adicionarAoCarrinho').addEventListener('click',()=>{
  const p=productById(document.getElementById('vendaProduto').value),qty=Number(document.getElementById('vendaQuantidade').value),price=parseMoneyInput(document.getElementById('vendaPreco').value);
  if(!p){toast('Selecione um produto.',true);return;}if(!Number.isInteger(qty)||qty<1){toast('Informe uma quantidade inteira maior que zero.',true);return;}if(!Number.isFinite(price)||price<0){toast('Informe um preço válido.',true);return;}
@@ -518,7 +525,7 @@ document.getElementById('adicionarAoCarrinho').addEventListener('click',()=>{
  if(!(window.ckrEncomendaOn&&window.ckrEncomendaOn())&&already+qty>availableStock(p)){toast(`Estoque insuficiente para ${p.name}. Disponível: ${availableStock(p)}.`,true);return;}
  const existing=saleCart.find(x=>x.productId===p.id&&x.price===Math.round(price*100)/100);
  clearVendaDiscount();if(existing)existing.quantity+=qty;else saleCart.push({productId:p.id,name:p.name,quantity:qty,price:Math.round(price*100)/100,cost:Number(p.cost||0)});
- document.getElementById('vendaQuantidade').value='1';document.getElementById('vendaBuscaProduto').value='';renderVendaProdutoSelect(false);renderCart();toast(`${p.name} adicionado ao carrinho.`);
+ document.getElementById('vendaQuantidade').value='1';document.getElementById('vendaBuscaProduto').value='';document.getElementById('vendaProduto').value='';renderVendaProdutoSelect(false);updateSalePreview();renderCart();toast(`${p.name} adicionado ao carrinho.`);
 });
 // ===== Pagamentos: formas, taxas, crédito da fábrica e promissória =====
 const PM={DEBIT:'Cartão de débito',CREDIT:'Cartão de crédito',BLU:'Link de pagamento (Blu)',PROM:'Promissória'};
@@ -602,7 +609,7 @@ function payLabel(x){
 function describePayInfo(pm){
  if(!pm.method)return '';
  const amount=Number(pm.amount)||0,n=Math.max(1,Math.min(maxInstallments(pm.method),Number(pm.installments)||1)),e=enrichPayment({...pm,amount,installments:n}),pct=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
- if((pm.method===PM.CREDIT||pm.method===PM.BLU||pm.method===PM.DEBIT)&&pm.responsible==='fabrica'){const c=getSettings().factoryCreditPct;return amount>0?`${pm.method===PM.DEBIT?'Débito':n+'x'} pela fábrica · crédito com a fábrica: ${money(e.factoryCredit)} (${pct(c)}) · entra como lucro: ${money(amount-e.factoryCredit)}`:`${pct(c)} vira crédito com a fábrica e ${pct(100-c)} entra como lucro`;}
+ if((pm.method===PM.CREDIT||pm.method===PM.BLU||pm.method===PM.DEBIT)&&pm.responsible==='fabrica'){const c=getSettings().factoryCreditPct;return amount>0?`${pm.method===PM.DEBIT?'Débito':n+'x'} pela fábrica · crédito com a fábrica: ${money(e.factoryCredit)} (${pct(c)}) · entra no Caixa BLU: ${money(amount-e.factoryCredit)}`:`${pct(c)} vira crédito com a fábrica e ${pct(100-c)} entra no Caixa BLU`;}
  if(pm.method===PM.DEBIT||pm.method===PM.CREDIT||pm.method===PM.BLU){
   let t=(n>1&&amount>0?`${n}x de ${money(amount/n)} · `:'')+`Taxa ${pct(e.feeRate)}`+(amount>0?` · ${money(e.fee)} descontados do lucro`:'');
   if(pm.method===PM.BLU)t+=' · recebimento em 30 dias por parcela';
@@ -710,7 +717,10 @@ function updatePaymentSummary(){
 }
 {const tc=document.getElementById('vendaTrocoConta');if(tc)tc.addEventListener('change',()=>updatePaymentSummary());}
 function updateSalePreview(){
- const p=productById(document.getElementById('vendaProduto').value);if(p&&document.activeElement!==document.getElementById('vendaPreco'))document.getElementById('vendaPreco').value=Number(p.price).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const p=productById(document.getElementById('vendaProduto').value),priceEl=document.getElementById('vendaPreco');
+ // Preço de tabela é uma sugestão inicial, não um teto. Não sobrescrever ao trocar quantidade, cliente ou desconto.
+ if(p&&priceEl.dataset.productId!==String(p.id)){priceEl.value=Number(p.price).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});priceEl.dataset.productId=String(p.id);}
+ else if(!p){priceEl.value='';delete priceEl.dataset.productId;}
  const t=saleTotals();document.getElementById('subtotalVendaPreview').textContent=money(t.subtotal);document.getElementById('totalVendaPreview').textContent=money(t.total);updatePaymentSummary();
 }
 document.getElementById('vendaProduto').addEventListener('change',()=>{clearVendaDiscount();updateSalePreview();});
@@ -996,7 +1006,7 @@ function startSaleEdit(saleId){
  if(note===undefined){note=String(ref.details||'').split(' · ').filter(part=>!/^(Cliente:|Venda |Subtotal:|Desconto total:|Pagamentos:|Item \d+\/\d+)/.test(part)).join(' · ');}
  document.getElementById('vendaCliente').value=s.client;
  document.getElementById('vendaObs').value=note||'';
- document.getElementById('vendaBuscaProduto').value='';renderVendaProdutoSelect(false);document.getElementById('vendaProduto').value='';document.getElementById('vendaQuantidade').value='';document.getElementById('vendaPreco').value='';
+ document.getElementById('vendaBuscaProduto').value='';renderVendaProdutoSelect(false);document.getElementById('vendaProduto').value='';document.getElementById('vendaQuantidade').value='';document.getElementById('vendaPreco').value='';delete document.getElementById('vendaPreco').dataset.productId;
  document.getElementById('vendaData').value=localDateKey(s.date);document.getElementById('vendaDescontoReais').value=Number(ref.discountCash)>0?fmt(ref.discountCash):'';
  document.getElementById('vendaDescontoPercentual').value=Number(ref.discountPercent)>0?Number(ref.discountPercent).toLocaleString('pt-BR',{maximumFractionDigits:2}):'';
  document.getElementById('linhasPagamento').innerHTML='';
