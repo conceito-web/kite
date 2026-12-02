@@ -40,7 +40,7 @@ function build(){
  const ov=document.createElement('div');
  ov.id='svcModal';ov.className='users-modal';ov.hidden=true;ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','svcTitulo');
  ov.innerHTML=`<div class="users-card">
-  <div class="users-heading"><div><p class="auth-eyebrow">RECEITAS DE SERVIÇOS</p><h2 id="svcTitulo">Cadastrar serviço</h2><p>Informe o valor e como o cliente pagou. Não mexe no estoque nem no carrinho da venda.</p></div><button type="button" id="svcFechar" class="users-close" aria-label="Fechar">×</button></div>
+  <div class="users-heading"><div><p class="auth-eyebrow">RECEITAS DE SERVIÇOS</p><h2 id="svcTitulo">Cadastrar serviço</h2><p>Informe o valor e como o cliente pagou. O serviço é receita separada: não inclua o mesmo valor também no pagamento das mercadorias.</p></div><button type="button" id="svcFechar" class="users-close" aria-label="Fechar">×</button></div>
   <form id="svcForm" class="svc-form" autocomplete="off">
    <label>DESCRIÇÃO DO SERVIÇO<input id="svcDesc" maxlength="150" placeholder="Ex.: entrega e montagem, reforma de colchão"></label>
    <label>CLIENTE (OPCIONAL)<input id="svcCliente" maxlength="150" list="clientesSugestoes" placeholder="Digite as primeiras letras"></label>
@@ -48,6 +48,7 @@ function build(){
    <div class="svc-two"><label>VALOR (R$)<input id="svcValor" type="text" inputmode="numeric" placeholder="0,00"></label><label>DATA<input id="svcData" type="date"></label></div>
    <label>FORMA DE PAGAMENTO<select id="svcForma"><option value="">Selecione...</option>${METHODS.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label>
    <div id="svcExtra" class="payment-card-options" hidden>${payExtraHtml()}</div>
+   <p id="svcSplit" class="pay-hint" hidden></p>
    <p id="svcErro" class="auth-error" role="alert"></p>
    <button class="button button-primary auth-submit" type="submit">Salvar receita de serviço</button>
   </form>
@@ -59,6 +60,7 @@ function build(){
  ov.addEventListener('click',e=>{if(e.target===ov)fechar();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)fechar();});
  $('svcForma').addEventListener('change',sync);
+ $('svcVenda').addEventListener('change',()=>{if(editId)return;const sale=getSales().find(s=>String(s.id)===$('svcVenda').value&&!s.canceled);if(sale)suggestFactory(sale.payments||[]);});
  $('svcValor').addEventListener('input',sync);
  $('svcValor').addEventListener('money-mask-updated',sync);
  $('svcExtra').addEventListener('input',sync);
@@ -69,9 +71,20 @@ function build(){
 
 // Mostra/oculta bandeira, parcelas, "pela loja / pela fábrica" etc. conforme a forma de pagamento (mesmas regras das vendas).
 function sync(){
- syncPayExtra($('svcExtra'),$('svcForma').value,r2(parseMoneyInput($('svcValor').value)));
+ const amount=r2(parseMoneyInput($('svcValor').value)),method=$('svcForma').value;
+ syncPayExtra($('svcExtra'),method,amount);
+ const p=enrichPayment(readPayExtra($('svcExtra'),method,amount)),split=$('svcSplit');
+ const fab=[PM.CREDIT,PM.DEBIT,PM.BLU].includes(p.method)&&p.responsible==='fabrica';
+ split.hidden=!fab;split.textContent=fab?`Serviço pela fábrica: ${money(p.factoryCredit)} de crédito com a fábrica (${getSettings().factoryCreditPct}%) + ${money(r2(amount-p.factoryCredit))} no Caixa BLU (${100-getSettings().factoryCreditPct}%). Sem taxa.`:'';
 }
 
+// Sugestão apenas se todos os pagamentos identificados forem pela fábrica. Em pagamentos mistos, o usuário escolhe.
+function suggestFactory(payments){
+ const p=(payments||[]).filter(x=>x&&x.method);
+ if(!p.length||!p.every(x=>[PM.CREDIT,PM.DEBIT,PM.BLU].includes(x.method)&&x.responsible==='fabrica'))return;
+ const first=p[0];if(!p.every(x=>x.method===first.method&&Number(x.installments||1)===Number(first.installments||1)))return;
+ $('svcForma').value=first.method;const q=sel=>$('svcExtra').querySelector(sel);q('.pagamentoResponsavel').value='fabrica';q('.pagamentoParcelas').value=first.installments||1;sync();
+}
 function dateISO(v){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return new Date().toISOString();
  const [y,m,d]=v.split('-').map(Number),n=new Date();
@@ -92,6 +105,7 @@ function abrir(clienteInputId,saleId=''){
  $('svcData').value=todayISO();
  const c=$(clienteInputId),sale=saleId?getSales().find(s=>String(s.id)===String(saleId)&&!s.canceled):null;if(sale)$('svcCliente').value=sale.client||'';else if(c&&c.value.trim())$('svcCliente').value=c.value.trim();
  preencherVendas(sale?sale.id:'');
+ suggestFactory(sale?sale.payments:clienteInputId==='pdvCliente'?window.ckrPdvServicePayments?.():clienteInputId==='vendaCliente'?readPayments():[]);
  sync();renderLista();
  $('svcModal').hidden=false;
  setTimeout(()=>$('svcDesc').focus(),50);
@@ -135,7 +149,7 @@ function salvar(ev){
  if(editId){
   const s=list().find(x=>x.id===editId);if(!s){fechar();return;}
   const back={...s},dv=$('svcData').value;
-  Object.assign(s,{date:localDateKey(s.date)===dv?s.date:dateISO(dv),client,description,amount,saleId,payment:JSON.stringify(pay)===editPayInitial?s.payment:enrichPayment(pay),editedAt:new Date().toISOString(),editedBy:currentUserName()});
+  Object.assign(s,{date:localDateKey(s.date)===dv?s.date:dateISO(dv),client,description,amount,saleId,payment:JSON.stringify(pay)===editPayInitial&&!(pay.responsible==='fabrica'&&[PM.CREDIT,PM.DEBIT,PM.BLU].includes(pay.method)&&(!Number.isFinite(Number(s.payment?.factoryCredit))||s.payment?.factoryCredit==null||(Number(s.payment.factoryCredit)===0&&enrichPayment(pay).factoryCredit>0)))?s.payment:enrichPayment(pay),editedAt:new Date().toISOString(),editedBy:currentUserName()});
   if(!saveData()){Object.assign(s,back);return;}
   toast(`Serviço atualizado para ${money(amount)}. Caixa, DRE e lucro foram recalculados.`);
   fechar();return;
