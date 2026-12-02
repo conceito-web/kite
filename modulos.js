@@ -9,6 +9,8 @@ const sessions=()=>data.cashSessions||(data.cashSessions=[]);
 const imports=()=>data.xmlImports||(data.xmlImports=[]);
 const openSession=()=>sessions().find(s=>!s.closedAt);
 let cart=[],pays=[],xmlNotes=[];
+// Somente sugestão para a forma de pagamento do serviço em cadastro.
+window.ckrPdvServicePayments=()=>pays.length?pays.map(p=>({...p})):( $('pdvPagMetodo').value?[readPayExtra($('pdvPagExtra'),$('pdvPagMetodo').value,parseMoneyInput($('pdvPagValor').value))]:[] );
 const EMAIL_KEY='ckr_contador_email';
 // ---- Fotos do cadastro de produtos ----
 // Ficam no IndexedDB do navegador (limite bem maior que o localStorage) e entram no backup (campo productPhotos).
@@ -90,7 +92,7 @@ function render(){
   return;
  }
  $('pdvCaixaInfo').textContent=`Caixa aberto por ${s.openedBy||'—'} em ${dateText(s.openedAt)} · troco inicial ${money(s.opening)}`;
- $('pdvLinhas').innerHTML=cart.length?cart.map((it,i)=>`<tr><td>${esc(it.name)}</td><td><span class="pdv-qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Diminuir">−</button>${it.quantity}<button type="button" data-q="${i}" data-d="1" aria-label="Aumentar">+</button></span></td><td>${money(it.price)}</td><td>${money(it.quantity*it.price)}</td><td><button type="button" class="cart-remove" data-x="${i}" aria-label="Remover ${esc(it.name)}">×</button></td></tr>`).join(''):'<tr><td colspan="5" class="cart-empty">Bipe ou busque um produto para começar.</td></tr>';
+ $('pdvLinhas').innerHTML=cart.length?cart.map((it,i)=>`<tr><td>${esc(it.name)}</td><td><span class="pdv-qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Diminuir">−</button>${it.quantity}<button type="button" data-q="${i}" data-d="1" aria-label="Aumentar">+</button></span></td><td><button type="button" class="sale-price-edit" data-pdv-price="${i}" title="Editar valor unitário">${money(it.price)} · Editar</button></td><td>${money(it.quantity*it.price)}</td><td><button type="button" class="cart-remove" data-x="${i}" aria-label="Remover ${esc(it.name)}">×</button></td></tr>`).join(''):'<tr><td colspan="5" class="cart-empty">Bipe ou busque um produto para começar.</td></tr>';
  const t=totals();
  $('pdvSub').textContent=money(t.sub);$('pdvTotal').textContent=money(t.total);
  try{showProfitPct('pdvLucroPct',saleProfitPct(cart.map(i=>({productId:i.productId,quantity:i.quantity,price:i.price})),t.total,pays));}catch(_){}
@@ -229,6 +231,7 @@ $('pdvBusca').addEventListener('keydown',e=>{
 });
 $('pdvSug').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;add(productById(b.dataset.p),parseQuery().q);$('pdvBusca').value='';$('pdvSug').hidden=true;$('pdvBusca').focus();});
 $('pdvLinhas').addEventListener('click',e=>{
+ const edit=e.target.closest('[data-pdv-price]');if(edit){const it=cart[Number(edit.dataset.pdvPrice)];if(!it)return;const v=askSaleUnitPrice(it);if(v!==null){it.price=v;render();}return;}
  const q=e.target.closest('[data-q]'),x=e.target.closest('[data-x]');
  if(q){const it=cart[+q.dataset.q],n=it.quantity+Number(q.dataset.d),p=productById(it.productId);if(n<1){cart.splice(+q.dataset.q,1);clearPdvDiscount();}else if(!p||n>freeStock(p)){toast('Estoque insuficiente.',true);return;}else it.quantity=n;render();}
  else if(x){cart.splice(+x.dataset.x,1);clearPdvDiscount();render();}
