@@ -1258,7 +1258,8 @@ window.markQuoteSold=markQuoteSold;
 $('salvarOrcamentoVenda').addEventListener('click',()=>{
  if(editingSale){toast('Termine ou cancele a edição da venda antes de salvar um orçamento.',true);return;}
  const t=saleTotals();
- const q=saveQuote({client:$('vendaCliente').value.trim(),note:$('vendaObs').value.trim(),items:saleCart.map(x=>({...x})),subtotal:t.subtotal,discountCash:t.discountCash,discountPercent:t.discountPercent,total:t.total,installments:$('vendaOrcParcelas').value,photo:qPhoto.venda},'venda');
+ const quoteLines=expandSaleCart(saleCart);if(!quoteLines){toast('Confira o estoque livre dos itens do orçamento.',true);return;}
+ const q=saveQuote({client:$('vendaCliente').value.trim(),note:$('vendaObs').value.trim(),items:quoteLines.map(x=>({...x})),subtotal:t.subtotal,discountCash:t.discountCash,discountPercent:t.discountPercent,total:t.total,installments:$('vendaOrcParcelas').value,photo:qPhoto.venda},'venda');
  if(!q)return;
  photoSet('venda','');saleCart=[];$('formVenda').reset();$('vendaOrcParcelas').value='1';$('linhasPagamento').innerHTML='';addPaymentRow();renderCart();updateSalePreview();goTo('orcamentos');
 });
