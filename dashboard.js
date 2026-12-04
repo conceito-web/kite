@@ -67,9 +67,25 @@
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" aria-hidden="true">${grid.join('')}${svgText(left,11,'R$','font-size="10" fill="#99a7b9"')}${bars}</svg>`;
  }
  function alertRow(text,sub,value,page,urgent){return `<div class="exec-alert-row${urgent?' urgent':''}"><span class="exec-alert-icon">${urgent?'!':'•'}</span><div><b>${text}</b><small>${sub}</small></div><button type="button" data-exec-go="${page}" aria-label="Abrir ${text}">${value} →</button></div>`;}
+ // Avisos independentes do mês selecionado e dos cálculos financeiros.
+ function dueRows(now,tomorrow){
+  const day=x=>validDay(x)&&x<=tomorrow;
+  const factory=(data.factoryOrders||[]).flatMap(o=>(o.installments||[]).filter(p=>p&&!p.paid&&day(p.dueDate)).map(p=>({date:p.dueDate,amount:number(p.amount),label:`${o.supplier||(/zeflex/i.test(o.note||'')?'Zeflex':/\bsoft\b/i.test(o.note||'')?'Soft':'Ortobom')} · pedido nº ${o.num||'?'} · ${p.n}/${p.of}`,detail:window.ckrParcelaFabricaConfirmada?.(o,p)?'Confirmado':'Previsto / a conferir',page:'pedidos'})));
+  const expenses=(data.expenses||[]).filter(x=>x&&x.status!=='pago'&&x.forecast!==true&&day(x.dueDate)).map(x=>({date:x.dueDate,amount:number(x.amount),label:x.description||'Despesa',detail:x.category||'Despesa',page:'financeiro'}));
+  return [...factory,...expenses].sort((a,b)=>a.date.localeCompare(b.date));
+ }
+ function renderDue(){
+  const root=$('execDueGroups');if(!root)return;
+  try{
+   const now=today(),tomorrow=localDateKey(new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()+1)),rows=dueRows(now,tomorrow);
+   $('execDueDate').textContent=dayText(now);
+   root.innerHTML=[['late','Vencidos',rows.filter(x=>x.date<now)],['today','Vencem hoje',rows.filter(x=>x.date===now)],['soon','Vencem amanhã',rows.filter(x=>x.date===tomorrow)]].map(([kind,title,items])=>`<article class="due-alert-group ${kind}${items.length?' has-due':''}"><div class="due-alert-title"><strong>${title}</strong><span>${items.length}</span></div><b class="due-alert-total">${money(sum(items.map(x=>x.amount)))}</b><div class="due-alert-list">${items.length?items.map(x=>`<div class="due-alert-item"><div><b>${esc(x.label)}</b><small>${esc(dayText(x.date))} · ${esc(x.detail)}</small></div><div><strong>${money(x.amount)}</strong><button type="button" data-exec-go="${x.page}">Ver ${x.page==='pedidos'?'pedido':'despesa'} →</button></div></div>`).join(''):'<p>Nenhuma pendência</p>'}</div></article>`).join('');
+  }catch(err){console.error('Conceito · Vencimentos',err);root.textContent='Não foi possível conferir os vencimentos. Consulte Pedidos à Fábrica e Gestão de Despesas.';}
+ }
  let selected=today().slice(0,7);
  function render(){
   const pane=$('panel-dashboard');if(!pane||!pane.classList.contains('active')||!hasFullAccess())return;
+  renderDue();
   const actualMonth=today().slice(0,7),el=$('execMes');if(!el)return;
   if(selected>actualMonth)selected=actualMonth;
   el.value=selected;el.max=actualMonth;$('execNext').disabled=selected>=actualMonth;
@@ -138,7 +154,7 @@
  monthControl.addEventListener('change',()=>{if(/^\d{4}-(0[1-9]|1[0-2])$/.test(monthControl.value))selected=monthControl.value;render();});
  $('execPrev').addEventListener('click',()=>{selected=newMonth(selected,-1);render();});
  $('execNext').addEventListener('click',()=>{selected=newMonth(selected,1);render();});
- $('execAlertRows').addEventListener('click',ev=>{const btn=ev.target.closest('[data-exec-go]');if(btn&&typeof window.goTo==='function')window.goTo(btn.dataset.execGo);});
+ ['execAlertRows','execDueGroups'].forEach(key=>$(key)?.addEventListener('click',ev=>{const btn=ev.target.closest('[data-exec-go]');if(btn&&typeof window.goTo==='function')window.goTo(btn.dataset.execGo);}));
  const refreshButton=$('execRefresh');if(refreshButton)refreshButton.addEventListener('click',render);
  // Em primeiro acesso, a autenticação pode liberar o painel sem disparar renderAll/goTo.
  // Após o submit (tratado pelo app.js), atualiza somente a leitura do dashboard.
