@@ -1092,7 +1092,13 @@ function pedAskPayment(o,inst){
   if(!cred&&account==='caixa:agenda'){inst.payment.agendaConciliacao='pendente';inst.payment.agendaValorUtilizado=inst.amount;}   // Agenda BLU: marca para conciliação futura e guarda o valor usado (sem escolher recebíveis)
   if(led)ledger().push(led);
   fechar();
-  if(saveData())toast(cred?'Parcela paga com crédito da fábrica. Nenhuma saída de caixa foi lançada.':'Parcela marcada como paga. A saída foi lançada na conta e em Fluxo de Caixa.');
+  if(saveData()){
+   toast(cred?'Parcela paga com crédito da fábrica. Nenhuma saída de caixa foi lançada.':'Parcela marcada como paga. A saída foi lançada na conta e em Fluxo de Caixa.');
+   if(pedIsBoleto(o,inst)&&inst.dueDate&&date>inst.dueDate){
+    if(typeof window.ckrOferecerJurosBoleto==='function')window.ckrOferecerJurosBoleto({key:'factory:'+o.id+':'+inst.n,label:`${pedFornecedor(o)} · pedido nº ${o.num} · parcela ${inst.n}/${inst.of}${o.invoiceNumber?' · NF '+o.invoiceNumber:''}`,due:inst.dueDate,date,method:cred?'Boleto':method,account});
+    else toast('Boleto pago em atraso. Confira os juros em Gestão de Despesas.',true);
+   }
+  }
   else{inst.paid=false;inst.paidAt='';delete inst.payment;if(led)data.factoryLedger=ledger().filter(x=>x.id!==led.id);}
  });
  ov.querySelector('.pedPagData').focus();
@@ -1112,6 +1118,7 @@ function pedTogglePay(btn){
  const [oid,n]=btn.dataset.pedPay.split('|'),o=orders().find(x=>x.id===oid),inst=o&&o.installments.find(x=>String(x.n)===n);if(!inst)return;if(o.legacyObligation&&!hasFullAccess())return;
  if(!inst.paid){pedAskPayment(o,inst);return;}
  const had=!!inst.payment;
+ if((data.expenses||[]).some(x=>x.lateFeeSource==='factory:'+o.id+':'+inst.n)&&!confirm('Há juros registrados para esta parcela. Reabrir o principal NÃO estorna os juros. Confira a despesa financeira separadamente. Deseja continuar?'))return;
  inst.paid=false;inst.paidAt='';delete inst.payment;
  data.factoryLedger=ledger().filter(x=>!(x.orderId===o.id&&x.instN===inst.n));   // devolve o crédito, se a parcela tinha sido paga com ele
  if(saveData())toast(had?'Parcela reaberta. A saída financeira foi revertida.':'Parcela reaberta.');
