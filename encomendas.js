@@ -79,6 +79,7 @@ window.ckrEncomendaSubmit=function(){
  const err=m=>{toast(m,true);return true;};
  if(editingSale)return err('Termine ou cancele a edição da venda antes de salvar uma encomenda.');
  if(!saleCart.length)return err('Adicione pelo menos um produto ao carrinho antes de salvar a encomenda.');
+ if(saleCart.some(x=>x.groupKey))return err('Para uma encomenda, remova os itens agrupados do carrinho e selecione os códigos exatos no modo Encomenda.');
  const client=$('vendaCliente').value.trim();
  if(!client)return err('Informe o cliente da encomenda.');
  const t=saleTotals();
@@ -281,8 +282,8 @@ $('encLista').addEventListener('click',e=>{
   case 'reabrir':if(full()){o.status='aberta';o.canceledAt='';if(saveData())toast('Encomenda reaberta.');}break;
  }
 });
-$('vendaEncomenda').addEventListener('change',()=>sync());
-$('cancelarEncVenda').addEventListener('click',()=>{pending=null;sync();toast('Encomenda desvinculada. O carrinho continua como está.');});
+$('vendaEncomenda').addEventListener('change',()=>{renderVendaProdutoSelect();$('vendaBuscaProduto').value='';$('vendaProduto').value='';sync();updateSalePreview();});
+$('cancelarEncVenda').addEventListener('click',()=>{pending=null;renderVendaProdutoSelect();sync();toast('Encomenda desvinculada. O carrinho continua como está.');});
 
 // Usado pelo extrato do Caixa: abre a encomenda em aberto para edição.
 window.ckrEncomendaEdit=function(eid){
