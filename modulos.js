@@ -1,5 +1,5 @@
 'use strict';
-// Conceito: PDV (caixa), importação de XML de compra e exportação para o contador.
+// Conceito: recibos, histórico de sessões, importação de XML e exportação para o contador.
 // Usa as funções e dados do app.js (data, money, saveData, recordMovement, getSales...).
 (function(){
 const $=x=>document.getElementById(x), r2=n=>Math.round(Number(n||0)*100)/100;
@@ -8,9 +8,7 @@ const byName=(a,b)=>a.name.localeCompare(b.name,'pt-BR');
 const sessions=()=>data.cashSessions||(data.cashSessions=[]);
 const imports=()=>data.xmlImports||(data.xmlImports=[]);
 const openSession=()=>sessions().find(s=>!s.closedAt);
-let cart=[],pays=[],xmlNotes=[];
-// Somente sugestão para a forma de pagamento do serviço em cadastro.
-window.ckrPdvServicePayments=()=>pays.length?pays.map(p=>({...p})):( $('pdvPagMetodo').value?[readPayExtra($('pdvPagExtra'),$('pdvPagMetodo').value,parseMoneyInput($('pdvPagValor').value))]:[] );
+let xmlNotes=[];
 const EMAIL_KEY='ckr_contador_email';
 // ---- Fotos do cadastro de produtos ----
 // Ficam no IndexedDB do navegador (limite bem maior que o localStorage) e entram no backup (campo productPhotos).
@@ -58,7 +56,7 @@ $('produtoFotoRemover').addEventListener('click',()=>{pfForm.pending='';pfFormPa
 const itemPhotos=items=>{const seen=new Set(),out=[];items.forEach(i=>{if(seen.has(i.productId))return;seen.add(i.productId);const v=pf.get(i.productId);if(v)out.push({v,name:i.name});});return out;};
 function stripPaint(p){
  const box=$(p+'FotosProd');if(!box)return;
- const list=itemPhotos(p==='pdv'?cart:saleCart);
+ const list=itemPhotos(saleCart);
  box.hidden=!list.length;
  box.querySelector('.qphoto-strip').innerHTML=list.map(x=>`<img src="${x.v}" alt="${esc(x.name)}" title="${esc(x.name)}">`).join('');
 }
@@ -76,105 +74,6 @@ function sessionStats(s){
  const ops=s.ops||[],sum=t=>ops.filter(o=>o.type===t).reduce((a,o)=>a+o.amount,0);
  return {count:sales.size,total:r2(total),by,cash:r2(cash),expected:r2(Number(s.opening||0)+cash+sum('suprimento')-sum('sangria'))};
 }
-function totals(){
- const sub=r2(cart.reduce((a,i)=>a+i.quantity*i.price,0));
- const dc=Math.min(sub,Math.max(0,parseMoneyInput($('pdvDescReais').value)));
- const dp=Math.min(100,Math.max(0,parsePercentInput($('pdvDescPct').value)));
- const total=r2((sub-dc)*(1-dp/100)),paid=r2(pays.reduce((a,p)=>a+p.amount,0));
- return {sub,dc,dp,total,paid,rest:r2(total-paid),change:r2(paid-total)};
-}
-function render(){
- const s=openSession();
- try{stripPaint('pdv');}catch(_){}
- $('pdvFechado').hidden=!!s;$('pdvAberto').hidden=!s;
- if(!s){
-  $('pdvHistCaixa').innerHTML=sessions().filter(x=>x.closedAt).slice(-6).reverse().map(x=>`<tr><td>${esc(dateText(x.openedAt))}</td><td>${esc(x.openedBy||'—')}</td><td>${sessionStats(x).count} · ${money(sessionStats(x).total)}</td><td>${money(x.expected)}</td><td>${money(x.counted)}</td><td>${money(x.counted-x.expected)}</td></tr>`).join('')||'<tr><td colspan="6" class="cart-empty">Nenhum fechamento ainda.</td></tr>';
-  return;
- }
- $('pdvCaixaInfo').textContent=`Caixa aberto por ${s.openedBy||'—'} em ${dateText(s.openedAt)} · troco inicial ${money(s.opening)}`;
- $('pdvLinhas').innerHTML=cart.length?cart.map((it,i)=>`<tr><td>${esc(it.name)}</td><td><span class="pdv-qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Diminuir">−</button>${it.quantity}<button type="button" data-q="${i}" data-d="1" aria-label="Aumentar">+</button></span></td><td><button type="button" class="sale-price-edit" data-pdv-price="${i}" title="Editar valor unitário">${money(it.price)} · Editar</button></td><td>${money(it.quantity*it.price)}</td><td><button type="button" class="cart-remove" data-x="${i}" aria-label="Remover ${esc(it.name)}">×</button></td></tr>`).join(''):'<tr><td colspan="5" class="cart-empty">Bipe ou busque um produto para começar.</td></tr>';
- const t=totals();
- $('pdvSub').textContent=money(t.sub);$('pdvTotal').textContent=money(t.total);
- try{showProfitPct('pdvLucroPct',saleProfitPct(cart.map(i=>({productId:i.productId,quantity:i.quantity,price:i.price})),t.total,pays));}catch(_){}
- $('pdvChips').innerHTML=pays.map((p,i)=>`<span class="pdv-chip">${esc(p.method)}${p.installments>1?' '+p.installments+'x':''}${p.responsible==='fabrica'?' (fábrica)':''} ${money(p.amount)}<button type="button" data-px="${i}" aria-label="Remover pagamento">×</button></span>`).join('');
- $('pdvRestoLabel').textContent=t.change>0.009?'Troco':'Falta receber';
- $('pdvResto').textContent=money(t.change>0.009?t.change:Math.max(0,t.rest));
- try{const bx=$('pdvTrocoBox');if(bx){const on=t.change>0.009;bx.hidden=!on;if(on)trocoNota(t.change);}}catch(_){}
-}
-const TROCO_NOME={dinheiro:'Dinheiro CAIXA',nubank:'Caixa NUBANK',blu:'Caixa BLU'};
-function trocoNota(change){
- const k=$('pdvTrocoConta').value,L=typeof window.ckrCaixaLinhas==='function'?window.ckrCaixaLinhas():null,sd=L?Number(L.saldos[k]):NaN;
- $('pdvTrocoNota').textContent=k==='dinheiro'?'O troco sai da gaveta (Dinheiro CAIXA).':`Ao finalizar, ${money(change)} serão descontados de ${TROCO_NOME[k]}${Number.isFinite(sd)?' (saldo atual '+money(sd)+')':''} e o valor recebido a mais fica na conta onde o pagamento entrou.`;
-}
-function clearPdvDiscount(){$('pdvDescReais').value='';$('pdvDescPct').value='';}
-function add(p,q=1){
- if(!p||q<1)return;
- const have=cart.filter(x=>x.productId===p.id).reduce((n,x)=>n+x.quantity,0);
- if(have+q>freeStock(p)){toast(`Estoque insuficiente para ${p.name}. Disponível: ${freeStock(p)}.`,true);return;}
- clearPdvDiscount();const it=cart.find(x=>x.productId===p.id);
- if(it)it.quantity+=q;else cart.push({productId:p.id,name:p.name,quantity:q,price:r2(p.price),cost:Number(p.cost||0)});
- render();
-}
-// Busca do PDV: ignora acentos/maiúsculas; várias palavras valem em qualquer ordem.
-// Com o quadrinho "Mostrar só produtos com estoque" marcado, produtos com estoque zerado não aparecem.
-const search=q=>{const w=fold(q).split(/\s+/).filter(Boolean),so=$('pdvSoEstoque')&&$('pdvSoEstoque').checked;return w.length?data.products.filter(p=>(!so||freeStock(p)>0)&&w.every(x=>fold(p.name+' '+(p.code||'')).includes(x))).sort(byName).slice(0,8):[];};
-const parseQuery=()=>{const m=$('pdvBusca').value.match(/^\s*(?:(\d+)\s*\*\s*)?(.*?)\s*$/);return {q:Math.max(1,Number(m[1]||1)),text:m[2]};};
-function showSug(){
- const l=search(parseQuery().text),box=$('pdvSug');
- box.hidden=!l.length;
- box.innerHTML=l.map(p=>`<button type="button" data-p="${esc(p.id)}"${freeStock(p)<1?' disabled':''}><span>${esc(p.name)}${p.code?' · '+esc(p.code):''}</span><b>${money(p.price)} · livre ${freeStock(p)}</b></button>`).join('');
-}
-function finish(){
- const s=openSession();
- if(!s){toast('Abra o caixa primeiro.',true);return;}
- if(!cart.length){toast('O carrinho está vazio.',true);return;}
- if(!$('pdvCliente').value.trim()){toast('Informe o cliente para finalizar a venda.',true);$('pdvCliente').focus();return;}
- const t=totals();
- for(const it of cart){const p=productById(it.productId);if(!p||it.quantity>freeStock(p)){toast(`Estoque insuficiente ou produto removido: ${it.name}.`,true);return;}}
- if(t.rest>0.009){toast(`Falta receber ${money(t.rest)}.`,true);return;}
- const change=t.change>0.009?t.change:0;
- const pay=pays.map(p=>({...p}));
- let trocoInfo=null;
- if(change){
-  const src=($('pdvTrocoConta')&&$('pdvTrocoConta').value)||'dinheiro',pixA=typeof window.ckrPixConta==='function'?window.ckrPixConta():'nubank';
-  const accOf=p=>p.method==='Dinheiro'?'dinheiro':p.method==='Pix'?pixA:'';
-  const cands=pay.filter(p=>accOf(p)&&p.amount>=change-0.009);
-  const cp=[...cands].reverse().find(p=>accOf(p)===src)||cands[cands.length-1];
-  if(!cp){toast('O valor a mais precisa estar em um pagamento em dinheiro ou Pix para gerar troco.',true);return;}
-  const to=accOf(cp);
-  if(src!==to){
-   const L=typeof window.ckrCaixaLinhas==='function'?window.ckrCaixaLinhas():null,sd=L?Number(L.saldos[src]):NaN;
-   if(Number.isFinite(sd)&&sd<change-0.009&&!confirm(`${TROCO_NOME[src]} tem só ${money(sd)}. Pagar troco de ${money(change)} mesmo assim? A conta ficará negativa.`))return;
-   trocoInfo={from:src,to};
-  }
-  cp.amount=r2(cp.amount-change);
- }
- const payments=pay.filter(p=>p.amount>0.009);
- const client=$('pdvCliente').value.trim(),saleId=Date.now().toString(36).toUpperCase(),date=saleDateISO('pdvData'),customer=findCustomerForSale(client,''),discount=r2(t.sub-t.total);
- if(payments.length){const perr=validatePayments(payments,client);if(perr){toast(perr,true);return;}}
- let alloc=0;
- const plan=planFifo(cart);
- const items=cart.map((it,i)=>{let lt;if(i===cart.length-1)lt=r2(t.total-alloc);else{lt=t.sub?r2(r2(it.quantity*it.price)*(t.total/t.sub)):0;alloc+=lt;}return {...it,cost:plan[i].unitCost,lineTotal:lt};});
- const fin=calcSaleFinance(items.map(it=>({lineTotal:it.lineTotal,quantity:it.quantity,unitCost:it.cost})),t.total,payments),payDet=payments.map(payLabel).join(' | ');
- const prefix=[client?`Cliente: ${client}`:'',`Venda ${saleId}`,'PDV',`Subtotal: ${money(t.sub)}`,discount?`Desconto total: ${money(discount)}`:'',`Pagamentos: ${payDet}`,change?`Troco: ${money(change)}${trocoInfo?' (sai de '+TROCO_NOME[trocoInfo.from]+')':''}`:''].filter(Boolean).join(' · ');
- cart.forEach((it,i)=>{
-  const p=productById(it.productId),costTotal=plan[i].costTotal;
-  stockOut(p,it.quantity,plan[i].allocs);
-  recordMovement('venda',p,it.quantity,items[i].lineTotal,`${prefix} · Item ${i+1}/${cart.length}`,{client,clientCpf:customer?customer.cpf||'':'',customerId:customer?customer.id:'',note:'',taxNoteId:(window.ckrTaxNoteAtual?window.ckrTaxNoteAtual('pdv'):''),payments:fin.payments,subtotal:t.sub,discountCash:t.dc,discountPercent:t.dp,unitPrice:it.price,unitCost:items[i].cost,fifo:plan[i].allocs,costTotal,profit:fin.items[i].profit,fee:fin.items[i].fee,factoryCredit:fin.items[i].factoryCredit,saleId,date,cashSessionId:s.id,source:'pdv',cashReceived:t.paid,change,changeFrom:trocoInfo?trocoInfo.from:'',changeTo:trocoInfo?trocoInfo.to:''});
- });
- const rec={id:saleId,date,client,note:'',items,subtotal:t.sub,discount,total:t.total,payments:fin.payments,paid:t.paid,change};
- receivables().push(...buildReceivables(saleId,client,customer,fin.payments,date));markQuoteSold(saleId,'pdv');
- cart=[];pays=[];['pdvCliente','pdvDescReais','pdvDescPct','pdvPagValor','pdvBusca'].forEach(k=>$(k).value='');setSaleDateToday();$('pdvPagMetodo').value='';pdvSync();
- if(trocoInfo&&typeof window.ckrRegistrarTroco==='function')window.ckrRegistrarTroco({saleId,client,date,amount:change,from:trocoInfo.from,to:trocoInfo.to});
- if($('pdvTrocoConta'))$('pdvTrocoConta').value='dinheiro';
- if(saveData()){
-  lastReceipt=rec;
-  $('pdvPos').hidden=false;
-  $('pdvPosTexto').textContent=`Venda ${saleId} registrada${change?` · troco ${money(change)}${trocoInfo?' pago por '+TROCO_NOME[trocoInfo.from]:''}`:''}.`;
-  toast('Venda registrada e estoque atualizado.');
- }
- render();$('pdvBusca').focus();
-}
 function printCoupon(r){
  const rows=r.items.map(i=>`<tr><td colspan="2">${esc(i.name)}</td></tr><tr><td>${i.quantity} x ${money(i.price)}</td><td class="r">${money(i.lineTotal)}</td></tr>`).join('');
  const pay=(r.payments||[]).map(p=>`<tr><td>${esc(p.method)}${p.installments>1?' '+p.installments+'x':''}</td><td class="r">${money(p.amount)}</td></tr>`+(p.method===PM.PROM?promissorySchedule(p).map(x=>`<tr><td>&nbsp;${x.n}/${x.of} venc. ${brDate(x.dueDate)}</td><td class="r">${money(x.amount)}</td></tr>`).join(''):'')).join('');
@@ -185,73 +84,23 @@ function printCoupon(r){
  f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();
  setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),1500);},250);
 }
-function cashOp(type){
- const s=openSession();if(!s)return;
- const raw=prompt(type==='sangria'?'Sangria (retirada de dinheiro) em R$ — digite 1050 para R$ 10,50:':'Suprimento (entrada de dinheiro) em R$ — digite 1050 para R$ 10,50:','');
- if(raw===null)return;
- const v=parseMoneyInput(raw);if(v<=0){toast('Informe um valor maior que zero.',true);return;}
- const note=prompt('Motivo (opcional):','')||'';
- (s.ops=s.ops||[]).push({type,amount:v,note,date:new Date().toISOString(),by:currentUserName()});
- if(saveData())toast(`${type==='sangria'?'Sangria':'Suprimento'} de ${money(v)} registrado.`);
+// Sessões antigas preservadas; não há abertura de nova sessão nem segundo fluxo de venda.
+function renderLegacyCash(){
+ const all=sessions(),s=openSession();
+ $('vendaCaixaLegado').hidden=!all.length;
+ $('vendaCaixaLegadoAberto').hidden=!s;
+ if(s){$('vendaCaixaLegadoInfo').textContent=`Sessão antiga aberta em ${dateText(s.openedAt)}. Encerre com a conferência da gaveta antes de prosseguir.`;}
+ $('vendaCaixaLegadoHist').innerHTML=all.filter(x=>x.closedAt).slice().reverse().map(x=>`<tr><td>${esc(dateText(x.openedAt))}</td><td>${esc(x.openedBy||'—')}</td><td>${sessionStats(x).count} · ${money(sessionStats(x).total)}</td><td>${money(x.expected)}</td><td>${money(x.counted)}</td><td>${money(Number(x.counted)-Number(x.expected))}</td></tr>`).join('')||'<tr><td colspan="6" class="cart-empty">Nenhum fechamento ainda.</td></tr>';
 }
-function closeCash(){
- const s=openSession();if(!s)return;
- if(cart.length&&!confirm('Há itens no carrinho. Eles serão descartados. Fechar o caixa mesmo assim?'))return;
- const st=sessionStats(s);
- const raw=prompt(`Fechamento do caixa\nVendas: ${st.count} · ${money(st.total)}\nDinheiro esperado na gaveta: ${money(st.expected)}\n\nDigite o dinheiro contado (R$):`,'');
- if(raw===null)return;
- if(!raw.trim()){toast('Informe o valor contado (pode ser 0).',true);return;}
- const counted=parseMoneyInput(raw);
+$('vendaCaixaLegadoFechar').addEventListener('click',()=>{
+ const s=openSession();if(!s)return;const st=sessionStats(s);
+ const raw=prompt(`Encerramento da sessão antiga\nDinheiro esperado: ${money(st.expected)}\nInforme o valor contado referente a esta sessão (R$):`,'');
+ if(raw===null)return;if(!raw.trim()){toast('Informe o valor contado (pode ser 0).',true);return;}
+ const counted=parseMoneyInput(raw);if(!Number.isFinite(counted)||counted<0){toast('Valor inválido.',true);return;}
  Object.assign(s,{closedAt:new Date().toISOString(),closedBy:currentUserName(),counted,expected:st.expected});
- cart=[];pays=[];
- if(saveData())alert(`Caixa fechado.\n\n${Object.entries(st.by).map(([k,v])=>`${k}: ${money(v)}`).join('\n')||'Sem vendas.'}\n\nEsperado em dinheiro: ${money(st.expected)}\nContado: ${money(counted)}\nDiferença: ${money(counted-st.expected)}`);
-}
-['pdvAbertura','pdvDescReais','pdvPagValor'].forEach(k=>bindMoneyMask($(k)));
-bindPercentInput($('pdvDescPct'));
-['pdvDescReais','pdvDescPct'].forEach(k=>{$(k).addEventListener('input',render);$(k).addEventListener('money-mask-updated',render);});
-$('pdvAbrir').addEventListener('click',()=>{sessions().push({id:id(),openedAt:new Date().toISOString(),openedBy:currentUserName(),opening:parseMoneyInput($('pdvAbertura').value),ops:[]});if(saveData()){$('pdvPos').hidden=true;toast('Caixa aberto.');setTimeout(()=>$('pdvBusca').focus(),50);}});
-$('pdvSangria').addEventListener('click',()=>cashOp('sangria'));
-$('pdvSuprimento').addEventListener('click',()=>cashOp('suprimento'));
-$('pdvFechar').addEventListener('click',closeCash);
-$('pdvFinalizar').addEventListener('click',finish);
-$('pdvTrocoConta').addEventListener('change',render);
-$('pdvImprimir').addEventListener('click',()=>{if(lastReceipt)printCoupon(lastReceipt);});
-$('pdvPdf').addEventListener('click',()=>{if(lastReceipt)createReceiptPdf(lastReceipt);});
-$('pdvCliente').addEventListener('input',()=>{clearPdvDiscount();render();});
-$('pdvBusca').addEventListener('input',()=>{$('pdvPos').hidden=true;showSug();});
-$('pdvSoEstoque').addEventListener('change',showSug);
-$('pdvBusca').addEventListener('keydown',e=>{
- if(e.key==='Escape'){$('pdvBusca').value='';$('pdvSug').hidden=true;return;}
- if(e.key!=='Enter')return;
- e.preventDefault();
- const {q,text}=parseQuery();if(!text)return;
- const exact=data.products.find(p=>p.code&&fold(p.code)===fold(text)),l=search(text),p=exact||(l.length===1?l[0]:null);
- if(!p){toast(l.length?'Escolha o produto na lista.':'Produto não encontrado.',true);return;}
- add(p,q);$('pdvBusca').value='';$('pdvSug').hidden=true;
+ if(saveData())toast('Sessão antiga encerrada. Nenhuma movimentação financeira adicional foi criada.');
 });
-$('pdvSug').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;add(productById(b.dataset.p),parseQuery().q);$('pdvBusca').value='';$('pdvSug').hidden=true;$('pdvBusca').focus();});
-$('pdvLinhas').addEventListener('click',e=>{
- const edit=e.target.closest('[data-pdv-price]');if(edit){const it=cart[Number(edit.dataset.pdvPrice)];if(!it)return;const v=askSaleUnitPrice(it);if(v!==null){it.price=v;render();}return;}
- const q=e.target.closest('[data-q]'),x=e.target.closest('[data-x]');
- if(q){const it=cart[+q.dataset.q],n=it.quantity+Number(q.dataset.d),p=productById(it.productId);if(n<1){cart.splice(+q.dataset.q,1);clearPdvDiscount();}else if(!p||n>freeStock(p)){toast('Estoque insuficiente.',true);return;}else it.quantity=n;render();}
- else if(x){cart.splice(+x.dataset.x,1);clearPdvDiscount();render();}
-});
-$('pdvChips').addEventListener('click',e=>{const b=e.target.closest('[data-px]');if(b){pays.splice(+b.dataset.px,1);render();}});
-function pdvSync(){const t=totals();syncPayExtra($('pdvPagExtra'),$('pdvPagMetodo').value,r2(parseMoneyInput($('pdvPagValor').value)||Math.max(0,t.rest)));}
-$('pdvPagExtra').innerHTML=payExtraHtml();
-['pagamentoBandeira','pagamentoResponsavel','pagamentoVencimento','pagamentoExtendido'].forEach(c=>$('pdvPagExtra').querySelector('.'+c).addEventListener('change',pdvSync));
-$('pdvPagExtra').querySelector('.pagamentoParcelas').addEventListener('input',pdvSync);
-$('pdvPagValor').addEventListener('input',pdvSync);$('pdvPagValor').addEventListener('money-mask-updated',pdvSync);
-$('pdvPagMetodo').addEventListener('change',()=>{const t=totals();$('pdvPagValor').value=t.rest>0?t.rest.toLocaleString('pt-BR',{minimumFractionDigits:2}):'';pdvSync();});
-$('pdvPagAdd').addEventListener('click',()=>{
- const method=$('pdvPagMetodo').value,t=totals(),amount=parseMoneyInput($('pdvPagValor').value)||Math.max(0,t.rest);
- if(!method){toast('Escolha a forma de pagamento.',true);return;}
- if(amount<=0){toast('Informe o valor pago.',true);return;}
- const px=readPayExtra($('pdvPagExtra'),method,r2(amount)),perr=validatePayments([px],$('pdvCliente').value.trim());
- if(perr){toast(perr,true);return;}
- pays.push(px);$('pdvPagValor').value='';$('pdvPagMetodo').value='';$('pdvPagExtra').querySelector('.pagamentoParcelas').value='1';$('pdvPagExtra').querySelector('.pagamentoVencimento').value='';$('pdvPagExtra').querySelector('.pagamentoResponsavel').value='loja';$('pdvPagExtra').querySelector('.pagamentoBandeira').value='vm';$('pdvPagExtra').querySelector('.pagamentoExtendido').checked=true;pdvSync();render();
-});
-document.addEventListener('keydown',e=>{if(e.key==='F2'&&$('panel-pdv').classList.contains('active')&&!$('pdvAberto').hidden){e.preventDefault();finish();}});
+$('vendaCupom80').addEventListener('click',()=>{if(lastReceipt)printCoupon(lastReceipt);});
 
 // ================= IMPORTAR XML (NF-e de compra) =================
 const idb=()=>new Promise((ok,err)=>{const q=indexedDB.open('conceito_xml',1);q.onupgradeneeded=()=>q.result.createObjectStore('xml');q.onsuccess=()=>ok(q.result);q.onerror=()=>err(q.error);});
@@ -1207,7 +1056,7 @@ const qMonth=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMont
 
 // ---- Foto do produto no orçamento ----
 // A foto é reduzida (máx. 700 px, JPEG) para caber no armazenamento do navegador e seguir leve no WhatsApp.
-const qPhoto={venda:'',pdv:''};
+const qPhoto={venda:''};
 function photoShrink(file,cb){
  const r=new FileReader();
  r.onerror=()=>toast('Não foi possível ler a foto.',true);
@@ -1225,12 +1074,11 @@ function photoPaint(p){
  $(p+'FotoDrop').querySelector('.qphoto-txt').textContent=v?' Trocar foto':' Adicionar foto';
 }
 function photoSet(p,v){qPhoto[p]=v||'';photoPaint(p);}
-['venda','pdv'].forEach(p=>{
+['venda'].forEach(p=>{
  $(p+'FotoInput').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;photoShrink(f,d=>photoSet(p,d));});
  $(p+'FotoRemover').addEventListener('click',()=>photoSet(p,''));
 });
 // A foto é do orçamento: ao concluir a venda (carrinho esvaziado) o quadro volta vazio.
-$('pdvFinalizar').addEventListener('click',()=>setTimeout(()=>{if(!cart.length)photoSet('pdv','');},300));
 $('formVenda').addEventListener('submit',()=>setTimeout(()=>{if(!saleCart.length)photoSet('venda','');},300));
 
 function saveQuote(src,target){
@@ -1265,14 +1113,6 @@ $('salvarOrcamentoVenda').addEventListener('click',()=>{
  if(!q)return;
  photoSet('venda','');saleCart=[];$('formVenda').reset();$('vendaOrcParcelas').value='1';$('linhasPagamento').innerHTML='';addPaymentRow();renderCart();updateSalePreview();goTo('orcamentos');
 });
-// ---- salvar a partir do PDV ----
-$('pdvOrcamento').addEventListener('click',()=>{
- const t=totals();
- const q=saveQuote({client:$('pdvCliente').value.trim(),note:'',items:cart.map(x=>({...x})),subtotal:t.sub,discountCash:t.dc,discountPercent:t.dp,total:t.total,installments:$('pdvOrcParcelas').value,photo:qPhoto.pdv},'pdv');
- if(!q)return;
- photoSet('pdv','');cart=[];pays=[];['pdvCliente','pdvDescReais','pdvDescPct','pdvPagValor','pdvBusca'].forEach(k=>$(k).value='');$('pdvPagMetodo').value='';$('pdvOrcParcelas').value='1';pdvSync();render();goTo('orcamentos');
-});
-
 // ---- converter em venda ----
 function qLines(q){
  const out=[],missing=[];
@@ -1288,18 +1128,10 @@ function qToSale(q){
  pendingQuote={id:q.id,target:'venda'};renderCart();updateSalePreview();qBanners();goTo('venda');
  toast(`Orçamento ${qNum(q)} carregado. Ajuste o que precisar e confirme a venda.`);
 }
-function qToPdv(q){
- if(!openSession()){toast('Abra o caixa no PDV antes de levar o orçamento para lá.',true);goTo('pdv');return;}
- if(cart.length&&!confirm('O carrinho do PDV tem itens. Substituí-los pelos do orçamento?'))return;
- const lines=qLines(q);if(!lines.length)return;
- cart=lines;pays=[];$('pdvCliente').value=q.client||'';$('pdvDescReais').value=qFmt(q.discountCash);$('pdvDescPct').value=qFmt(q.discountPercent);$('pdvOrcParcelas').value=String(q.installments||1);photoSet('pdv',q.photo);
- pendingQuote={id:q.id,target:'pdv'};$('pdvPos').hidden=true;pdvSync();render();qBanners();goTo('pdv');
- toast(`Orçamento ${qNum(q)} carregado no PDV.`);
-}
 function qBanners(){
  const q=pendingQuote&&quotes().find(x=>x.id===pendingQuote.id),on=t=>!!(q&&pendingQuote.target===t);
- $('vendaOrcAviso').hidden=!on('venda');$('pdvOrcAviso').hidden=!on('pdv');
- if(q){$('vendaOrcTitulo').textContent=`Convertendo orçamento ${qNum(q)}`;$('pdvOrcAviso').textContent=`Convertendo orçamento ${qNum(q)}. Ao finalizar, ele passa para “Vendido”.`;}
+ $('vendaOrcAviso').hidden=!on('venda');
+ if(q){$('vendaOrcTitulo').textContent=`Convertendo orçamento ${qNum(q)}`;}
 }
 $('cancelarOrcVenda').addEventListener('click',()=>{pendingQuote=null;qBanners();toast('Orçamento desvinculado. O carrinho continua como está.');});
 
@@ -1380,7 +1212,7 @@ function renderQuotes(){
  qBanners();
  const pill=q=>q.status==='vendido'?`<span class="pill ativa">Vendido</span>${q.saleId?`<br><small>Venda ${esc(q.saleId)}</small>`:''}`:q.status==='cancelado'?'<span class="pill cancelada">Cancelado</span>':`<span class="pill">Aberto</span>${qExpired(q)?'<br><small>vencido</small>':''}`;
  const btn=(a,t,i)=>`<button type="button" class="row-action" data-q-act="${a}" data-q-id="${esc(i)}">${t}</button>`;
- $('orcLista').innerHTML=list.map(q=>`<tr${q.status==='cancelado'?' class="row-canceled"':''}><td>${esc(qNum(q))}${qPhotos(q).length?`<img class="q-thumb" src="${qPhotos(q)[0]}" alt="Foto">`:''}</td><td>${esc(new Date(q.date).toLocaleDateString('pt-BR'))}</td><td>${esc(q.client||'—')}</td><td>${money(q.total)}</td><td class="sale-status">${pill(q)}</td><td>${btn('pdf','PDF',q.id)}${btn('cup','Cupom 80 mm',q.id)}${btn('wa','WhatsApp',q.id)}${q.status==='aberto'?btn('venda','Converter em venda',q.id)+btn('pdv','Levar ao PDV',q.id)+btn('cancel','Cancelar',q.id):''}${q.status==='cancelado'?btn('reabrir','Reabrir',q.id):''}</td></tr>`).join('')||'<tr><td colspan="6" class="cart-empty">Nenhum orçamento neste período.</td></tr>';
+ $('orcLista').innerHTML=list.map(q=>`<tr${q.status==='cancelado'?' class="row-canceled"':''}><td>${esc(qNum(q))}${qPhotos(q).length?`<img class="q-thumb" src="${qPhotos(q)[0]}" alt="Foto">`:''}</td><td>${esc(new Date(q.date).toLocaleDateString('pt-BR'))}</td><td>${esc(q.client||'—')}</td><td>${money(q.total)}</td><td class="sale-status">${pill(q)}</td><td>${btn('pdf','PDF',q.id)}${btn('cup','Cupom 80 mm',q.id)}${btn('wa','WhatsApp',q.id)}${q.status==='aberto'?btn('venda','Converter em venda',q.id)+btn('cancel','Cancelar',q.id):''}${q.status==='cancelado'?btn('reabrir','Reabrir',q.id):''}</td></tr>`).join('')||'<tr><td colspan="6" class="cart-empty">Nenhum orçamento neste período.</td></tr>';
 }
 window.renderQuotes=renderQuotes;
 $('orcMes').addEventListener('input',renderQuotes);
@@ -1390,7 +1222,7 @@ $('orcLista').addEventListener('click',e=>{
  const q=quotes().find(x=>x.id===b.dataset.qId);if(!q)return;
  switch(b.dataset.qAct){
   case 'pdf':qPdf(q);break;case 'cup':qCoupon(q);break;case 'wa':qWhats(q);break;
-  case 'venda':qToSale(q);break;case 'pdv':qToPdv(q);break;
+  case 'venda':qToSale(q);break;
   case 'cancel':if(confirm(`Cancelar o orçamento ${qNum(q)}?`)){q.status='cancelado';q.canceledAt=new Date().toISOString();if(pendingQuote&&pendingQuote.id===q.id)pendingQuote=null;if(saveData())toast('Orçamento cancelado.');}break;
   case 'reabrir':q.status='aberto';q.canceledAt='';if(saveData())toast('Orçamento reaberto.');break;
  }
@@ -1398,8 +1230,8 @@ $('orcLista').addEventListener('click',e=>{
 
 // ================= integração =================
 const baseRender=window.renderAll;
-window.renderAll=function(){baseRender();render();try{stripPaint('venda');}catch(_){}renderQuotes();xmlHist();ctPreview();renderProm();renderFactory();renderPedidos();pedSync();if(!taxasDirty)loadTaxasForm();};
-render();xmlHist();ctPreview();renderProm();renderFactory();loadTaxasForm();pedReset();renderPedidos();renderQuotes();
+window.renderAll=function(){baseRender();renderLegacyCash();try{stripPaint('venda');}catch(_){}renderQuotes();xmlHist();ctPreview();renderProm();renderFactory();renderPedidos();pedSync();if(!taxasDirty)loadTaxasForm();};
+renderLegacyCash();xmlHist();ctPreview();renderProm();renderFactory();loadTaxasForm();pedReset();renderPedidos();renderQuotes();
 })();
 
 // ================= PRODUTOS: PDF da lista "Só com estoque" =================
