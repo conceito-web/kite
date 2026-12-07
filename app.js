@@ -168,13 +168,13 @@ function layersText(p){const L=ensureLayers(p);return L.length>1&&new Set(L.map(
 function typePill(m){if(m.type==='venda'&&m.canceled)return '<span class="pill cancelada">Venda cancelada</span>';return `<span class="pill ${m.type}">${m.type==='venda'?'Venda':'Entrada'}</span>`;}
 function dateText(d){if(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))return dayText(localDateKey(d));return new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});}
 // Usuários que não são ADMIN só acessam estes painéis:
-const USER_PANELS=['clientes','venda','pdv','orcamentos','encomendas','promissorias','backup','precos'];
+const USER_PANELS=['clientes','venda','orcamentos','encomendas','promissorias','backup','precos'];
 // Perfis: admin (tudo + usuários, sem prazo) | master (tudo, menos usuários, com prazo) | usuario (só USER_PANELS, com prazo)
 function isAdminRole(){return document.body.dataset.ckrRole==='admin';}
 function hasFullAccess(){const r=document.body.dataset.ckrRole;return r==='admin'||r==='master';}
 function canAccessPanel(name){return hasFullAccess()||USER_PANELS.includes(name);}
 function currentUserName(){return document.body.dataset.ckrUser||'';}
-function goTo(name){if(!canAccessPanel(name)){toast('Seu acesso permite apenas Clientes, Registrar venda, PDV, Orçamentos, Encomendas, Promissórias e Backup.',true);return;}document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${name}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.panel===name));const selected=document.querySelector(`.nav-link[data-panel="${name}"]`);document.getElementById('pageBreadcrumb').textContent=selected?selected.textContent.trim().replace(/\d+$/,'').trim():'Visão geral';document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'});}
+function goTo(name){if(name==='pdv')name='venda';if(!canAccessPanel(name)){toast('Seu acesso permite apenas Clientes, Registrar venda, Orçamentos, Encomendas, Promissórias e Backup.',true);return;}document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${name}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.panel===name));const selected=document.querySelector(`.nav-link[data-panel="${name}"]`);document.getElementById('pageBreadcrumb').textContent=selected?selected.textContent.trim().replace(/\d+$/,'').trim():'Visão geral';document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'});}
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.panel)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.go)));
 document.getElementById('mobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
@@ -626,7 +626,7 @@ function renderCart(){
  const body=document.getElementById('carrinhoLinhas');
  document.getElementById('carrinhoQuantidade').textContent=`${saleCart.reduce((n,x)=>n+x.quantity,0)} item(ns)`;
  if(!saleCart.length){body.innerHTML='<tr><td colspan="5" class="cart-empty">O carrinho está vazio.</td></tr>';}
- else body.innerHTML=saleCart.map((item,i)=>`<tr><td>${esc(item.name)}</td><td>${item.quantity}</td><td><button type="button" class="sale-price-edit" data-cart-price="${i}" title="Editar valor unitário">${money(item.price)} · Editar</button></td><td>${money(item.quantity*item.price)}</td><td><button type="button" class="cart-remove" data-cart-remove="${i}" aria-label="Remover ${esc(item.name)}">×</button></td></tr>`).join('');
+ else body.innerHTML=saleCart.map((item,i)=>`<tr class="sale-cart-item"><td class="sale-cart-name">${esc(item.name)}</td><td class="sale-cart-qty"><span class="sale-mobile-label">Quantidade</span>${item.quantity}</td><td class="sale-cart-unit"><span class="sale-mobile-label">Unitário</span><button type="button" class="sale-price-edit" data-cart-price="${i}" title="Editar valor unitário">${money(item.price)} · Editar</button></td><td class="sale-cart-total"><span class="sale-mobile-label">Total</span>${money(item.quantity*item.price)}</td><td class="sale-cart-action"><button type="button" class="cart-remove" data-cart-remove="${i}" aria-label="Remover ${esc(item.name)}">×</button></td></tr>`).join('');
  document.getElementById('subtotalVendaPreview').textContent=money(saleTotals().subtotal);
  document.getElementById('totalVendaPreview').textContent=money(saleTotals().total);
  updatePaymentSummary();
@@ -680,7 +680,7 @@ function splitInstallments(amount,n){const cents=Math.round(amount*100),base=Mat
 function promissorySchedule(p){const n=Math.max(1,Math.min(12,Number(p.installments)||1));return splitInstallments(p.amount,n).map((amount,i)=>({n:i+1,of:n,amount,dueDate:(Array.isArray(p.dueDates)&&p.dueDates[i])||addMonthsKey(p.dueDate,i)}));}
 // Data da venda editável: o campo vem com a data de hoje; se mudar, usa a data escolhida (mantendo a hora atual).
 function saleDateISO(inputId,keepISO){const v=(document.getElementById(inputId)||{}).value||'';if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return keepISO||new Date().toISOString();if(keepISO&&localDateKey(keepISO)===v)return keepISO;const [y,m,d]=v.split('-').map(Number),n=new Date();return new Date(y,m-1,d,n.getHours(),n.getMinutes(),n.getSeconds()).toISOString();}
-function setSaleDateToday(){['vendaData','pdvData'].forEach(k=>{const el=document.getElementById(k);if(el)el.value=todayISO();});}
+function setSaleDateToday(){['vendaData'].forEach(k=>{const el=document.getElementById(k);if(el)el.value=todayISO();});}
 function buildReceivables(saleId,client,customer,payments,date){
  const out=[];
  payments.filter(p=>p.method===PM.PROM).forEach(p=>promissorySchedule(p).forEach(x=>out.push({id:id(),saleId,client,customerId:customer?customer.id:'',n:x.n,of:x.of,amount:x.amount,dueDate:x.dueDate,saleDate:date,paid:false})));
