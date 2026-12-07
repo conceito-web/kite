@@ -1280,3 +1280,60 @@ select.dre-sel{max-width:100%;min-height:36px;margin:2px 6px 2px 0;border:1px so
 
 /* v149 — clientes */
 .ckr-client-sort{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:0 0 14px}.ckr-client-sort .field{min-width:175px}.ckr-client-success{background:#eef8f0;border:1px solid #c3e1c8;border-radius:10px;padding:14px;margin-top:14px;color:#245b35}.ckr-client-success[hidden]{display:none}.ckr-client-success .form-actions{margin-top:10px}.ckr-client-picks{display:grid;gap:5px}.ckr-client-pick{text-align:left;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:38px;padding:8px!important}.ckr-client-pick small{font-size:11px;opacity:.8;overflow-wrap:anywhere}.ckr-client-dialog{width:min(820px,94vw);max-width:94vw;max-height:85vh;overflow:auto;border:1px solid #cbd5e1;border-radius:14px;padding:20px;background:#fff;color:#1f2a44}.ckr-client-dialog::backdrop{background:#0f172a80}
+
+/* v150 — uma única tela de vendas, responsiva e com alvos de toque maiores. */
+#panel-venda .operation-card {max-width:780px; width:100%;}
+#panel-venda .form-stack, #panel-venda .payment-box, #panel-venda .payment-row, #panel-venda .payment-lines, #panel-venda .cart-box, #panel-venda .product-search-box {min-width:0;}
+#panel-venda .venda-discounts {grid-template-columns:repeat(3,minmax(0,1fr));}
+#panel-venda .sale-mobile-label {display:none;}
+#panel-venda .legacy-cash-history {max-width:780px;margin:16px auto;padding:16px;}
+#panel-venda .legacy-cash-history summary {font-weight:700;cursor:pointer;}
+#panel-venda .sale-cart-name {overflow-wrap:anywhere;}
+#panel-venda .ckr-client-picks button {min-width:0;overflow-wrap:anywhere;white-space:normal;}
+@media(max-width:760px){
+ #panel-venda .operation-card {padding:16px 12px;border-radius:12px;}
+ #panel-venda .operation-art {display:none;}
+ #panel-venda .form-stack {gap:12px;}
+ #panel-venda .field {font-size:12px;}
+ #panel-venda .field input:not([type=checkbox]):not([type=file]), #panel-venda .field select, #panel-venda input[type=search] {font-size:16px;min-height:44px;max-width:100%;}
+ #panel-venda .button {min-height:44px;white-space:normal;line-height:1.3;overflow-wrap:anywhere;}
+ #panel-venda .form-two, #panel-venda .venda-discounts {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+ #panel-venda .venda-discounts>.field:last-child {grid-column:1/-1;}
+ #panel-venda .venda-discounts>.field:last-child>div {justify-content:space-between;}
+ #panel-venda .cart-box, #panel-venda .payment-box {padding:12px;}
+ #panel-venda .cart-box .table-wrap {overflow:visible;}
+ #panel-venda .cart-table {display:block;width:100%;min-width:0;border:0;}
+ #panel-venda .cart-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ #panel-venda .cart-table tbody {display:grid;gap:9px;width:100%;}
+ #panel-venda .cart-table tr:not(.sale-cart-item) {display:block;}
+ #panel-venda .cart-table .cart-empty {display:block;white-space:normal;width:100%;}
+ #panel-venda .sale-cart-item {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 44px;gap:8px;padding:11px;border:1px solid #e0e6ef;border-radius:10px;background:#fff;align-items:center;}
+ #panel-venda .sale-cart-item td {display:block;padding:0;border:0;min-width:0;white-space:normal;overflow-wrap:anywhere;}
+ #panel-venda .sale-cart-name {grid-column:1/3;font-weight:700;font-size:14px;}
+ #panel-venda .sale-cart-action {grid-column:3;grid-row:1;justify-self:end;}
+ #panel-venda .sale-cart-qty {grid-column:1;grid-row:2;}
+ #panel-venda .sale-cart-unit {grid-column:2/4;grid-row:2;}
+ #panel-venda .sale-cart-total {grid-column:1/-1;grid-row:3;display:flex!important;justify-content:space-between;align-items:center;padding-top:8px!important;border-top:1px solid #e7ebf3!important;font-weight:700;}
+ #panel-venda .sale-mobile-label {display:block;font-size:11px;color:#65748c;font-weight:600;margin-bottom:4px;}
+ #panel-venda .sale-cart-total .sale-mobile-label {margin:0;}
+ #panel-venda .sale-price-edit {min-height:44px;width:100%;white-space:normal;text-align:left;}
+ #panel-venda .cart-remove {min-width:44px;min-height:44px;}
+ #panel-venda .payment-row-main {grid-template-columns:minmax(0,1fr) 44px;gap:8px;}
+ #panel-venda .payment-row-main>.field:first-child {grid-column:1/-1;}
+ #panel-venda .payment-remove {width:44px;height:44px;}
+ #panel-venda .payment-card-options {grid-template-columns:1fr;}
+ #panel-venda .payment-summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ #panel-venda .payment-summary>div {min-width:0;padding:10px;overflow-wrap:anywhere;}
+ #panel-venda .payment-heading {flex-direction:row;align-items:flex-start;flex-wrap:wrap;gap:8px;}
+ #panel-venda .payment-heading>div {min-width:0;}
+ #panel-venda .payment-heading .button {min-height:44px;}
+ #panel-venda .sale-total {gap:8px;flex-wrap:wrap;}
+ #panel-venda .sale-total strong {white-space:normal;overflow-wrap:anywhere;}
+ #panel-venda .sale-edit-banner {flex-wrap:wrap;}
+ #panel-venda .product-suggest small {white-space:normal;}
+ #panel-venda .product-suggest button {min-height:48px;}
+ #panel-venda .ckr-client-picks button {min-height:44px;}
+ #panel-venda .enc-toggle {align-items:flex-start;}
+ #panel-venda .qphoto-row {flex-wrap:wrap;}
+}
+@media(max-width:360px){#panel-venda .operation-card{padding:12px 9px;}#panel-venda .payment-summary{grid-template-columns:1fr;}#panel-venda .form-two{grid-template-columns:1fr;}}
