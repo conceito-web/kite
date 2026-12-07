@@ -575,7 +575,7 @@ $('promRows').addEventListener('click',e=>{
  else if(undo){const r=recGet(undo.dataset.recUndo);if(r)recDesfazer(r);}
  else if(wa){
   const r=recGet(wa.dataset.recWa);if(!r)return;
-  const c=customerById(r.customerId)||findCustomerForSale(r.client,''),ph=c?digits(c.phone):'',num=ph&&ph.length<=11?'55'+ph:ph,late=recStatus(r).late;
+  const c=r.customerId?customerById(r.customerId):null,ph=c?digits(c.phone):'',num=ph&&ph.length<=11?'55'+ph:ph,late=recStatus(r).late;
   const msg=`Olá${r.client?' '+r.client:''}! Passando para lembrar da parcela ${r.n}/${r.of} da sua compra na Conceito, no valor de ${money(recRem(r))}, que ${late?'venceu':'vence'} em ${brDate(r.dueDate)}. Qualquer dúvida, é só chamar.`;
   window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`,'_blank','noopener');
   if(!num)toast('Cliente sem telefone cadastrado: escolha a conversa no WhatsApp.');
@@ -1240,6 +1240,7 @@ function saveQuote(src,target){
  const items=src.items.map((it,i)=>{let lt;if(i===src.items.length-1)lt=r2(src.total-alloc);else{lt=src.subtotal?r2(r2(it.quantity*it.price)*(src.total/src.subtotal)):0;alloc+=lt;}return {productId:it.productId,name:it.name,quantity:it.quantity,price:it.price,cost:Number(it.cost||0),lineTotal:lt};});
  const base={client:src.client,note:src.note||'',items,subtotal:src.subtotal,discountCash:src.discountCash,discountPercent:src.discountPercent,discount:r2(src.subtotal-src.total),total:src.total,installments:Math.max(1,Math.min(12,Math.round(Number(src.installments))||1)),photo:src.photo||''};
  const old=pendingQuote&&pendingQuote.target===target?quotes().find(x=>x.id===pendingQuote.id&&x.status==='aberto'):null;
+ if(Object.prototype.hasOwnProperty.call(src,'customerId'))base.customerId=src.customerId||'';else if(old?.customerId&&old.client!==src.client)base.customerId='';
  let q;
  if(old){Object.assign(old,base,{editedAt:new Date().toISOString()});q=old;}
  else{q={id:id(),number:quotes().reduce((n,x)=>Math.max(n,x.number||0),0)+1,date:new Date().toISOString(),validDays:qDays(),status:'aberto',createdBy:currentUserName(),...base};quotes().push(q);}
@@ -1259,7 +1260,8 @@ $('salvarOrcamentoVenda').addEventListener('click',()=>{
  if(editingSale){toast('Termine ou cancele a edição da venda antes de salvar um orçamento.',true);return;}
  const t=saleTotals();
  const quoteLines=expandSaleCart(saleCart);if(!quoteLines){toast('Confira o estoque livre dos itens do orçamento.',true);return;}
- const q=saveQuote({client:$('vendaCliente').value.trim(),note:$('vendaObs').value.trim(),items:quoteLines.map(x=>({...x})),subtotal:t.subtotal,discountCash:t.discountCash,discountPercent:t.discountPercent,total:t.total,installments:$('vendaOrcParcelas').value,photo:qPhoto.venda},'venda');
+ const customer=resolveSaleCustomer();if(customer===undefined)return;
+ const q=saveQuote({client:$('vendaCliente').value.trim(),customerId:customer?.id||'',note:$('vendaObs').value.trim(),items:quoteLines.map(x=>({...x})),subtotal:t.subtotal,discountCash:t.discountCash,discountPercent:t.discountPercent,total:t.total,installments:$('vendaOrcParcelas').value,photo:qPhoto.venda},'venda');
  if(!q)return;
  photoSet('venda','');saleCart=[];$('formVenda').reset();$('vendaOrcParcelas').value='1';$('linhasPagamento').innerHTML='';addPaymentRow();renderCart();updateSalePreview();goTo('orcamentos');
 });
@@ -1282,7 +1284,7 @@ function qToSale(q){
  if(editingSale){toast('Termine ou cancele a edição da venda antes de converter um orçamento.',true);return;}
  if(saleCart.length&&!confirm('O carrinho de Registrar venda tem itens. Substituí-los pelos do orçamento?'))return;
  const lines=qLines(q);if(!lines.length)return;
- saleCart=lines;$('vendaCliente').value=q.client||'';$('vendaObs').value=q.note||'';$('vendaDescontoReais').value=qFmt(q.discountCash);$('vendaDescontoPercentual').value=qFmt(q.discountPercent);$('vendaOrcParcelas').value=String(q.installments||1);photoSet('venda',q.photo);
+ saleCart=lines;setSaleCustomer(q.client||'',q.customerId||'');$('vendaObs').value=q.note||'';$('vendaDescontoReais').value=qFmt(q.discountCash);$('vendaDescontoPercentual').value=qFmt(q.discountPercent);$('vendaOrcParcelas').value=String(q.installments||1);photoSet('venda',q.photo);
  pendingQuote={id:q.id,target:'venda'};renderCart();updateSalePreview();qBanners();goTo('venda');
  toast(`Orçamento ${qNum(q)} carregado. Ajuste o que precisar e confirme a venda.`);
 }
@@ -1357,7 +1359,7 @@ function qWhats(q){
  // Computador: abre o WhatsApp com o texto e deixa a foto (ou as fotos juntas numa imagem) copiada para colar (Ctrl+V).
  let collage=null,copied=Promise.resolve(false);
  if(photos.length){collage=qCollage(photos);copied=(navigator.clipboard&&window.ClipboardItem)?navigator.clipboard.write([new ClipboardItem({'image/png':collage})]).then(()=>true).catch(()=>false):Promise.resolve(false);}
- const cust=findCustomerForSale(q.client,''),phone=prompt('Digite o WhatsApp do cliente com DDD (somente números), ou deixe vazio para escolher uma conversa:',cust?digits(cust.phone):'');
+ const cust=q.customerId?customerById(q.customerId):null,phone=prompt('Digite o WhatsApp do cliente com DDD (somente números), ou deixe vazio para escolher uma conversa:',cust?digits(cust.phone):'');
  if(phone===null)return;
  let n=phone.replace(/\D/g,'');if(n&&n.length<10){toast('Informe um número com DDD válido.',true);return;}if(n&&n.length<=11)n='55'+n;
  window.open(`https://wa.me/${n}?text=${encodeURIComponent(text)}`,'_blank','noopener');
