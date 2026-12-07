@@ -394,19 +394,76 @@ function customerById(cid){return (data.customers||[]).find(c=>c.id===cid);}
 function digits(v){return String(v||'').replace(/\D/g,'');}
 function maskCpf(v){const d=digits(v).slice(0,11);return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4');}
 function maskPhone(v){const d=digits(v).slice(0,11);if(d.length<=10)return d.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{4})(\d{1,4})$/,'$1-$2');return d.replace(/^(\d{2})(\d{5})(\d{1,4})$/,'($1) $2-$3');}
-function resetCustomerForm(){editingCustomerId=null;document.getElementById('formCliente').reset();document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
+function resetCustomerForm(){document.getElementById('clienteCadastroSucesso').hidden=true;editingCustomerId=null;document.getElementById('formCliente').reset();document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
+// v149: clientes com identidade individual; datas antigas não são preenchidas por inferência.
+function customerOrder(order='recent'){
+ // O cadastro sempre acrescenta ao final; a sequência é mais confiável que datas antigas importadas.
+ // A ordem não muda em uma edição, e datas ausentes ou futuras importadas não deslocam os novos clientes.
+ const entries=(data.customers||[]).map((c,i)=>({c,i}));
+ return entries.sort((a,b)=>order==='az'?a.c.name.localeCompare(b.c.name,'pt-BR')||a.i-b.i:order==='old'?a.i-b.i:b.i-a.i).map(x=>x.c);
+}
+function customerDateLabel(c){
+ const value=c.createdAt||c.date;const d=new Date(value||'');if(!value||!Number.isFinite(+d))return 'Não registrada';
+ if(!c.createdAt)return /^\d{4}-\d{2}-\d{2}/.test(value)?String(value).slice(0,10).split('-').reverse().join('/'):d.toLocaleDateString('pt-BR');
+ return d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+}
+function customerSearchMatch(c,q){const f=fold(q).trim(),n=digits(q);return [c.name,c.cpf,c.phone,c.city,c.state].some(v=>fold(v).includes(f))||!!(n&&[c.cpf,c.phone].some(v=>digits(v).includes(n)));}
+function customerIdentity(c){return [c.phone||'Sem telefone',c.cpf?'CPF final '+digits(c.cpf).slice(-4):'Sem CPF','ID '+String(c.id).slice(-8)].join(' · ');}
+function exactCustomers(name){return (data.customers||[]).filter(c=>fold(c.name).trim()===fold(name).trim());}
+function renderSaleCustomerOptions(){
+ const input=document.getElementById('vendaCliente'),box=document.getElementById('vendaClientesRecentes');if(!input||!box)return;
+ const selected=customerById(input.dataset.customerId);const valid=selected&&input.value.trim()===input.dataset.selectedName;
+ const q=input.value.trim(),all=customerOrder(),matches=q?all.filter(c=>customerSearchMatch(c,q)):all.slice(0,5);
+ const exact=q?exactCustomers(q):[];const rows=valid?[]:(exact.length>1?exact:matches.slice(0,8));
+ document.getElementById('vendaClienteStatus').textContent=valid?'Cliente selecionado: '+customerIdentity(selected):exact.length>1?'Há clientes com o mesmo nome. Selecione o cadastro correto.':q?'Selecione um cadastro abaixo, se houver.':'Últimos cinco clientes cadastrados';
+ box.innerHTML=rows.map(c=>`<button type="button" class="row-action ckr-customer-pick" data-sale-customer="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc(customerIdentity(c))}</small></button>`).join('');
+}
+function setSaleCustomer(name='',cid=''){
+ const input=document.getElementById('vendaCliente');input.value=name;input.dataset.customerId=cid||'';input.dataset.selectedName=name;renderSaleCustomerOptions();
+}
+function chooseSaleCustomer(cid){const c=customerById(cid);if(!c)return;setSaleCustomer(c.name,c.id);updateSalePreview();}
+// undefined = ambiguidade: não salvar; null = atendimento sem cadastro ou vínculo histórico inexistente.
+function resolveSaleCustomer(){
+ const el=document.getElementById('vendaCliente'),name=el.value.trim(),saved=el.dataset.customerId;
+ if(saved&&name===el.dataset.selectedName){const c=customerById(saved);if(c)return c;toast('O cadastro selecionado não existe mais. Selecione outro cliente.',true);return undefined;}
+ if(editingSale&&name===editingSale.client&&!editingSale.customerId)return null;
+ if(name&&/^[-+().\d\s]+$/.test(name)&&digits(name).length>=3){toast('Selecione o cliente encontrado pelo CPF ou telefone; não grave o número como nome.',true);return undefined;}
+ const matches=exactCustomers(name);if(matches.length>1){toast('Há mais de um cliente com este nome. Selecione o cadastro correto abaixo do campo Cliente.',true);renderSaleCustomerOptions();el.focus();return undefined;}
+ return matches[0]||null;
+}
+function openCustomerSale(cid){
+ const c=customerById(cid);if(!c)return;if(editingSale||document.getElementById('vendaEncomenda')?.checked||window.ckrEncomendaEntregaId?.()){toast('Conclua ou cancele a edição/encomenda atual antes de iniciar outro atendimento.',true);return;}
+ const el=document.getElementById('vendaCliente');if(el.value.trim()&&(el.value.trim()!==c.name||el.dataset.customerId&&el.dataset.customerId!==cid)&&!confirm('Já há um cliente no formulário de venda. Deseja substituí-lo? Os itens e pagamentos serão mantidos.'))return;
+ chooseSaleCustomer(cid);goTo('venda');
+}
+function customerPurchaseHistory(c){
+ const cpf=digits(c.cpf),cpfUnique=cpf.length===11&&(data.customers||[]).filter(x=>digits(x.cpf)===cpf).length===1;
+ const sales=getSales().filter(s=>!s.canceled&&s.movements.every(m=>!m.canceled&&(m.customerId?m.customerId===c.id:cpfUnique&&digits(m.clientCpf)===cpf)));
+ const saleIds=new Set(sales.map(s=>s.id)),returns=(data.movements||[]).filter(m=>m.type==='devolucao'&&!m.canceled&&!m.cancelled&&saleIds.has(m.saleId));
+ const total=sales.reduce((n,s)=>n+s.total,0),returned=returns.reduce((n,m)=>n+Math.abs(Number(m.total||0)),0);
+ return {sales,total,returned};
+}
+function showCustomerHistory(cid){
+ const c=customerById(cid);if(!c)return;const {sales,total,returned}=customerPurchaseHistory(c),dialog=document.getElementById('clienteHistoricoDialog');
+ document.getElementById('clienteHistoricoNome').textContent=c.name;
+ document.getElementById('clienteHistoricoResumo').textContent=`${sales.length} compra(s) · Vendas: ${money(total)} · Devoluções vinculadas: ${money(returned)} · Líquido: ${money(total-returned)}${sales.length?' · Última compra: '+localDateKey(sales[0].date).split('-').reverse().join('/'):''}`;
+ document.getElementById('clienteHistoricoLinhas').innerHTML=sales.map(s=>`<tr><td>${esc(localDateKey(s.date).split('-').reverse().join('/'))}</td><td>${esc(s.id)}</td><td>${s.items.map(i=>esc(i.quantity+' × '+i.name)).join('<br>')}</td><td>${esc(money(s.total))}</td></tr>`).join('')||'<tr><td colspan="4">Nenhuma compra com vínculo individual encontrado.</td></tr>';
+ const rs=(data.receivables||[]).filter(r=>!r.canceled&&!r.paid&&(r.customerId?r.customerId===c.id:sales.some(s=>s.id===r.saleId)));
+ document.getElementById('clienteHistoricoReceber').textContent='Promissórias em aberto: '+money(rs.reduce((n,r)=>n+Math.max(0,Number(r.amount||0)-Number(r.received||0)),0));
+ if(!dialog.open)dialog.showModal();
+}
 function renderCustomers(){
- const customers=data.customers||[],q=(document.getElementById('buscaCliente')?.value||'').trim().toLowerCase();
- const qd=digits(q);
- const filtered=customers.filter(c=>[c.name,c.cpf,c.phone,c.city,c.state].some(v=>String(v||'').toLowerCase().includes(q))||(qd&&[c.cpf,c.phone].some(v=>digits(v).includes(qd)))).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
- document.getElementById('listaClientes').innerHTML=filtered.map(c=>`<tr><td><span class="product-name">${esc(c.name)}</span></td><td>${esc(c.cpf||'—')}</td><td>${esc(c.phone||'—')}</td><td>${esc([c.city,c.state].filter(Boolean).join(' / ')||'—')}</td><td><button class="row-action" data-customer-edit="${esc(c.id)}">Editar</button><button class="row-action delete" data-customer-delete="${esc(c.id)}">Excluir</button></td></tr>`).join('');
+ const customers=data.customers||[],q=(document.getElementById('buscaCliente')?.value||'').trim(),order=document.getElementById('ordemCliente')?.value||'recent';
+ const filtered=customerOrder(order).filter(c=>customerSearchMatch(c,q));
+ document.getElementById('listaClientes').innerHTML=filtered.map(c=>`<tr><td><span class="product-name">${esc(c.name)}</span></td><td>${esc(customerDateLabel(c))}</td><td>${esc(c.cpf||'—')}</td><td>${esc(c.phone||'—')}</td><td>${esc([c.city,c.state].filter(Boolean).join(' / ')||'—')}</td><td><button type="button" class="row-action" data-customer-sale="${esc(c.id)}">Registrar venda</button><button type="button" class="row-action" data-customer-history="${esc(c.id)}">Histórico</button><button type="button" class="row-action" data-customer-edit="${esc(c.id)}">Editar</button><button type="button" class="row-action delete" data-customer-delete="${esc(c.id)}">Excluir</button></td></tr>`).join('');
  document.getElementById('semClientes').style.display=filtered.length?'none':'block';
  document.getElementById('clienteSubtitulo').textContent=`${filtered.length} ${filtered.length===1?'cliente encontrado':'clientes encontrados'}`;
  document.getElementById('clientesSugestoes').innerHTML=customers.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(c=>`<option value="${esc(c.name)}"></option>`).join('');
+ renderSaleCustomerOptions();
 }
 const customerFields={name:'clienteNome',cep:'clienteCep',street:'clienteLogradouro',number:'clienteNumero',complement:'clienteComplemento',neighborhood:'clienteBairro',city:'clienteCidade',state:'clienteEstado',cpf:'clienteCpf',phone:'clienteTelefone'};
 function readCustomerForm(){const c={};for(const [key,field] of Object.entries(customerFields))c[key]=document.getElementById(field).value.trim();c.state=c.state.toUpperCase();return c;}
-function fillCustomerForm(c){for(const [key,field] of Object.entries(customerFields))document.getElementById(field).value=c[key]||'';document.getElementById('formClienteTitulo').textContent='Editar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar alterações';document.getElementById('cancelarClienteEdicao').hidden=false;document.getElementById('formCliente').scrollIntoView({behavior:'smooth',block:'start'});}
+function fillCustomerForm(c){document.getElementById('clienteCadastroSucesso').hidden=true;for(const [key,field] of Object.entries(customerFields))document.getElementById(field).value=c[key]||'';document.getElementById('formClienteTitulo').textContent='Editar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar alterações';document.getElementById('cancelarClienteEdicao').hidden=false;document.getElementById('formCliente').scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('clienteCpf').addEventListener('input',e=>e.target.value=maskCpf(e.target.value));
 document.getElementById('clienteTelefone').addEventListener('input',e=>e.target.value=maskPhone(e.target.value));
 document.getElementById('clienteCep').addEventListener('input',e=>{const d=digits(e.target.value).slice(0,8);e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;});
@@ -435,17 +492,33 @@ document.getElementById('formCliente').addEventListener('submit',e=>{
  if(c.cpf&&cpfDigits.length!==11){toast('O CPF deve conter 11 números.',true);return;}
  if(c.phone&&phoneDigits.length<10){toast('Confira o telefone informado.',true);return;}
  if(c.cpf&&(data.customers||[]).some(x=>x.id!==editingCustomerId&&digits(x.cpf)===cpfDigits)){toast('Já existe um cliente cadastrado com este CPF.',true);return;}
- if(editingCustomerId){const old=customerById(editingCustomerId);if(!old)return;Object.assign(old,c);toast('Cadastro do cliente atualizado.');}
- else{c.id=id();data.customers.push(c);toast('Cliente cadastrado com sucesso.');}
- if(saveData())resetCustomerForm();
+ const possible=(data.customers||[]).filter(x=>x.id!==editingCustomerId&&(fold(x.name).trim()===fold(c.name).trim()||(phoneDigits.length>=10&&digits(x.phone)===phoneDigits)));
+ if(possible.length){const dialog=document.getElementById('clienteDuplicadoDialog');document.getElementById('clienteDuplicadoLinhas').innerHTML=possible.slice(0,10).map(x=>`<li><b>${esc(x.name)}</b><br><small>${esc(customerIdentity(x))}</small></li>`).join('');pendingCustomerDuplicate={record:c,editId:editingCustomerId};dialog.showModal();return;}
+ saveCustomerRecord(c);
 });
+let pendingCustomerDuplicate=null;
+function saveCustomerRecord(c){
+ const wasEdit=!!editingCustomerId;
+ if(wasEdit){const old=customerById(editingCustomerId);if(!old)return;Object.assign(old,c);c.id=old.id;}
+ else{c.id=id();c.createdAt=new Date().toISOString();data.customers.push(c);}
+ if(saveData()){resetCustomerForm();if(!wasEdit){document.getElementById('buscaCliente').value='';document.getElementById('ordemCliente').value='recent';renderCustomers();const box=document.getElementById('clienteCadastroSucesso');box.hidden=false;document.getElementById('clienteCadastroSucessoNome').textContent=c.name;document.getElementById('clienteCadastroVenda').dataset.customerSale=c.id;}toast(wasEdit?'Cadastro do cliente atualizado.':'Cliente cadastrado com sucesso.');}
+}
+document.getElementById('clienteDuplicadoContinuar').addEventListener('click',()=>{const pending=pendingCustomerDuplicate;pendingCustomerDuplicate=null;document.getElementById('clienteDuplicadoDialog').close();if(pending&&pending.editId===editingCustomerId)saveCustomerRecord(pending.record);});
+document.getElementById('clienteDuplicadoDialog').addEventListener('close',()=>{pendingCustomerDuplicate=null;});
 document.getElementById('cancelarClienteEdicao').addEventListener('click',resetCustomerForm);
 document.getElementById('limparClienteBtn').addEventListener('click',()=>{resetCustomerForm();const b=document.getElementById('buscaCliente');b.value='';renderCustomers();document.getElementById('clienteNome').focus();});
 document.getElementById('buscaCliente').addEventListener('input',renderCustomers);
+document.getElementById('ordemCliente').addEventListener('change',renderCustomers);
+document.getElementById('clienteCadastroVenda').addEventListener('click',e=>openCustomerSale(e.currentTarget.dataset.customerSale));
+document.getElementById('clienteCadastroFechar').addEventListener('click',()=>{document.getElementById('clienteCadastroSucesso').hidden=true;});
+document.getElementById('vendaClientesRecentes').addEventListener('click',e=>{const btn=e.target.closest('[data-sale-customer]');if(btn)chooseSaleCustomer(btn.dataset.saleCustomer);});
+document.getElementById('formVenda').addEventListener('reset',()=>{const el=document.getElementById('vendaCliente');delete el.dataset.customerId;delete el.dataset.selectedName;queueMicrotask(renderSaleCustomerOptions);});
 document.getElementById('listaClientes').addEventListener('click',e=>{
  const edit=e.target.dataset.customerEdit,del=e.target.dataset.customerDelete;
+ if(e.target.dataset.customerSale)openCustomerSale(e.target.dataset.customerSale);
+ if(e.target.dataset.customerHistory)showCustomerHistory(e.target.dataset.customerHistory);
  if(edit){const c=customerById(edit);if(c){editingCustomerId=c.id;fillCustomerForm(c);}}
- if(del){const c=customerById(del);if(!c)return;if(!confirm(`Excluir o cadastro de "${c.name}"? O histórico de vendas será mantido.`))return;data.customers=data.customers.filter(x=>x.id!==del);if(editingCustomerId===del)resetCustomerForm();if(saveData())toast('Cliente excluído.');}
+ if(del){const c=customerById(del);if(!c)return;if(!confirm(`Excluir o cadastro de "${c.name}"? O histórico de vendas será mantido.`))return;data.customers=data.customers.filter(x=>x.id!==del);if(document.getElementById('clienteCadastroVenda').dataset.customerSale===del)document.getElementById('clienteCadastroSucesso').hidden=true;if(editingCustomerId===del)resetCustomerForm();if(saveData())toast('Cliente excluído.');}
 });
 ['produtoCusto','produtoPreco','entradaCusto'].forEach(k=>bindMoneyMask(document.getElementById(k)));
 function resetProductForm(){editingId=null;document.getElementById('formProduto').reset();document.getElementById('produtoEstoque').disabled=false;document.getElementById('produtoEstoque').title='';document.getElementById('produtoCusto').value='0,00';document.getElementById('produtoPreco').value='0,00';document.getElementById('produtoEstoque').value='0';document.getElementById('formProdutoTitulo').textContent='Adicionar produto';document.getElementById('produtoFormCard').style.display='none';document.getElementById('salvarProdutoBtn').textContent='Salvar produto';document.getElementById('cancelarEdicao').hidden=true;lastAutoCode='';document.getElementById('produtoCodigo').value=lastAutoCode=nextProductCode();document.getElementById('produtoData').value=todayISO();window.pfFormReset&&pfFormReset();}
@@ -770,7 +843,7 @@ function updateSalePreview(){
  const t=saleTotals();document.getElementById('subtotalVendaPreview').textContent=money(t.subtotal);document.getElementById('totalVendaPreview').textContent=money(t.total);updatePaymentSummary();
 }
 document.getElementById('vendaProduto').addEventListener('change',()=>{clearVendaDiscount();updateSalePreview();});
-document.getElementById('vendaCliente').addEventListener('input',()=>{clearVendaDiscount();updateSalePreview();});
+document.getElementById('vendaCliente').addEventListener('input',e=>{delete e.target.dataset.customerId;delete e.target.dataset.selectedName;renderSaleCustomerOptions();clearVendaDiscount();updateSalePreview();});
 ['vendaQuantidade','vendaPreco','vendaDescontoReais','vendaDescontoPercentual'].forEach(key=>document.getElementById(key).addEventListener('input',updateSalePreview));
 ['vendaPreco','vendaDescontoReais'].forEach(key=>bindMoneyMask(document.getElementById(key)));bindPercentInput(document.getElementById('vendaDescontoPercentual'));
 ['vendaPreco','vendaDescontoReais'].forEach(key=>document.getElementById(key).addEventListener('money-mask-updated',updateSalePreview));
@@ -798,7 +871,8 @@ function receiptWhatsappText(receipt){
 // Sugere o telefone do cliente cadastrado; números com 10 ou 11 dígitos recebem o código do Brasil (55) automaticamente.
 function sendReceiptWhatsapp(receipt){
  if(!receipt)return;
- const cust=findCustomerForSale(receipt.client,''),suggested=cust?digits(cust.phone):'';
+ const cid=receipt.customerId||(data.movements||[]).find(m=>m.type==='venda'&&(m.saleId||m.id)===receipt.id)?.customerId;
+ const cust=cid?customerById(cid):null,suggested=cust?digits(cust.phone):'';
  const phone=prompt('Digite o WhatsApp do cliente com DDD (somente números), ou deixe vazio para escolher uma conversa:',suggested);
  if(phone===null)return;
  let number=phone.replace(/\D/g,'');
@@ -815,7 +889,7 @@ function receiptFromSale(s){
  // Vendas novas guardam a observação separada; as antigas têm que ser extraídas do texto de detalhes.
  let note=ref.note;
  if(note===undefined){note=String(ref.details||'').split(' · ').filter(part=>!/^(Cliente:|Venda |Subtotal:|Desconto total:|Pagamentos:|Item \d+\/\d+|Venda editada|PDV|Troco:)/.test(part)).join(' · ');}
- return {id:s.id,date:s.date,client:s.client,note:note||'',items:s.items,subtotal,discount:Math.max(0,round2(subtotal-s.total)),total:s.total,payments:s.payments||[]};
+ return {id:s.id,date:s.date,client:s.client,customerId:s.customerId,note:note||'',items:s.items,subtotal,discount:Math.max(0,round2(subtotal-s.total)),total:s.total,payments:s.payments||[]};
 }
 document.getElementById('baixarReciboPdf').addEventListener('click',()=>{if(lastReceipt)createReceiptPdf(lastReceipt);});
 document.getElementById('enviarReciboWhatsapp').addEventListener('click',()=>sendReceiptWhatsapp(lastReceipt));
@@ -866,9 +940,9 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  const wasEditing=!!editingSale;
  const saleId=wasEditing?editingSale.saleId:Date.now().toString(36).toUpperCase();
  const date=saleDateISO('vendaData',wasEditing?editingSale.date:null);
- const customer=findCustomerForSale(client,'');
+ const customer=resolveSaleCustomer();if(customer===undefined)return;
  const detailPrefix=[client?`Cliente: ${client}`:'',`Venda ${saleId}`,wasEditing?'Venda editada':'',`Subtotal: ${money(totals.subtotal)}`,discount?`Desconto total: ${money(discount)}`:'',`Pagamentos: ${paymentDetails}`,change?`Troco: ${money(change)}${trocoInfo?' (sai de '+CHANGE_ACC_NAME[trocoInfo.from]+')':''}`:'',note].filter(Boolean).join(' · ');
- const snapshot={id:saleId,date,client,note,items:receiptItems,subtotal:totals.subtotal,discount,total:totals.total,payments:fin.payments,paid:received,change};
+ const snapshot={id:saleId,date,client,customerId:customer?.id||'',note,items:receiptItems,subtotal:totals.subtotal,discount,total:totals.total,payments:fin.payments,paid:received,change};
  // A partir daqui os dados são alterados (todas as validações já passaram).
  let insertAt=0;
  if(wasEditing){
@@ -963,7 +1037,7 @@ function getSales(){
   s.edited=s.movements.some(m=>m.editedAt);
   s.taxNoteId=(s.movements.find(m=>m.taxNoteId)||{}).taxNoteId||'';
   s.taxNote=s.taxNoteId?((data.taxNotes||[]).find(n=>n.id===s.taxNoteId)||null):null; // nota de "Informações de imposto" (lida ao vivo)
-  const cust=findCustomerForSale(s.client,s.customerId);
+  const cust=s.customerId?customerById(s.customerId):null;
   s.cpf=s.clientCpf||(cust&&cust.cpf)||'';
   s.items=s.movements.slice().reverse().map(m=>{
    const qty=Number(m.quantity||0),unit=numOrNaN(m.unitPrice);
@@ -1044,14 +1118,14 @@ function startSaleEdit(saleId){
   editChangeFrom=refChange.changeFrom;
  }
  const qtyByProduct={};s.movements.forEach(m=>{qtyByProduct[m.productId]=(qtyByProduct[m.productId]||0)+Number(m.quantity||0);});
- editingSale={saleId:s.id,date:s.date,qtyByProduct};
+ editingSale={saleId:s.id,date:s.date,qtyByProduct,client:s.client,customerId:s.customerId};
  if(window.ckrTaxNoteSet)window.ckrTaxNoteSet('venda',s.taxNoteId);
  const ref=s.movements[0],fmt=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  saleCart=s.items.map(i=>({productId:i.productId,name:i.name,quantity:i.quantity,price:Math.round(i.price*100)/100,cost:Number.isFinite(numOrNaN(i.cost))?Number(i.cost):Number((productById(i.productId)||{}).cost||0)}));
  // Observação: vendas novas guardam a nota separada; as antigas têm que ser extraídas do texto de detalhes.
  let note=ref.note;
  if(note===undefined){note=String(ref.details||'').split(' · ').filter(part=>!/^(Cliente:|Venda |Subtotal:|Desconto total:|Pagamentos:|Item \d+\/\d+)/.test(part)).join(' · ');}
- document.getElementById('vendaCliente').value=s.client;
+ setSaleCustomer(s.client,s.customerId);
  document.getElementById('vendaObs').value=note||'';
  document.getElementById('vendaBuscaProduto').value='';renderVendaProdutoSelect(false);document.getElementById('vendaProduto').value='';document.getElementById('vendaQuantidade').value='';document.getElementById('vendaPreco').value='';delete document.getElementById('vendaPreco').dataset.productId;
  document.getElementById('vendaData').value=localDateKey(s.date);document.getElementById('vendaDescontoReais').value=Number(ref.discountCash)>0?fmt(ref.discountCash):'';
