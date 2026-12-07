@@ -82,6 +82,7 @@ window.ckrEncomendaSubmit=function(){
  if(saleCart.some(x=>x.groupKey))return err('Para uma encomenda, remova os itens agrupados do carrinho e selecione os códigos exatos no modo Encomenda.');
  const client=$('vendaCliente').value.trim();
  if(!client)return err('Informe o cliente da encomenda.');
+ const customer=resolveSaleCustomer();if(customer===undefined)return true;
  const t=saleTotals();
  if(!(t.total>0))return err('O total da encomenda precisa ser maior que zero.');
  const pays=readPayments();
@@ -106,7 +107,7 @@ window.ckrEncomendaSubmit=function(){
  }
  const date=saleDateISO('vendaData',old?.date);if(old&&localDateKey(date)!==localDateKey(old.date)&&!confirm('Corrigir a data original da contratação? Os indicadores comerciais serão recalculados.'))return true;
  const payments=pays.map((p,i)=>({...p,...enrichPayment(p),id:id(),date:p.paidDate||(old&&old.payments&&old.payments[i]&&old.payments[i].date)||date,by}));
- const base={client,note:$('vendaObs').value.trim(),eta:$('vendaEncPrevisao').value||'',items,subtotal:t.subtotal,discountCash:t.discountCash,discountPercent:t.discountPercent,discount:r2(t.subtotal-t.total),total:t.total,payments};
+ const base={client,customerId:customer?.id||'',note:$('vendaObs').value.trim(),eta:$('vendaEncPrevisao').value||'',items,subtotal:t.subtotal,discountCash:t.discountCash,discountPercent:t.discountPercent,discount:r2(t.subtotal-t.total),total:t.total,payments};
  let o;
  if(old){Object.assign(old,base,{editedAt:now,editedBy:by});o=old;}
  else{o={id:id(),number:list().reduce((n,x)=>Math.max(n,x.number||0),0)+1,date,status:'aberta',createdAt:now,createdBy:by,...base};list().push(o);}
@@ -123,7 +124,7 @@ window.ckrValidarEntrega=function(totals,client,payments){
  if(!pending||isOn()||editingSale)return true;
  const o=list().find(x=>x.id===pending.id&&x.status==='aberta');if(!o){toast('Encomenda não está aberta.',true);return false;}
  const signature=items=>items.map(x=>[x.productId,Number(x.quantity),Number(x.price)].join('|')).sort().join(';');
- if(signature(o.items)!==signature(saleCart)||Math.abs(Number(o.total)-totals.total)>.009||String(o.client).trim()!==client){toast('Para alterar cliente, itens ou valor, edite primeiro a encomenda original. Depois registre a entrega.',true);return false;}
+ if(signature(o.items)!==signature(saleCart)||Math.abs(Number(o.total)-totals.total)>.009||String(o.client).trim()!==client||(o.customerId&&resolveSaleCustomer()?.id!==o.customerId)){toast('Para alterar cliente, itens ou valor, edite primeiro a encomenda original. Depois registre a entrega.',true);return false;}
  const d=$('vendaData').value;if(!d||d<localDateKey(commercialDate(o.date))||d>todayISO()){toast('Informe a data efetiva da entrega, entre a contratação e hoje.',true);return false;}
  for(const [i,original] of (o.payments||[]).entries()){
   const key='enc-'+o.id+'-'+i,matches=payments.filter(x=>x.preorderPaymentKey===key);
@@ -152,7 +153,7 @@ function load(o,deliver){
  if(deliver&&!ready(o)&&!confirm('O estoque ainda não tem todas as unidades desta encomenda.\n\nAntes de confirmar a venda, dê entrada do produto em "Entrada de estoque". Abrir mesmo assim?'))return;
  saleCart=lines;pending={id:o.id};
  $('vendaEncomenda').checked=!deliver;
- $('vendaCliente').value=o.client;$('vendaObs').value=o.note||'';
+ setSaleCustomer(o.client,o.customerId||'');$('vendaObs').value=o.note||'';
  $('vendaDescontoReais').value=fmtOpt(o.discountCash);$('vendaDescontoPercentual').value=fmtOpt(o.discountPercent);
  $('vendaEncPrevisao').value=o.eta||'';
  $('vendaData').value=deliver?todayISO():localDateKey(o.date);
