@@ -228,7 +228,7 @@ function observarFim(id,o){
 function init(){
   bindMoneyMask($('impValor'));
   $('vendaImposto').addEventListener('click',()=>clicarBotao('venda'));
-  $('pdvImposto').addEventListener('click',()=>clicarBotao('pdv'));
+
   $('impNova').addEventListener('click',()=>abrir('painel'));
   $('impFechar').addEventListener('click',fechar);
   $('impostoModal').addEventListener('click',e=>{if(e.target===$('impostoModal'))fechar();});
@@ -297,9 +297,8 @@ function init(){
   });
   // Nova venda = nova nota: zera ao concluir a venda ou ao salvá-la como orçamento.
   observarFim('reciboAcoes','venda');
-  observarFim('pdvPos','pdv');
   $('salvarOrcamentoVenda').addEventListener('click',()=>setTimeout(()=>{if(!saleCart.length)atual.venda=null;},300));
-  $('pdvOrcamento').addEventListener('click',()=>setTimeout(()=>{if(/^R\$\s?0,00$/.test($('pdvTotal').textContent.trim()))atual.pdv=null;},300));
+
 }
 init();
 
