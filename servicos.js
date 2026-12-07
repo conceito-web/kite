@@ -105,7 +105,7 @@ function abrir(clienteInputId,saleId=''){
  $('svcData').value=todayISO();
  const c=$(clienteInputId),sale=saleId?getSales().find(s=>String(s.id)===String(saleId)&&!s.canceled):null;if(sale)$('svcCliente').value=sale.client||'';else if(c&&c.value.trim())$('svcCliente').value=c.value.trim();
  preencherVendas(sale?sale.id:'');
- suggestFactory(sale?sale.payments:clienteInputId==='pdvCliente'?window.ckrPdvServicePayments?.():clienteInputId==='vendaCliente'?readPayments():[]);
+ suggestFactory(sale?sale.payments:clienteInputId==='vendaCliente'?readPayments():[]);
  sync();renderLista();
  $('svcModal').hidden=false;
  setTimeout(()=>$('svcDesc').focus(),50);
@@ -181,7 +181,7 @@ function renderLista(){
 
 // Coloca o quadradinho "Serviço" ao lado do Lucro (%) do PDV e de Registrar venda.
 function instalar(){
- [['vendaLucroPct','vendaCliente'],['pdvLucroPct','pdvCliente']].forEach(([lucroId,clienteId])=>{
+ [['vendaLucroPct','vendaCliente']].forEach(([lucroId,clienteId])=>{
   const strong=$(lucroId);if(!strong||strong.dataset.svc)return;
   strong.dataset.svc='1';
   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap';
