@@ -1277,3 +1277,6 @@ select.dre-sel{max-width:100%;min-height:36px;margin:2px 6px 2px 0;border:1px so
 .sidebar .nav-group-items .nav-link:not(.active):hover,.sidebar .nav-group-items .nav-link:not(.active):focus-visible{color:#1d49ae;background:#eaf0ff;}
 .sidebar .nav-group-items .nav-link:not(.active) .nav-icon{color:#496580;}
 .sidebar .nav-group-items .nav-link:not(.active) .nav-count{color:#24364d;background:#e8eef6;}
+
+/* v149 — clientes */
+.ckr-client-sort{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:0 0 14px}.ckr-client-sort .field{min-width:175px}.ckr-client-success{background:#eef8f0;border:1px solid #c3e1c8;border-radius:10px;padding:14px;margin-top:14px;color:#245b35}.ckr-client-success[hidden]{display:none}.ckr-client-success .form-actions{margin-top:10px}.ckr-client-picks{display:grid;gap:5px}.ckr-client-pick{text-align:left;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:38px;padding:8px!important}.ckr-client-pick small{font-size:11px;opacity:.8;overflow-wrap:anywhere}.ckr-client-dialog{width:min(820px,94vw);max-width:94vw;max-height:85vh;overflow:auto;border:1px solid #cbd5e1;border-radius:14px;padding:20px;background:#fff;color:#1f2a44}.ckr-client-dialog::backdrop{background:#0f172a80}
