@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • Gestão de Estoque</title>
-  <link rel="stylesheet" href="style.css?v=148">
+  <link rel="stylesheet" href="style.css?v=149">
 <style id="conceito-alert-style-v112-2">
 
 /* CONCEITO v112.2 — Visual correto para o HTML gerado pelo painel.
@@ -608,10 +608,13 @@
               <label class="field">Telefone<input id="clienteTelefone" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="(00) 00000-0000"></label>
               <div class="form-actions field-wide"><button class="button button-primary" id="salvarClienteBtn" type="submit">Salvar cliente</button><button class="button button-light" id="cancelarClienteEdicao" type="button" hidden>Cancelar edição</button></div>
             </form>
+            <div id="clienteCadastroSucesso" class="ckr-client-success" hidden><b>Cliente cadastrado: <span id="clienteCadastroSucessoNome"></span></b><div class="form-actions"><button type="button" class="button button-primary" id="clienteCadastroVenda">Registrar venda</button><button type="button" class="button button-light" id="clienteCadastroFechar">Novo cliente</button></div></div>
           </section>
           <section class="surface list-surface">
             <div class="surface-heading responsive-heading"><div><h2>Clientes cadastrados</h2><p id="clienteSubtitulo">Todos os clientes</p></div><div class="search-box"><span>⌕</span><input id="buscaCliente" type="search" placeholder="Buscar nome, CPF ou telefone..."></div></div>
-            <div class="table-wrap"><table><thead><tr><th>NOME</th><th>CPF</th><th>TELEFONE</th><th>CIDADE / UF</th><th>AÇÕES</th></tr></thead><tbody id="listaClientes"></tbody></table></div>
+            <div class="ckr-client-sort"><label class="field">Ordenar por<select id="ordemCliente"><option value="recent">Mais recentes</option><option value="az">Nome (A–Z)</option><option value="old">Mais antigos</option></select></label><small class="pay-hint">A ordem de cadastro usa a sequência de armazenamento; datas antigas são exibidas quando registradas.</small></div>
+            <div class="table-wrap"><table><thead><tr><th>NOME</th><th>CADASTRO</th><th>CPF</th><th>TELEFONE</th><th>CIDADE / UF</th><th>AÇÕES</th></tr></thead><tbody id="listaClientes"></tbody></table></div>
+            <dialog id="clienteDuplicadoDialog" class="ckr-client-dialog"><h2>Possível cadastro duplicado</h2><p>Já existem clientes com nome ou telefone semelhante. Confira os dados antes de prosseguir.</p><ul id="clienteDuplicadoLinhas"></ul><div class="form-actions"><form method="dialog"><button class="button button-light" type="submit">Voltar e conferir</button></form><button id="clienteDuplicadoContinuar" class="button button-primary" type="button">Continuar cadastro</button></div></dialog><dialog id="clienteHistoricoDialog" class="ckr-client-dialog"><div class="surface-heading"><div><h2 id="clienteHistoricoNome">Histórico de compras</h2><p id="clienteHistoricoResumo"></p><p id="clienteHistoricoReceber"></p></div><form method="dialog"><button class="button button-light" type="submit">Fechar</button></form></div><p class="pay-hint">Somente vendas com identificação individual (ID ou CPF inequívoco); vendas antigas sem vínculo e devoluções sem vínculo não são atribuídas pelo nome.</p><div class="table-wrap"><table><thead><tr><th>DATA</th><th>VENDA</th><th>PRODUTOS</th><th>VALOR</th></tr></thead><tbody id="clienteHistoricoLinhas"></tbody></table></div></dialog>
             <div id="semClientes" class="empty-state"><div class="empty-symbol">♙</div><b>Nenhum cliente cadastrado</b><p>Use o formulário acima para cadastrar seu primeiro cliente.</p></div>
           </section>
         </section>
@@ -648,7 +651,8 @@
                 <div class="table-wrap"><table class="cart-table"><thead><tr><th>PRODUTO</th><th>QTD.</th><th>UNITÁRIO</th><th>TOTAL</th><th></th></tr></thead><tbody id="carrinhoLinhas"><tr><td colspan="5" class="cart-empty">O carrinho está vazio.</td></tr></tbody></table></div>
               </section>
               <label class="field">Data da venda<input id="vendaData" type="date"></label>
-              <label class="field">Cliente (obrigatório)<input id="vendaCliente" required maxlength="150" list="clientesSugestoes" placeholder="Digite as primeiras letras e selecione"><datalist id="clientesSugestoes"></datalist></label>
+              <label class="field">Cliente (obrigatório)<input id="vendaCliente" required maxlength="150" autocomplete="off" placeholder="Pesquisar nome, CPF ou telefone"><datalist id="clientesSugestoes"></datalist></label>
+              <div class="ckr-client-suggestions"><p class="pay-hint" id="vendaClienteStatus">Últimos cinco clientes cadastrados</p><div id="vendaClientesRecentes" class="ckr-client-picks"></div></div>
               <div class="sale-discounts" style="grid-template-columns:repeat(3,minmax(0,1fr))">
                 <label class="field">Desconto em reais (R$)<input id="vendaDescontoReais" type="text" inputmode="numeric" autocomplete="off" value="" placeholder="0,00"></label>
                 <label class="field">Desconto (%)<input id="vendaDescontoPercentual" type="text" inputmode="decimal" autocomplete="off" value="" placeholder="0,00"></label>
@@ -1610,9 +1614,9 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" referrerpolicy="no-referrer"></script>
-  <script src="app.js?v=148"></script>
-  <script src="modulos.js?v=148"></script>
-  <script src="encomendas.js?v=148"></script>
+  <script src="app.js?v=149"></script>
+  <script src="modulos.js?v=149"></script>
+  <script src="encomendas.js?v=149"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -1629,7 +1633,7 @@
    ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=148"></script>
+<script src="despesas.js?v=149"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -2000,12 +2004,12 @@
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=148"></script>
-  <script src="impostos.js?v=148"></script>
-  <script src="dre.js?v=148"></script>
-  <script src="fluxo.js?v=148"></script>
-  <script src="dashboard.js?v=148"></script>
-  <script src="contribuicao.js?v=148"></script>
+  <script src="caixa.js?v=149"></script>
+  <script src="impostos.js?v=149"></script>
+  <script src="dre.js?v=149"></script>
+  <script src="fluxo.js?v=149"></script>
+  <script src="dashboard.js?v=149"></script>
+  <script src="contribuicao.js?v=149"></script>
   <script id="pe-calculo-integrado-v1172">
 'use strict';
 /* Conceito v117.1 — Ponto de equilíbrio operacional (consulta e simulação, sem gravação).
@@ -2425,7 +2429,7 @@
 })();
   </script>
 
-<script src="backup_seguro.js?v=148"></script>
+<script src="backup_seguro.js?v=149"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -2873,13 +2877,13 @@
   window.ckrSaudeEstoqueAnalise=calc; // Somente consulta / testes
 })();
 </script>
-<script src="precos.js?v=148"></script>
-<script src="metas.js?v=148"></script>
-<script src="auditoria.js?v=148"></script>
-<script src="comparativo.js?v=148"></script>
-<script src="blu.js?v=148"></script>
-<script src="estoque_estrategico.js?v=148"></script>
-<script src="reserva.js?v=148"></script>
-<script src="servicos.js?v=148"></script>
+<script src="precos.js?v=149"></script>
+<script src="metas.js?v=149"></script>
+<script src="auditoria.js?v=149"></script>
+<script src="comparativo.js?v=149"></script>
+<script src="blu.js?v=149"></script>
+<script src="estoque_estrategico.js?v=149"></script>
+<script src="reserva.js?v=149"></script>
+<script src="servicos.js?v=149"></script>
 </body>
 </html>
