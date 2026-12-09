@@ -456,7 +456,7 @@ function resetForm(){
  legacyText='';compManual=false;$('finComp').value='';renderItems('');
  setPays(null);syncForm();catHint();
 }
-function openForm(){const c=$('finFormCard');c.style.display='';renderSupplierInstallments();c.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('finItem').focus({preventScroll:true}),250);}
+function openForm(){const c=$('finFormCard');c.style.display='';window.ckrUIReveal?.(c);renderSupplierInstallments();c.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('finItem').focus({preventScroll:true}),250);}
 function closeForm(){$('finFormCard').style.display='none';resetForm();}
 function fillForm(x){
  lateFeeDraft=null;editId=x.id;syncCats();
