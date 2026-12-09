@@ -895,7 +895,7 @@ document.getElementById('baixarReciboPdf').addEventListener('click',()=>{if(last
 document.getElementById('enviarReciboWhatsapp').addEventListener('click',()=>sendReceiptWhatsapp(lastReceipt));
 document.getElementById('formVenda').addEventListener('submit',e=>{
  e.preventDefault();
- if(window.ckrEncomendaSubmit&&window.ckrEncomendaSubmit())return; // modo Encomenda: só guarda, não baixa estoque
+ if(window.ckrEncomendaOn?.()&&window.ckrQuoteIsPending?.()){toast('Desvincule o orçamento antes de registrar encomenda.',true);return;}if(window.ckrEncomendaSubmit&&window.ckrEncomendaSubmit())return; // modo Encomenda: só guarda, não baixa estoque
  if(!saleCart.length){toast('Adicione pelo menos um produto ao carrinho antes de confirmar.',true);return;}
  const client=document.getElementById('vendaCliente').value.trim();
  if(!client){toast('Informe o cliente para registrar a venda.',true);document.getElementById('vendaCliente').focus();return;}
@@ -925,9 +925,10 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
   ci.cp.amount=Math.round((ci.cp.amount-change)*100)/100;
   for(let i=payments.length-1;i>=0;i--)if(payments[i].amount<=0.009)payments.splice(i,1);
  }else if(Math.abs(received-totals.total)>0.009){toast(`Os pagamentos devem somar exatamente ${money(totals.total)}. Saldo: ${money(totals.total-received)}.`,true);return;}
+ if(window.ckrQuoteValidateSale&&!window.ckrQuoteValidateSale(totals,payments))return;
  const paymentDetails=payments.map(payLabel).join(' | ');
  const discount= Math.round((totals.subtotal-totals.total)*100)/100;let allocated=0;
- const receiptItems=saleLines.map((item,index)=>{const raw=Math.round(item.quantity*item.price*100)/100;let lineTotal;if(index===saleLines.length-1)lineTotal=Math.round((totals.total-allocated)*100)/100;else{lineTotal=totals.subtotal?Math.round(raw*(totals.total/totals.subtotal)*100)/100:0;allocated+=lineTotal;}return {...item,lineTotal};});
+ const qLineTotals=window.ckrQuoteLineTotals?.(saleLines,totals);const receiptItems=saleLines.map((item,index)=>{const raw=Math.round(item.quantity*item.price*100)/100;let lineTotal;if(qLineTotals)lineTotal=qLineTotals[index];else if(index===saleLines.length-1)lineTotal=Math.round((totals.total-allocated)*100)/100;else{lineTotal=totals.subtotal?Math.round(raw*(totals.total/totals.subtotal)*100)/100:0;allocated+=lineTotal;}return {...item,lineTotal};});
  if(window.ckrValidarEntrega&&!window.ckrValidarEntrega(totals,client,payments))return;
  // Edição da venda entregue: preserve os pagamentos antecipados já transferidos.
  if(editingSale){const saved=oldMovements[0]?.payments||[];for(const original of saved.filter(x=>x.preorderPaymentKey)){
@@ -1105,7 +1106,7 @@ function startSaleEdit(saleId){
  if(!hasFullAccess()){toast('Seu perfil não tem permissão para editar vendas.',true);return;}
  const s=getSales().find(x=>x.id===saleId);if(!s||s.canceled)return;
  if(!editingSale&&saleCart.length&&!confirm('O carrinho da venda em andamento será substituído pelos itens desta venda. Continuar?'))return;
- const refChange=s.movements[0],editPayments=s.payments.map(p=>({...p}));
+ window.ckrQuoteDetach?.();const refChange=s.movements[0],editPayments=s.payments.map(p=>({...p}));
  let editChangeFrom='dinheiro';
  if(Number(refChange.change)>0&&refChange.changeFrom&&refChange.changeTo){
   const pixA=typeof window.ckrPixConta==='function'?window.ckrPixConta():'nubank';
