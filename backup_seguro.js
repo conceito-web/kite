@@ -103,7 +103,7 @@
    state('Verificando dados, fotos e documentos XML...');
    const pkg=await zipFromSource(data,await photos(),await xmlAll());
    state('Gerando arquivo completo...');const message=await saveZip(pkg,'conceito-backup-completo-'+DATE()+'.zip');
-   state('ZIP preparado: '+countText(pkg.manifest)+'. Guarde-o também fora deste dispositivo.');toast(message);
+   window.ckrUIBackupDone?.();state('ZIP preparado: '+countText(pkg.manifest)+'. Guarde-o também fora deste dispositivo.');toast(message);
   }catch(e){fail(e);}finally{busy=false;}
  };
  window.ckrExportarBackupJson=async()=>{
