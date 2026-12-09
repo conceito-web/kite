@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • Gestão de Estoque</title>
-  <link rel="stylesheet" href="style.css?v=150">
+  <link rel="stylesheet" href="style.css?v=151">
 <style id="conceito-alert-style-v112-2">
 
 /* CONCEITO v112.2 — Visual correto para o HTML gerado pelo painel.
@@ -467,7 +467,7 @@
           <section class="surface due-alert-panel" id="execDuePanel" aria-label="Vencimentos prioritários" aria-live="polite">
             <div class="due-alert-heading"><div><span class="exec-kicker">CONTAS A PAGAR</span><h2>Vencimentos prioritários</h2><p>Boletos, parcelas e despesas em aberto · posição de hoje</p></div><span id="execDueDate" class="due-alert-date"></span></div>
             <div id="execDueGroups" class="due-alert-grid">Carregando vencimentos...</div>
-          </section>
+          </section><section class="surface" id="q151Home" hidden><h2>Acompanhamento comercial</h2><p id="q151HomeText"></p><button class="button button-light" type="button" data-go="orcamentos">Ver orçamentos</button></section>
           <div class="notice notice-local"><span class="notice-icon">i</span><p><b>Dados neste dispositivo.</b> Para transferir entre aparelhos, use <button class="text-button" data-go="backup">Backup e transferência</button>.</p><button class="notice-close" id="closeNotice" aria-label="Fechar aviso">×</button></div>
 
           <div id="executiveDashboard" class="exec-dashboard" aria-label="Painel executivo">
@@ -612,7 +612,7 @@
           <section class="surface list-surface">
             <div class="surface-heading responsive-heading"><div><h2>Clientes cadastrados</h2><p id="clienteSubtitulo">Todos os clientes</p></div><div class="search-box"><span>⌕</span><input id="buscaCliente" type="search" placeholder="Buscar nome, CPF ou telefone..."></div></div>
             <div class="ckr-client-sort"><label class="field">Ordenar por<select id="ordemCliente"><option value="recent">Mais recentes</option><option value="az">Nome (A–Z)</option><option value="old">Mais antigos</option></select></label><small class="pay-hint">A ordem de cadastro usa a sequência de armazenamento; datas antigas são exibidas quando registradas.</small></div>
-            <div class="table-wrap"><table><thead><tr><th>NOME</th><th>CADASTRO</th><th>CPF</th><th>TELEFONE</th><th>CIDADE / UF</th><th>AÇÕES</th></tr></thead><tbody id="listaClientes"></tbody></table></div>
+            <div class="table-wrap"><table><thead><tr><th>NOME</th><th>DATA DE CADASTRO</th><th>CPF</th><th>TELEFONE</th><th>CIDADE / UF</th><th>AÇÕES</th></tr></thead><tbody id="listaClientes"></tbody></table></div>
             <dialog id="clienteDuplicadoDialog" class="ckr-client-dialog"><h2>Possível cadastro duplicado</h2><p>Já existem clientes com nome ou telefone semelhante. Confira os dados antes de prosseguir.</p><ul id="clienteDuplicadoLinhas"></ul><div class="form-actions"><form method="dialog"><button class="button button-light" type="submit">Voltar e conferir</button></form><button id="clienteDuplicadoContinuar" class="button button-primary" type="button">Continuar cadastro</button></div></dialog><dialog id="clienteHistoricoDialog" class="ckr-client-dialog"><div class="surface-heading"><div><h2 id="clienteHistoricoNome">Histórico de compras</h2><p id="clienteHistoricoResumo"></p><p id="clienteHistoricoReceber"></p></div><form method="dialog"><button class="button button-light" type="submit">Fechar</button></form></div><p class="pay-hint">Somente vendas com identificação individual (ID ou CPF inequívoco); vendas antigas sem vínculo e devoluções sem vínculo não são atribuídas pelo nome.</p><div class="table-wrap"><table><thead><tr><th>DATA</th><th>VENDA</th><th>PRODUTOS</th><th>VALOR</th></tr></thead><tbody id="clienteHistoricoLinhas"></tbody></table></div></dialog>
             <div id="semClientes" class="empty-state"><div class="empty-symbol">♙</div><b>Nenhum cliente cadastrado</b><p>Use o formulário acima para cadastrar seu primeiro cliente.</p></div>
           </section>
@@ -1086,7 +1086,7 @@
 <section class="se-section se-control"><div class="se-heading"><div><h2>Planejamento de abastecimento</h2><p id="seDates">—</p></div><span id="seSaved" class="se-tag">Simulação</span></div>
 <div class="se-form"><label>Mês do pedido<input type="month" id="seMonth"></label><label>Prazo da fábrica<select id="seRegime"><option value="exceptional">Excepcional</option><option value="normal">Normal</option></select></label><label>Orçamento de compras (R$)<input id="seBudget" type="number" min="0" step="0.01" placeholder="Ainda não definido"></label><label>Base para distribuição<select id="seBasis"><option value="recommended">Demanda prevista</option><option value="strategic">Metas comerciais</option></select></label></div>
 <div class="se-actions"><button type="button" class="button button-primary" id="seSave">Salvar planejamento</button><button type="button" class="button button-light" id="seRefresh">Atualizar / recarregar</button></div></section>
-<div id="seWarning" class="se-notice" role="status"></div>
+<section class="se-section" id="q151StockDemand"></section><div id="seWarning" class="se-notice" role="status"></div>
 <nav id="seViews" class="se-nav" aria-label="Áreas de gestão de estoque"><button type="button" data-view="overview" class="is-active">Visão executiva</button><button type="button" data-view="performance">Desempenho e ABC</button><button type="button" data-view="aging">Idade dos lotes</button><button type="button" data-view="incoming">A caminho</button><button type="button" data-view="goals">Metas por produto</button><button type="button" data-view="buy">Planejamento de compras</button><button type="button" data-view="config">Configurações</button></nav>
 <section class="se-section se-filter"><label>Buscar modelo ou código<input id="seSearch" type="search" placeholder="Ex.: Freedom, 138X188"></label><label>Filtro de produtos<select id="seFilter"><option value="all">Todos relevantes</option><option value="catalog">Todo o catálogo</option><option value="urgent">Risco de ruptura</option><option value="buy">Reposição sugerida</option><option value="old">Estoque envelhecido</option><option value="review">Dados a conferir</option></select></label></section><div id="seBody"></div></div>
 
@@ -1152,7 +1152,7 @@
 
 <section class="panel" id="panel-precos" aria-labelledby="pc-title">
 <div class="page-heading"><div><p class="eyebrow">CONTROLADORIA · ATENDIMENTO</p><h1 id="pc-title">Política de preços e descontos</h1><p class="subtitle">Escolha os produtos e o pagamento. Consulte os limites antes de negociar.</p></div><div class="page-actions"><button id="pcPrivacy" type="button" class="button button-light" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Ocultar detalhes</span></button><button id="pcReset" type="button" class="button button-light">Nova simulação</button></div></div>
-<div class="pc-top"><section class="surface pc-work"><h2>1. Produtos da negociação</h2><div class="pc-search"><label>Pesquisar por nome ou código<input id="pcSearch" placeholder="Ex.: colchão, base, travesseiro"></label><label>Produto em estoque<select id="pcProduct"></select></label><button id="pcAdd" type="button" class="button button-primary">Adicionar</button></div><div class="pc-table"><table><thead><tr><th>Produto</th><th>Qtd.</th><th>Preço un. (R$)</th><th>Desc. (%)</th><th id="pcCostHead">PEPS / margem</th><th></th></tr></thead><tbody id="pcItems"></tbody></table></div><h2>2. Formas de pagamento</h2><p class="pc-muted">Combine modalidades em percentuais ou valores fixos. No modo em reais, a última forma recebe automaticamente o restante.</p><label class="pc-mode">Distribuição dos pagamentos<select id="pcPayMode"><option value="share">Percentuais (%)</option><option value="amount">Valores em reais (R$)</option></select></label><div id="pcPays"></div><button id="pcAddPay" type="button" class="button button-light">+ Outra forma de pagamento</button><h2>3. Condições da negociação</h2><div class="pc-fields"><label>Desconto adicional sobre os itens (%)<input id="pcDiscount" type="number" min="0" max="100" step="0.01" value="0"></label><label>Entrega cobrada (R$)<input id="pcDelivery" type="number" min="0" step="0.01" value="0"></label></div></section>
+<div class="pc-top"><section class="surface pc-work"><h2>1. Produtos da negociação</h2><div class="pc-search"><label>Pesquisar por nome ou código<input id="pcSearch" placeholder="Ex.: colchão, base, travesseiro"></label><label>Produto em estoque<select id="pcProduct"></select></label><button id="pcAdd" type="button" class="button button-primary">Adicionar</button></div><div class="pc-table"><table><thead><tr><th>Produto</th><th>Qtd.</th><th>Preço un. (R$)</th><th>Desc. (%)</th><th id="pcCostHead">PEPS / margem</th><th></th></tr></thead><tbody id="pcItems"></tbody></table></div><h2>2. Formas de pagamento</h2><p class="pc-muted">Combine modalidades em percentuais ou valores fixos. No modo em reais, a última forma recebe automaticamente o restante.</p><label class="pc-mode">Distribuição dos pagamentos<select id="pcPayMode"><option value="share">Percentuais (%)</option><option value="amount">Valores em reais (R$)</option></select></label><div id="pcPays"></div><button id="pcAddPay" type="button" class="button button-light">+ Outra forma de pagamento</button><h2>3. Condições da negociação</h2><div class="pc-fields"><label>Desconto adicional sobre os itens (%)<input id="pcDiscount" type="number" min="0" max="100" step="0.01" value="0"></label><label>Entrega cobrada (R$)<input id="pcDelivery" type="number" min="0" step="0.01" value="0"></label></div><div class="q151-actions"><button id="q151AddCondition" class="button button-light" type="button">Guardar condição simulada</button><button id="q151Quote" class="button button-primary" type="button">Gerar orçamento</button><button id="q151Direct" class="button button-light" type="button">Registrar venda</button></div><div id="q151Draft" aria-live="polite"></div></section>
 <aside class="surface pc-result" id="pcResultBox" data-state="neutral"><p class="eyebrow">PARECER COMERCIAL · <span id="pcPolicyMonth"></span></p><h2 id="pcStatus" aria-live="polite">Aguardando produtos</h2><div id="pcPrivateIndicator" class="pc-private-indicator" hidden data-state="neutral"><strong id="pcPrivateLabel">Preencha os dados</strong><small id="pcPrivateHint">Valor final com desconto e entrega</small><b id="pcPrivateTotal">—</b></div><div class="pc-sensitive"><p id="pcNotice" role="status"></p><div class="pc-limit pc-ideal"><small>DESCONTO MÁXIMO RECOMENDADO · PEPS</small><strong id="pcMax0">—</strong><span>Preço ideal: <b id="pcLimit0">—</b></span></div><div class="pc-total"><span>Valor final com entrega</span><strong id="pcTotal">—</strong><small>Desconto total sobre mercadorias: <b id="pcActualDiscount">—</b></small><small>Diferença para o preço recomendado: <b id="pcGap">—</b></small><small>Margem de contribuição: <b id="pcMargin">—</b></small><small id="pcMCBox">Contribuição em reais: <b id="pcMC">—</b></small></div><div class="pc-limit"><small>REFERÊNCIA DE EQUILÍBRIO</small><strong id="pcMax1">—</strong><span>Preço de equilíbrio: <b id="pcLimit1">—</b></span></div><div class="pc-limit pc-critical"><small>LIMITE ABSOLUTO · EXCEÇÃO</small><strong id="pcMax2">—</strong><span>Preço sem contribuição: <b id="pcLimit2">—</b></span></div><div class="pc-limit"><small>NEGOCIAÇÃO EXCEPCIONAL · MENOR CUSTO DISPONÍVEL</small><strong id="pcCheapMax">—</strong><span>Preço de referência para margem ideal: <b id="pcCheapLimit">—</b></span><p id="pcCheapWarn" class="pc-muted"></p></div><p class="pc-muted">Preços incluem entrega. Descontos máximos sobre as mercadorias. Em percentuais, mantêm as proporções; em reais, mantêm os valores fixos e ajustam o restante. O equilíbrio é uma referência mensal, não garantia de lucro.</p><details><summary>Detalhes do pagamento</summary><p>Taxa ponderada: <b id="pcFees">—</b></p><p>Crédito vinculado à fábrica: <b id="pcCredit">—</b> (não é despesa).</p></details></div></aside></div>
 <section class="surface pc-planning"><h2>Planejamento mensal</h2><label>Mês da política<input id="pcMonth" type="month"></label><p id="pcPlanSummary"></p><p id="pcSaved" class="pc-muted"></p><details id="pcAdmin"><summary>Configurações administrativas</summary><p class="pc-muted">Referência: vendas contratadas não canceladas, incluindo encomendas sem duplicidade, menos movimentos de devolução do mesmo mês anterior. A referência de dezembro/2026 foi conferida no backup enviado. Confira a base comercial antes de salvar.</p><div class="pc-fields"><label>Faturamento do mesmo mês anterior (R$)<input id="pc_base" type="number" step=".01" min="0"></label><label>Crescimento (%)<input id="pc_growth" type="number" step=".01"></label><label>Orçamento operacional (R$)<input id="pc_fixed" type="number" min="0" step=".01"></label><label>Lucro desejado (%)<input id="pc_profit" type="number" min="0" max="99" step=".01"></label><label>Simples manual (%) — vazio = automático<input id="pc_tax" type="number" min="0" max="99" step=".01"></label></div><button id="pcSave" type="button" class="button button-primary">Salvar política mensal</button></details><p class="pc-muted">Simulação sem registrar venda. Não contempla comissão, reposição, manutenção ou risco de inadimplência. Combustível incluído no orçamento de referência.</p></section></section>
         <section class="panel" id="panel-metas" aria-labelledby="metasTitle">
@@ -1362,13 +1362,15 @@
           <section class="surface form-surface">
             <div class="surface-heading"><div><h2>Relatório do mês</h2><p>Os números consideram os orçamentos criados no mês escolhido. Deixe vazio para ver todos.</p></div></div>
             <div class="form-grid"><label class="field">Mês<input type="month" id="orcMes"></label><label class="field">Validade padrão (dias)<input type="number" id="orcValidade" min="1" max="365" step="1"></label></div>
-            <div id="orcResumo"></div>
+            <div id="orcResumo"></div><div id="q151Funnel"></div>
           </section>
           <section class="surface">
-            <div class="surface-heading"><div><h2>Lista de orçamentos</h2></div></div>
-            <div class="table-wrap"><table><thead><tr><th>Nº</th><th>DATA</th><th>CLIENTE</th><th>TOTAL</th><th>SITUAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="orcLista"></tbody></table></div>
+            <div class="surface-heading"><div><h2>Lista de orçamentos</h2></div><button type="button" class="button button-primary" data-go="precos">Nova negociação na PPD</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Nº</th><th>DATA</th><th>CLIENTE</th><th>TOTAL</th><th>SITUAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="orcLista"></tbody></table></div><div id="q151Follow"></div>
           </section>
-        </section>
+        <section class="surface" id="q151Demand"><h2>Demanda não atendida</h2><p>Registre o que foi procurado e não pôde ser vendido. Não movimenta estoque.</p><form id="q151DemandForm" class="form-grid"><label class="field">Produto / medida<input id="q151DemandName" required maxlength="150" list="q151Catalog"></label><label class="field">Quantidade<input id="q151DemandQty" type="number" min="1" step="1" value="1" required></label><label class="field">Motivo<select id="q151DemandReason"><option>Sem estoque</option><option>Aguardando fábrica</option><option>Modelo/medida não oferecido</option><option>Prazo de entrega</option><option>Outro</option></select></label><label class="field">Observação<input id="q151DemandNote" maxlength="200"></label><button class="button button-primary" type="submit">Registrar procura</button></form><datalist id="q151Catalog"></datalist><div id="q151DemandList"></div></section>
+<section class="surface" id="q151Campaign"><h2>Campanhas promocionais</h2><p>Metas por produto e desempenho observado no período. Não atribui causalidade à campanha.</p><form id="q151CampaignForm" class="form-grid"><label class="field">Campanha<input id="q151CampName" maxlength="100" required></label><label class="field">Início<input id="q151CampStart" type="date" required></label><label class="field">Fim<input id="q151CampEnd" type="date" required></label><label class="field">Meta de faturamento (R$)<input id="q151CampGoal" type="number" min="0" step=".01" required></label><label class="field">Meta de contribuição (R$)<input id="q151CampMC" type="number" min="0" step=".01" required></label><div class="q151-span"><label class="field">Produto<select id="q151CampProduct"></select></label><label class="field">Meta de unidades<input id="q151CampQty" type="number" min="1" step="1" value="1"></label><label class="field">Desconto planejado (%)<input id="q151CampDiscount" type="number" min="0" max="100" step=".01" value="15"></label><button type="button" class="button button-light" id="q151CampAdd">Adicionar produto</button><div id="q151CampDraft"></div></div><button class="button button-primary" type="submit">Salvar campanha</button></form><div id="q151CampList"></div></section>
+</section>
 
         <section class="panel" id="panel-encomendas">
           <div class="page-heading"><div><p class="eyebrow">COMERCIAL</p><h1>Encomendas</h1><p class="subtitle">Vendas de produtos que ainda não chegaram. O sinal (ou o pagamento total) já entra no Caixa (cartão fábrica imediato; cartão loja conforme parcelas) e pode ser usado; estoque e lucro só são lançados na entrega. Para criar, vá em Registrar venda e marque “Encomenda”.</p></div></div>
@@ -1581,9 +1583,11 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" referrerpolicy="no-referrer"></script>
-  <script src="app.js?v=150"></script>
-  <script src="modulos.js?v=150"></script>
-  <script src="encomendas.js?v=150"></script>
+<dialog id="q151Dialog" class="q151-dialog"><form id="q151QuoteForm"><h2>Emitir orçamento CKR</h2><p>As condições são alternativas, não cumulativas.</p><label class="field">Cliente cadastrado (opcional)<select id="q151Customer"></select></label><label class="field">Nome para atendimento sem cadastro<input id="q151Client" maxlength="150"></label><div class="form-grid"><label class="field">Validade (dias)<input id="q151Days" type="number" min="1" max="365" required value="7"></label><label class="field">Próximo contato<input id="q151Next" type="date"></label></div><label class="field">Observações para o cliente<textarea id="q151Note" maxlength="500"></textarea></label><div id="q151DialogSummary"></div><div class="q151-actions"><button class="button button-primary" type="submit">Salvar orçamento</button><button type="button" class="button button-light" id="q151Close">Voltar</button></div></form></dialog>
+<dialog id="q151ActionDialog" class="q151-dialog"><form id="q151ActionForm"><h2 id="q151ActionTitle"></h2><div id="q151ActionFields"></div><div class="q151-actions"><button type="submit" class="button button-primary">Confirmar</button><button type="button" class="button button-light" id="q151ActionClose">Voltar</button></div></form></dialog>
+  <script src="app.js?v=151"></script>
+  <script src="modulos.js?v=151"></script>
+  <script src="encomendas.js?v=151"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -1600,7 +1604,7 @@
    ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=150"></script>
+<script src="despesas.js?v=151"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -1971,12 +1975,12 @@
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=150"></script>
-  <script src="impostos.js?v=150"></script>
-  <script src="dre.js?v=150"></script>
-  <script src="fluxo.js?v=150"></script>
-  <script src="dashboard.js?v=150"></script>
-  <script src="contribuicao.js?v=150"></script>
+  <script src="caixa.js?v=151"></script>
+  <script src="impostos.js?v=151"></script>
+  <script src="dre.js?v=151"></script>
+  <script src="fluxo.js?v=151"></script>
+  <script src="dashboard.js?v=151"></script>
+  <script src="contribuicao.js?v=151"></script>
   <script id="pe-calculo-integrado-v1172">
 'use strict';
 /* Conceito v117.1 — Ponto de equilíbrio operacional (consulta e simulação, sem gravação).
@@ -2396,7 +2400,7 @@
 })();
   </script>
 
-<script src="backup_seguro.js?v=150"></script>
+<script src="backup_seguro.js?v=151"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -2844,13 +2848,13 @@
   window.ckrSaudeEstoqueAnalise=calc; // Somente consulta / testes
 })();
 </script>
-<script src="precos.js?v=150"></script>
-<script src="metas.js?v=150"></script>
-<script src="auditoria.js?v=150"></script>
-<script src="comparativo.js?v=150"></script>
-<script src="blu.js?v=150"></script>
-<script src="estoque_estrategico.js?v=150"></script>
-<script src="reserva.js?v=150"></script>
-<script src="servicos.js?v=150"></script>
+<script src="precos.js?v=151"></script>
+<script src="metas.js?v=151"></script>
+<script src="auditoria.js?v=151"></script>
+<script src="comparativo.js?v=151"></script>
+<script src="blu.js?v=151"></script>
+<script src="estoque_estrategico.js?v=151"></script>
+<script src="reserva.js?v=151"></script>
+<script src="servicos.js?v=151"></script>
 </body>
 </html>
