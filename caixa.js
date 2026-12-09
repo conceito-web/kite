@@ -444,7 +444,7 @@ function openForm(op,from,to){
  if(op==='ajuste'){const v=balances().b[to];$('cxValor').value=v>0?fmtIn(v):'';}
  $('cxFormTitulo').textContent=op==='ajuste'?'Editar saldo da conta':'Movimentar caixa';
  syncForm();
- const c=$('cxFormCard');c.style.display='';c.scrollIntoView({behavior:'smooth',block:'start'});
+ const c=$('cxFormCard');c.style.display='';window.ckrUIReveal?.(c);c.scrollIntoView({behavior:'smooth',block:'start'});
  setTimeout(()=>$('cxValor').focus({preventScroll:true}),250);
 }
 function closeForm(){editing=null;setEditUi(false);$('cxFormCard').style.display='none';}
@@ -479,7 +479,7 @@ function openEdit(id0){
  $('cxDesc').value=e0.note||'';
  $('cxFormTitulo').textContent='Editar lançamento do caixa';
  setEditUi(true,e0);syncForm();
- const c=$('cxFormCard');c.style.display='';c.scrollIntoView({behavior:'smooth',block:'start'});
+ const c=$('cxFormCard');c.style.display='';window.ckrUIReveal?.(c);c.scrollIntoView({behavior:'smooth',block:'start'});
  setTimeout(()=>$('cxValor').focus({preventScroll:true}),250);
 }
 function validateReserva(op,de,para,note,date){
