@@ -176,7 +176,7 @@ function load(o,deliver){
  if(deliver&&rem>0.009){const row=addPaymentRow();row.querySelector('.pagamentoValor').value=fmt(rem);}
  else if(!pays.length)addPaymentRow();
  $('reciboAcoes').hidden=true;
- renderVendaProdutoSelect(false);renderCart();updateSalePreview();goTo('venda');
+ renderVendaProdutoSelect(false);renderCart();updateSalePreview();goTo('venda');window.ckrUIReveal?.('formVenda');
  toast(deliver?`Encomenda ${num(o)} carregada. Escolha como o saldo foi pago e confirme a venda.`:`Encomenda ${num(o)} carregada para edição.`);
 }
 
