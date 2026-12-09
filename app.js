@@ -174,7 +174,7 @@ function isAdminRole(){return document.body.dataset.ckrRole==='admin';}
 function hasFullAccess(){const r=document.body.dataset.ckrRole;return r==='admin'||r==='master';}
 function canAccessPanel(name){return hasFullAccess()||USER_PANELS.includes(name);}
 function currentUserName(){return document.body.dataset.ckrUser||'';}
-function goTo(name){if(name==='pdv')name='venda';if(!canAccessPanel(name)){toast('Seu acesso permite apenas Clientes, Registrar venda, Orçamentos, Encomendas, Promissórias e Backup.',true);return;}document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${name}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.panel===name));const selected=document.querySelector(`.nav-link[data-panel="${name}"]`);document.getElementById('pageBreadcrumb').textContent=selected?selected.textContent.trim().replace(/\d+$/,'').trim():'Visão geral';document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'});}
+function goTo(name){if(name==='pdv')name='venda';if(!canAccessPanel(name)){toast('Seu acesso permite apenas Clientes, Registrar venda, Orçamentos, Encomendas, Promissórias e Backup.',true);return;}document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${name}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.panel===name));const selected=document.querySelector(`.nav-link[data-panel="${name}"]`);document.getElementById('pageBreadcrumb').textContent=selected?selected.textContent.trim().replace(/\d+$/,'').trim():'Visão geral';document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'instant'});}
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.panel)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.go)));
 document.getElementById('mobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
@@ -394,7 +394,7 @@ function customerById(cid){return (data.customers||[]).find(c=>c.id===cid);}
 function digits(v){return String(v||'').replace(/\D/g,'');}
 function maskCpf(v){const d=digits(v).slice(0,11);return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4');}
 function maskPhone(v){const d=digits(v).slice(0,11);if(d.length<=10)return d.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{4})(\d{1,4})$/,'$1-$2');return d.replace(/^(\d{2})(\d{5})(\d{1,4})$/,'($1) $2-$3');}
-function resetCustomerForm(){document.getElementById('clienteCadastroSucesso').hidden=true;editingCustomerId=null;document.getElementById('formCliente').reset();document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
+function resetCustomerForm(){window.ckrUIClearDraft?.('formCliente');document.getElementById('clienteCadastroSucesso').hidden=true;editingCustomerId=null;document.getElementById('formCliente').reset();document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
 // v149: clientes com identidade individual; datas antigas não são preenchidas por inferência.
 function customerOrder(order='recent'){
  // O cadastro sempre acrescenta ao final; a sequência é mais confiável que datas antigas importadas.
@@ -434,7 +434,7 @@ function resolveSaleCustomer(){
 function openCustomerSale(cid){
  const c=customerById(cid);if(!c)return;if(editingSale||document.getElementById('vendaEncomenda')?.checked||window.ckrEncomendaEntregaId?.()){toast('Conclua ou cancele a edição/encomenda atual antes de iniciar outro atendimento.',true);return;}
  const el=document.getElementById('vendaCliente');if(el.value.trim()&&(el.value.trim()!==c.name||el.dataset.customerId&&el.dataset.customerId!==cid)&&!confirm('Já há um cliente no formulário de venda. Deseja substituí-lo? Os itens e pagamentos serão mantidos.'))return;
- chooseSaleCustomer(cid);goTo('venda');
+ chooseSaleCustomer(cid);goTo('venda');window.ckrUIReveal?.('formVenda');
 }
 function customerPurchaseHistory(c){
  const cpf=digits(c.cpf),cpfUnique=cpf.length===11&&(data.customers||[]).filter(x=>digits(x.cpf)===cpf).length===1;
@@ -463,7 +463,7 @@ function renderCustomers(){
 }
 const customerFields={name:'clienteNome',cep:'clienteCep',street:'clienteLogradouro',number:'clienteNumero',complement:'clienteComplemento',neighborhood:'clienteBairro',city:'clienteCidade',state:'clienteEstado',cpf:'clienteCpf',phone:'clienteTelefone'};
 function readCustomerForm(){const c={};for(const [key,field] of Object.entries(customerFields))c[key]=document.getElementById(field).value.trim();c.state=c.state.toUpperCase();return c;}
-function fillCustomerForm(c){document.getElementById('clienteCadastroSucesso').hidden=true;for(const [key,field] of Object.entries(customerFields))document.getElementById(field).value=c[key]||'';document.getElementById('formClienteTitulo').textContent='Editar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar alterações';document.getElementById('cancelarClienteEdicao').hidden=false;document.getElementById('formCliente').scrollIntoView({behavior:'smooth',block:'start'});}
+function fillCustomerForm(c){window.ckrUIReveal?.("formCliente");document.getElementById('clienteCadastroSucesso').hidden=true;for(const [key,field] of Object.entries(customerFields))document.getElementById(field).value=c[key]||'';document.getElementById('formClienteTitulo').textContent='Editar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar alterações';document.getElementById('cancelarClienteEdicao').hidden=false;document.getElementById('formCliente').scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('clienteCpf').addEventListener('input',e=>e.target.value=maskCpf(e.target.value));
 document.getElementById('clienteTelefone').addEventListener('input',e=>e.target.value=maskPhone(e.target.value));
 document.getElementById('clienteCep').addEventListener('input',e=>{const d=digits(e.target.value).slice(0,8);e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;});
@@ -521,7 +521,7 @@ document.getElementById('listaClientes').addEventListener('click',e=>{
  if(del){const c=customerById(del);if(!c)return;if(!confirm(`Excluir o cadastro de "${c.name}"? O histórico de vendas será mantido.`))return;data.customers=data.customers.filter(x=>x.id!==del);if(document.getElementById('clienteCadastroVenda').dataset.customerSale===del)document.getElementById('clienteCadastroSucesso').hidden=true;if(editingCustomerId===del)resetCustomerForm();if(saveData())toast('Cliente excluído.');}
 });
 ['produtoCusto','produtoPreco','entradaCusto'].forEach(k=>bindMoneyMask(document.getElementById(k)));
-function resetProductForm(){editingId=null;document.getElementById('formProduto').reset();document.getElementById('produtoEstoque').disabled=false;document.getElementById('produtoEstoque').title='';document.getElementById('produtoCusto').value='0,00';document.getElementById('produtoPreco').value='0,00';document.getElementById('produtoEstoque').value='0';document.getElementById('formProdutoTitulo').textContent='Adicionar produto';document.getElementById('produtoFormCard').style.display='none';document.getElementById('salvarProdutoBtn').textContent='Salvar produto';document.getElementById('cancelarEdicao').hidden=true;lastAutoCode='';document.getElementById('produtoCodigo').value=lastAutoCode=nextProductCode();document.getElementById('produtoData').value=todayISO();window.pfFormReset&&pfFormReset();}
+function resetProductForm(){window.ckrUIClearDraft?.('formProduto');editingId=null;document.getElementById('formProduto').reset();document.getElementById('produtoEstoque').disabled=false;document.getElementById('produtoEstoque').title='';document.getElementById('produtoCusto').value='0,00';document.getElementById('produtoPreco').value='0,00';document.getElementById('produtoEstoque').value='0';document.getElementById('formProdutoTitulo').textContent='Adicionar produto';document.getElementById('produtoFormCard').style.display='none';document.getElementById('salvarProdutoBtn').textContent='Salvar produto';document.getElementById('cancelarEdicao').hidden=true;lastAutoCode='';document.getElementById('produtoCodigo').value=lastAutoCode=nextProductCode();document.getElementById('produtoData').value=todayISO();window.pfFormReset&&pfFormReset();}
 document.getElementById('gerarCodigo').addEventListener('click',()=>{document.getElementById('produtoCodigo').value=lastAutoCode=nextProductCode();});
 document.getElementById('formProduto').addEventListener('submit',e=>{
  e.preventDefault();const name=document.getElementById('produtoNome').value.trim();let code=document.getElementById('produtoCodigo').value.trim();const cost=parseMoneyInput(document.getElementById('produtoCusto').value),price=parseMoneyInput(document.getElementById('produtoPreco').value),stock=Number(document.getElementById('produtoEstoque').value);let createdAt=document.getElementById('produtoData').value||todayISO();const nf=document.getElementById('produtoNota').value.trim();
@@ -1149,7 +1149,7 @@ function startSaleEdit(saleId){
  document.getElementById('vendaEdicaoAviso').hidden=false;
  document.getElementById('confirmarVendaTexto').textContent='Salvar alterações da venda';
  document.getElementById('reciboAcoes').hidden=true;
- renderCart();goTo('venda');
+ renderCart();goTo('venda');window.ckrUIReveal?.('formVenda');
  toast('Venda carregada. Altere o que precisar e salve.');
 }
 async function cancelSale(saleId){
