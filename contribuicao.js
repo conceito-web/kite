@@ -130,7 +130,7 @@
     const select=$('mcSale');const prev=select.value;
     select.innerHTML='<option value="">Preencher manualmente</option>'+r.all.map(s=>`<option value="${escapeHtml(s.id)}">${escapeHtml(s.id)} · ${escapeHtml(s.client||'Sem cliente')} · ${escapeHtml(brMoney(s.revenue))}</option>`).join('');
     select.value=r.all.some(s=>s.id===prev)?prev:'';
-    $('mcRows').querySelectorAll('[data-mc-sale]').forEach(b=>b.addEventListener('click',()=>{select.value=b.dataset.mcSale;fillSale();$('mcSimulation').scrollIntoView({behavior:'smooth',block:'start'});}));
+    $('mcRows').querySelectorAll('[data-mc-sale]').forEach(b=>b.addEventListener('click',()=>{select.value=b.dataset.mcSale;fillSale();window.ckrUIReveal?.('mcSimulation');$('mcSimulation').scrollIntoView({behavior:'smooth',block:'start'});}));
     $('mcRows').querySelectorAll('[data-mc-detail]').forEach(b=>b.addEventListener('click',()=>showDetail(b.dataset.mcDetail)));
     $('mcDetail').hidden=true;
   }
