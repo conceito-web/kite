@@ -257,7 +257,7 @@ function commercialPlan(lines,{stockFn=freeStock,restore=[],cheapest=false}={}){
  const states=members.map(get);while(need>0){const candidates=[];for(const w of states){if(w.free<=0)continue;const available=w.layers.filter(l=>l.qty>0);if(!available.length)continue;
  if(cheapest){for(const l of available)candidates.push({w,l});}else candidates.push({w,l:available[0]});}
  candidates.sort((a,b)=>cheapest?(a.l.cost-b.l.cost||String(a.w.p.id).localeCompare(String(b.w.p.id))):String(a.l.date||a.w.p.createdAt||'').localeCompare(String(b.l.date||b.w.p.createdAt||''))||String(a.w.p.id).localeCompare(String(b.w.p.id)));
- const c=candidates[0];if(!c||!Number.isFinite(c.l.cost)||c.l.cost<0)return null;const t=Math.min(need,c.w.free,c.l.qty);if(t<=0)return null;c.l.qty-=t;c.w.free-=t;need-=t;cost+=t*c.l.cost;const pid=c.w.p.id;const existing=pieces.get(pid);if(existing)existing.quantity+=t;else pieces.set(pid,{productId:pid,name:c.w.p.name,quantity:t,price:line.price,cost:Number(c.w.p.cost||0)});
+ const c=candidates[0];if(!c||!Number.isFinite(c.l.cost)||c.l.cost<0)return null;const t=Math.min(need,c.w.free,c.l.qty);if(t<=0)return null;c.l.qty-=t;c.w.free-=t;need-=t;cost+=t*c.l.cost;const pid=c.w.p.id;const existing=pieces.get(pid);if(existing)existing.quantity+=t;else pieces.set(pid,{productId:pid,name:c.w.p.name,quantity:t,price:line.price,gift154:!!line.gift154,cost:Number(c.w.p.cost||0)});
  }result.push({cost:Math.round(cost*100)/100,pieces:[...pieces.values()]});}return result;
 }
 function commercialSaleMode(){return !window.ckrEncomendaOn?.()&&!window.ckrEncomendaEntregaId?.()&&!editingSale;}
@@ -627,12 +627,12 @@ function renderCart(){
  const body=document.getElementById('carrinhoLinhas');
  document.getElementById('carrinhoQuantidade').textContent=`${saleCart.reduce((n,x)=>n+x.quantity,0)} item(ns)`;
  if(!saleCart.length){body.innerHTML='<tr><td colspan="5" class="cart-empty">O carrinho está vazio.</td></tr>';}
- else body.innerHTML=saleCart.map((item,i)=>`<tr class="sale-cart-item"><td class="sale-cart-name">${esc(item.name)}</td><td class="sale-cart-qty"><span class="sale-mobile-label">Quantidade</span>${item.quantity}</td><td class="sale-cart-unit"><span class="sale-mobile-label">Unitário</span><button type="button" class="sale-price-edit" data-cart-price="${i}" title="Editar valor unitário">${money(item.price)} · Editar</button></td><td class="sale-cart-total"><span class="sale-mobile-label">Total</span>${money(item.quantity*item.price)}</td><td class="sale-cart-action"><button type="button" class="cart-remove" data-cart-remove="${i}" aria-label="Remover ${esc(item.name)}">×</button></td></tr>`).join('');
+ else body.innerHTML=saleCart.map((item,i)=>`<tr class="sale-cart-item"><td class="sale-cart-name">${esc(item.name)}</td><td class="sale-cart-qty"><span class="sale-mobile-label">Quantidade</span>${item.quantity}</td><td class="sale-cart-unit"><span class="sale-mobile-label">Unitário</span><button type="button" class="sale-price-edit" data-cart-price="${i}" title="Editar valor unitário">${item.gift154?'BRINDE':money(item.price)+' · Editar'}</button></td><td class="sale-cart-total"><span class="sale-mobile-label">Total</span>${money(item.quantity*item.price)}</td><td class="sale-cart-action"><button type="button" class="cart-remove" data-cart-remove="${i}" aria-label="Remover ${esc(item.name)}">×</button></td></tr>`).join('');
  document.getElementById('subtotalVendaPreview').textContent=money(saleTotals().subtotal);
  document.getElementById('totalVendaPreview').textContent=money(saleTotals().total);
  updatePaymentSummary();
 }
-document.getElementById('carrinhoLinhas').addEventListener('click',e=>{const edit=e.target.closest('[data-cart-price]');if(edit){const it=saleCart[Number(edit.dataset.cartPrice)];if(!it)return;const v=askSaleUnitPrice(it);if(v!==null){it.price=v;renderCart();}return;}const b=e.target.closest('[data-cart-remove]');if(!b)return;saleCart.splice(Number(b.dataset.cartRemove),1);clearVendaDiscount();renderCart();});
+document.getElementById('carrinhoLinhas').addEventListener('click',e=>{const edit=e.target.closest('[data-cart-price]');if(edit){const it=saleCart[Number(edit.dataset.cartPrice)];if(!it)return;if(it.gift154){toast('Brinde: preço zero. Retorne à proposta para alterar a modalidade.',true);return;}const v=askSaleUnitPrice(it);if(v!==null){it.price=v;renderCart();}return;}const b=e.target.closest('[data-cart-remove]');if(!b)return;saleCart.splice(Number(b.dataset.cartRemove),1);clearVendaDiscount();renderCart();});
 document.getElementById('adicionarAoCarrinho').addEventListener('click',()=>{
  const p=commercialSaleSelection(document.getElementById('vendaProduto').value),qty=Number(document.getElementById('vendaQuantidade').value),price=parseMoneyInput(document.getElementById('vendaPreco').value);
  if(!p){toast('Selecione um produto.',true);return;}if(!Number.isInteger(qty)||qty<1){toast('Informe uma quantidade inteira maior que zero.',true);return;}if(!Number.isFinite(price)||price<0){toast('Informe um preço válido.',true);return;}
@@ -791,7 +791,7 @@ function saleProfitPct(lines,total,payments,restoreMovs){ window.saleProfitDetai
   if(!lines.length||!(total>0))return null;
   const r=n=>Math.round(Number(n||0)*100)/100,sub=r(lines.reduce((s,i)=>s+i.quantity*i.price,0));
   const plan=planFifo(lines,restoreMovs||[]);let alloc=0;
-  const items=lines.map((it,i)=>{let lt;if(i===lines.length-1)lt=r(total-alloc);else{lt=sub?r(r(it.quantity*it.price)*(total/sub)):0;alloc+=lt;}return {lineTotal:lt,quantity:it.quantity,unitCost:plan[i].unitCost};});
+  const giftAllocation=lines.some(x=>x.gift154)?window.ckr154.allocate(lines,total):null;const items=lines.map((it,i)=>{let lt;if(giftAllocation)lt=giftAllocation[i];else if(i===lines.length-1)lt=r(total-alloc);else{lt=sub?r(r(it.quantity*it.price)*(total/sub)):0;alloc+=lt;}return {lineTotal:lt,quantity:it.quantity,unitCost:plan[i].unitCost};});
   const payDisp=(payments||[]).filter(x=>x.method&&x.amount>0).map(x=>((x.method===PM.CREDIT||x.method===PM.BLU||x.method===PM.DEBIT)&&x.responsible==='fabrica')?{method:'Dinheiro',amount:x.amount}:x);const fin=calcSaleFinance(items,total,payDisp);
   const profitSum=fin.items.reduce((s,x)=>s+x.profit,0);window.saleProfitDetail={total,cost:r(fin.items.reduce((s,x)=>s+x.costTotal,0)),fee:Number(fin.totalFee||0),profit:profitSum};return profitSum/total*100; // saleProfitDetail: só para o "?" do rótulo Lucro (%)
  }catch(_){return null;}
@@ -896,7 +896,8 @@ document.getElementById('baixarReciboPdf').addEventListener('click',()=>{if(last
 document.getElementById('enviarReciboWhatsapp').addEventListener('click',()=>sendReceiptWhatsapp(lastReceipt));
 document.getElementById('formVenda').addEventListener('submit',e=>{
  e.preventDefault();
- if(window.ckrEncomendaOn?.()&&window.ckrQuoteIsPending?.()){toast('Desvincule o orçamento antes de registrar encomenda.',true);return;}if(window.ckrEncomendaSubmit&&window.ckrEncomendaSubmit())return; // modo Encomenda: só guarda, não baixa estoque
+ if(window.ckr154OrderPending?.()&&!window.ckrEncomendaOn?.()){toast('Proposta destinada a encomenda: retorne ao modo Encomenda ou desvincule.',true);return;}
+ if(window.ckrEncomendaOn?.()&&window.ckrQuoteIsPending?.()&&!window.ckr154OrderPending?.()){toast('Desvincule o orçamento antes de registrar encomenda.',true);return;}if(window.ckrEncomendaSubmit&&window.ckrEncomendaSubmit())return; // modo Encomenda: só guarda, não baixa estoque
  if(!saleCart.length){toast('Adicione pelo menos um produto ao carrinho antes de confirmar.',true);return;}
  const client=document.getElementById('vendaCliente').value.trim();
  if(!client){toast('Informe o cliente para registrar a venda.',true);document.getElementById('vendaCliente').focus();return;}
@@ -929,7 +930,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  if(window.ckrQuoteValidateSale&&!window.ckrQuoteValidateSale(totals,payments))return;
  const paymentDetails=payments.map(payLabel).join(' | ');
  const discount= Math.round((totals.subtotal-totals.total)*100)/100;let allocated=0;
- const qLineTotals=window.ckrQuoteLineTotals?.(saleLines,totals);const receiptItems=saleLines.map((item,index)=>{const raw=Math.round(item.quantity*item.price*100)/100;let lineTotal;if(qLineTotals)lineTotal=qLineTotals[index];else if(index===saleLines.length-1)lineTotal=Math.round((totals.total-allocated)*100)/100;else{lineTotal=totals.subtotal?Math.round(raw*(totals.total/totals.subtotal)*100)/100:0;allocated+=lineTotal;}return {...item,lineTotal};});
+ const qLineTotals=window.ckrQuoteLineTotals?.(saleLines,totals)||window.ckr154DeliveryTotals?.(saleLines,totals)||(saleLines.some(x=>x.gift154)?window.ckr154.allocate(saleLines,totals.total):null);const receiptItems=saleLines.map((item,index)=>{const raw=Math.round(item.quantity*item.price*100)/100;let lineTotal;if(qLineTotals)lineTotal=qLineTotals[index];else if(index===saleLines.length-1)lineTotal=Math.round((totals.total-allocated)*100)/100;else{lineTotal=totals.subtotal?Math.round(raw*(totals.total/totals.subtotal)*100)/100:0;allocated+=lineTotal;}return {...item,lineTotal};});
  if(window.ckrValidarEntrega&&!window.ckrValidarEntrega(totals,client,payments))return;
  // Edição da venda entregue: preserve os pagamentos antecipados já transferidos.
  if(editingSale){const saved=oldMovements[0]?.payments||[];for(const original of saved.filter(x=>x.preorderPaymentKey)){
@@ -937,6 +938,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
   if(matches.length!==1||!samePrepaidPayment(matches[0],original)){toast('Pagamento antecipado vinculado à encomenda: não altere nem remova no registro de entrega. Concilie a origem antes.',true);return;}
   Object.assign(matches[0],original);
  }}
+ if(saleLines.some(x=>x.gift154)&&!confirm('A venda inclui brinde. Confirme que o tratamento fiscal da saída foi conferido com a contabilidade; o Conceito não emite nem valida o documento fiscal.'))return;
  const plan=planFifo(saleLines,oldMovements); // PEPS: custo real de cada linha, vindo dos lotes mais antigos
  const fin=calcSaleFinance(receiptItems.map((it,i)=>({lineTotal:it.lineTotal,quantity:it.quantity,unitCost:plan[i].unitCost})),totals.total,payments);
  const wasEditing=!!editingSale;
@@ -957,7 +959,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
   const unitCost=plan[index].unitCost,costTotal=plan[index].costTotal;
   stockOut(p,item.quantity,plan[index].allocs);
   const detail=[detailPrefix,`Item ${index+1}/${saleLines.length}`].filter(Boolean).join(' · ');
-  const extra={client,clientCpf:customer?customer.cpf||'':'',customerId:customer?customer.id:'',note,payments:fin.payments,subtotal:totals.subtotal,discountCash:totals.discountCash,discountPercent:totals.discountPercent,unitPrice:item.price,unitCost,costTotal,profit:fin.items[index].profit,fee:fin.items[index].fee,factoryCredit:fin.items[index].factoryCredit,saleId,date,fifo:plan[index].allocs,taxNoteId:(window.ckrTaxNoteAtual?window.ckrTaxNoteAtual('venda'):''),cashReceived:received,change,changeFrom:trocoInfo?trocoInfo.from:'',changeTo:trocoInfo?trocoInfo.to:''};
+  const extra={client,clientCpf:customer?customer.cpf||'':'',customerId:customer?customer.id:'',note,payments:fin.payments,subtotal:totals.subtotal,discountCash:totals.discountCash,discountPercent:totals.discountPercent,unitPrice:item.price,gift154:!!item.gift154,unitCost,costTotal,profit:fin.items[index].profit,fee:fin.items[index].fee,factoryCredit:fin.items[index].factoryCredit,saleId,date,fifo:plan[index].allocs,taxNoteId:(window.ckrTaxNoteAtual?window.ckrTaxNoteAtual('venda'):''),cashReceived:received,change,changeFrom:trocoInfo?trocoInfo.from:'',changeTo:trocoInfo?trocoInfo.to:''};
   if(wasEditing){extra.editedAt=new Date().toISOString();extra.editedBy=currentUserName();}
   recordMovement('venda',p,item.quantity,receiptItems[index].lineTotal,detail,extra);
  });
@@ -1043,7 +1045,7 @@ function getSales(){
   s.cpf=s.clientCpf||(cust&&cust.cpf)||'';
   s.items=s.movements.slice().reverse().map(m=>{
    const qty=Number(m.quantity||0),unit=numOrNaN(m.unitPrice);
-   return {productId:m.productId,name:m.productName,code:(productById(m.productId)||{}).code||'',quantity:qty,price:Number.isFinite(unit)?unit:(qty?Number(m.total||0)/qty:0),cost:m.unitCost,lineTotal:Number(m.total||0)};
+   return {productId:m.productId,name:m.productName,code:(productById(m.productId)||{}).code||'',quantity:qty,price:Number.isFinite(unit)?unit:(qty?Number(m.total||0)/qty:0),cost:m.unitCost,gift154:!!m.gift154,lineTotal:Number(m.total||0)};
   });
   return s;
  }).sort((a,b)=>new Date(b.date)-new Date(a.date));
@@ -1123,7 +1125,7 @@ function startSaleEdit(saleId){
  editingSale={saleId:s.id,date:s.date,qtyByProduct,client:s.client,customerId:s.customerId};
  if(window.ckrTaxNoteSet)window.ckrTaxNoteSet('venda',s.taxNoteId);
  const ref=s.movements[0],fmt=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
- saleCart=s.items.map(i=>({productId:i.productId,name:i.name,quantity:i.quantity,price:Math.round(i.price*100)/100,cost:Number.isFinite(numOrNaN(i.cost))?Number(i.cost):Number((productById(i.productId)||{}).cost||0)}));
+ saleCart=s.items.map(i=>({productId:i.productId,name:i.name,quantity:i.quantity,price:Math.round(i.price*100)/100,gift154:!!i.gift154,cost:Number.isFinite(numOrNaN(i.cost))?Number(i.cost):Number((productById(i.productId)||{}).cost||0)}));
  // Observação: vendas novas guardam a nota separada; as antigas têm que ser extraídas do texto de detalhes.
  let note=ref.note;
  if(note===undefined){note=String(ref.details||'').split(' · ').filter(part=>!/^(Cliente:|Venda |Subtotal:|Desconto total:|Pagamentos:|Item \d+\/\d+)/.test(part)).join(' · ');}
