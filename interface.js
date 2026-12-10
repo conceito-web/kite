@@ -5,7 +5,7 @@ const panels=new Map();
 // Os índices referem-se aos filhos originais de cada painel da v151. Filtros comuns ficam fora das abas.
 const layouts={
  clientes:[['Cadastro',[1]],['Clientes cadastrados',[2]]],
- financeiro:[['Resumo',[4,5,6,7,8]],['Despesas',[11,12]],['Planejamento e recorrências',[1,2]],['Caixa e extrato',[9,10]]],
+ financeiro:[['Resumo',[4,5,6,7,8]],['Despesas',[11,12]],['Planejamento e recorrências',[1,2]],['Caixa e extrato',[9,10]],['Plano de contas',[13]],['Documentos',[14]],['Provisões e auditoria',[15]]],
  orcamentos:[['Negociações',[2]],['Indicadores',[1]],['Demanda não atendida',[3]],['Campanhas',[4]]],
  pedidos:[['Boletos e parcelas',[2,3]],['Novo pedido',[4]],['Pedidos registrados',[5]]],
  precos:[['Simulador',[1]],['Planejamento mensal',[2]]],
