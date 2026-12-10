@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • Gestão de Estoque</title>
-  <link rel="stylesheet" href="style.css?v=152">
+  <link rel="stylesheet" href="style.css?v=153">
 <style id="conceito-alert-style-v112-2">
 
 /* CONCEITO v112.2 — Visual correto para o HTML gerado pelo painel.
@@ -1585,9 +1585,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" referrerpolicy="no-referrer"></script>
 <dialog id="q151Dialog" class="q151-dialog"><form id="q151QuoteForm"><h2>Emitir orçamento CKR</h2><p>As condições são alternativas, não cumulativas.</p><label class="field">Cliente cadastrado (opcional)<select id="q151Customer"></select></label><label class="field">Nome para atendimento sem cadastro<input id="q151Client" maxlength="150"></label><div class="form-grid"><label class="field">Validade (dias)<input id="q151Days" type="number" min="1" max="365" required value="7"></label><label class="field">Próximo contato<input id="q151Next" type="date"></label></div><label class="field">Observações para o cliente<textarea id="q151Note" maxlength="500"></textarea></label><div id="q151DialogSummary"></div><div class="q151-actions"><button class="button button-primary" type="submit">Salvar orçamento</button><button type="button" class="button button-light" id="q151Close">Voltar</button></div></form></dialog>
 <dialog id="q151ActionDialog" class="q151-dialog"><form id="q151ActionForm"><h2 id="q151ActionTitle"></h2><div id="q151ActionFields"></div><div class="q151-actions"><button type="submit" class="button button-primary">Confirmar</button><button type="button" class="button button-light" id="q151ActionClose">Voltar</button></div></form></dialog>
-  <script src="app.js?v=152"></script>
-  <script src="modulos.js?v=152"></script>
-  <script src="encomendas.js?v=152"></script>
+  <script src="app.js?v=153"></script>
+  <script src="modulos.js?v=153"></script>
+  <script src="encomendas.js?v=153"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -1604,7 +1604,7 @@
    ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=152"></script>
+<script src="despesas.js?v=153"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -1799,7 +1799,7 @@
   }
  }
  function planMonthValue(m,month){return m.kind==='reavaliar'&&month!==m.firstMonth?'':Number(m.amount).toFixed(2);}
- function monthExpenseExists(month,m){return (data.expenses||[]).some(e=>ddate(e).slice(0,7)===month&&(norm(e.description)===norm(m.name)||Boolean(m.itemId&&e.itemId===m.itemId&&norm(e.description)===norm(m.name))));}
+ function monthExpenseExists(month,m){return (window.ckr153FinancialParts?.(data)||data.expenses||[]).some(e=>!e.canceled&&!e.archived&&e.forecast!==true&&ddate(e).slice(0,7)===month&&(norm(e.description)===norm(m.name)||Boolean(m.itemId&&e.itemId===m.itemId)));}
  function getPlanRows(month){const models=Array.isArray(data.expenseTemplates)?data.expenseTemplates:[];
   const last=data.expenseMonthlyPlans&&data.expenseMonthlyPlans[month];const saved=(last&&Array.isArray(last.items)?last.items:[]);
   return models.map((m,i)=>{const s=saved.find(x=>x.id===m.id);return {m,i,selected:!!s,value:s?Number(s.amount).toFixed(2):planMonthValue(m,month),due:s?s.dueDate:monthEnd(month,m.day||10),comp:s?s.compMonth||'':(m.compRule==='mes_anterior'?prevMonth(month):''),existing:monthExpenseExists(month,m)};});
@@ -1975,12 +1975,12 @@
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=152"></script>
-  <script src="impostos.js?v=152"></script>
-  <script src="dre.js?v=152"></script>
-  <script src="fluxo.js?v=152"></script>
-  <script src="dashboard.js?v=152"></script>
-  <script src="contribuicao.js?v=152"></script>
+  <script src="caixa.js?v=153"></script>
+  <script src="impostos.js?v=153"></script>
+  <script src="dre.js?v=153"></script>
+  <script src="fluxo.js?v=153"></script>
+  <script src="dashboard.js?v=153"></script>
+  <script src="contribuicao.js?v=153"></script>
   <script id="pe-calculo-integrado-v1172">
 'use strict';
 /* Conceito v117.1 — Ponto de equilíbrio operacional (consulta e simulação, sem gravação).
@@ -2309,7 +2309,7 @@
     const approved=Boolean(saved&&Array.isArray(saved.items));
     const templates=Array.isArray(d.expenseTemplates)?d.expenseTemplates:[];
     const plan=approved?saved.items:templates;
-    const all=Array.isArray(d.expenses)?d.expenses:[];
+    const all=window.ckr153FinancialParts?.(d)||(Array.isArray(d.expenses)?d.expenses:[]);
     const catalog=Array.isArray(d.expenseCatalog)?d.expenseCatalog:[];
     const isExcluded=e=>{
       const cat=String(e.category||'').toLowerCase();const it=String(e.itemId||'');
@@ -2324,7 +2324,7 @@
       const isReevaluate=!approved&&model?.kind==='reavaliar'&&month!==model.firstMonth;
       const raw=isReevaluate?NaN:Number(p.amount);
       const hasAmount=Number.isFinite(raw)&&raw>0;
-      const match=eligible.filter((e,i)=>!used.has(i)&&((id&&String(e.planningModelId||'')===id)||(name&&norm(e.description)===norm(name))));
+      const match=eligible.filter((e,i)=>!used.has(i)&&((id&&String(e.planningModelId||'')===id)||(name&&norm(e.description)===norm(name))||(model?.itemId&&e.itemId===model.itemId)));
       match.forEach(e=>used.add(eligible.indexOf(e)));
       const posted=sum(match,e=>e.amount),paid=sum(match.filter(isPaid),e=>e.amount),planned=hasAmount?r2(raw):null;
       return {id,name,kind:model?.kind||p.kind||'',planned,posted,paid,count:match.length,
@@ -2400,7 +2400,7 @@
 })();
   </script>
 
-<script src="backup_seguro.js?v=152"></script>
+<script src="backup_seguro.js?v=153"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -2848,14 +2848,15 @@
   window.ckrSaudeEstoqueAnalise=calc; // Somente consulta / testes
 })();
 </script>
-<script src="precos.js?v=152"></script>
-<script src="metas.js?v=152"></script>
-<script src="auditoria.js?v=152"></script>
-<script src="comparativo.js?v=152"></script>
-<script src="blu.js?v=152"></script>
-<script src="estoque_estrategico.js?v=152"></script>
-<script src="reserva.js?v=152"></script>
-<script src="servicos.js?v=152"></script>
-<script src="interface.js?v=152"></script>
+<script src="precos.js?v=153"></script>
+<script src="metas.js?v=153"></script>
+<script src="auditoria.js?v=153"></script>
+<script src="comparativo.js?v=153"></script>
+<script src="blu.js?v=153"></script>
+<script src="estoque_estrategico.js?v=153"></script>
+<script src="reserva.js?v=153"></script>
+<script src="servicos.js?v=153"></script>
+<script src="contas153.js?v=153"></script>
+<script src="interface.js?v=153"></script>
 </body>
 </html>
