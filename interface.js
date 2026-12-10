@@ -1,11 +1,11 @@
-/* Conceito v152 — camada de interface; não altera registros financeiros. */
+/* Conceito v153.1 — correção da navegação financeira por IDs; não altera registros financeiros. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id), el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
 const panels=new Map();
 // Os índices referem-se aos filhos originais de cada painel da v151. Filtros comuns ficam fora das abas.
 const layouts={
  clientes:[['Cadastro',[1]],['Clientes cadastrados',[2]]],
- financeiro:[['Resumo',[4,5,6,7,8]],['Despesas',[11,12]],['Planejamento e recorrências',[1,2]],['Caixa e extrato',[9,10]],['Plano de contas',[13]],['Documentos',[14]],['Provisões e auditoria',[15]]],
+ financeiro:[['Resumo',['#finDesp','#finPagas','div.notice','#finAnoTotal','#cxCard']],['Despesas',['#finFormCard','#finLista']],['Planejamento e recorrências',['#planejSec','#dreCorrigirNov']],['Caixa e extrato',['#cxFormCard','#cxAgenda','#cxExtrato']],['Plano de contas',['#a153Catalog']],['Documentos',['#a153Docs']],['Provisões e auditoria',['#a153Prov']]],
  orcamentos:[['Negociações',[2]],['Indicadores',[1]],['Demanda não atendida',[3]],['Campanhas',[4]]],
  pedidos:[['Boletos e parcelas',[2,3]],['Novo pedido',[4]],['Pedidos registrados',[5]]],
  precos:[['Simulador',[1]],['Planejamento mensal',[2]]],
@@ -29,11 +29,11 @@ const layouts={
 function top(){window.scrollTo({top:0,behavior:'instant'});const sc=document.scrollingElement;if(sc)sc.scrollTop=0;}
 function activate(state,i,scroll=true){if(!state.groups[i]||state.groups[i].btn.hidden)return;state.index=i;state.groups.forEach((g,j)=>{g.nodes.forEach(n=>n.classList.toggle('ui152-offtab',j!==i));g.btn.setAttribute('aria-selected',String(j===i));g.btn.tabIndex=j===i?0:-1;});if(scroll)top();syncActions();}
 for(const [key,groups] of Object.entries(layouts)){
- const panel=$('panel-'+key);if(!panel)continue;const children=[...panel.children];if(groups.some(([,ids])=>ids.some(i=>!children[i])))continue;
+ const panel=$('panel-'+key);if(!panel)continue;const children=[...panel.children];const resolve=ref=>typeof ref==='number'?children[ref]:children.find(n=>n.matches(ref)||(ref.startsWith('#')&&n.querySelector(ref)));if(groups.some(([,ids])=>ids.some(i=>!resolve(i))))continue;
  const nav=el('div','ui152-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Seções de '+(panel.querySelector('h1')?.textContent||key));
- const state={panel,nav,index:0,groups:groups.map(([name,ids])=>({name,nodes:ids.map(i=>children[i]),btn:el('button','ui152-tab',name)}))};
+ const state={panel,nav,index:0,groups:groups.map(([name,ids])=>({name,nodes:ids.map(resolve),btn:el('button','ui152-tab',name)}))};
  // Inserir após filtros comuns quando presentes, antes do primeiro conteúdo segmentado.
- const first=Math.min(...groups.flatMap(g=>g[1]));panel.insertBefore(nav,children[first]);
+ const first=Math.min(...state.groups.flatMap(g=>g.nodes.map(n=>children.indexOf(n))));panel.insertBefore(nav,children[first]);
  for(const [i,g] of state.groups.entries()){g.btn.type='button';g.btn.setAttribute('role','tab');g.btn.id='ui152-'+key+'-'+i;g.btn.addEventListener('click',()=>activate(state,i));g.btn.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const available=state.groups.map((g,k)=>g.btn.hidden?-1:k).filter(k=>k>=0);const pos=available.indexOf(i);const j=e.key==='Home'?available[0]:e.key==='End'?available.at(-1):available[(pos+(e.key==='ArrowRight'?1:-1)+available.length)%available.length];activate(state,j);state.groups[j].btn.focus({preventScroll:true});});nav.append(g.btn);}
  panels.set(key,state);
  if(key==='clientes')for(const d of panel.querySelectorAll('dialog'))panel.append(d);
