@@ -83,7 +83,7 @@ window.ckrEncomendaSubmit=function(){
  const client=$('vendaCliente').value.trim();
  if(!client)return err('Informe o cliente da encomenda.');
  const customer=resolveSaleCustomer();if(customer===undefined)return true;
- const t=saleTotals();
+ const t=saleTotals();const q154info=window.ckr154OrderInfo?.(saleCart,t.total,client,customer?.id||'');if(q154info===false)return true;
  if(!(t.total>0))return err('O total da encomenda precisa ser maior que zero.');
  const pays=readPayments();
  if(pays.some(p=>p.method===PM.PROM))return err('Na encomenda, informe só o que o cliente já pagou. A promissória do saldo é escolhida na entrega.');
@@ -93,9 +93,9 @@ window.ckrEncomendaSubmit=function(){
  const perr=pays.length?validatePayments(pays,client):'';
  if(perr)return err(perr);
  const now=new Date().toISOString(),by=currentUserName();
- const old=pending?list().find(x=>x.id===pending.id&&x.status==='aberta'):null;
- let alloc=0;
- const items=saleCart.map((it,i)=>{let lt;if(i===saleCart.length-1)lt=r2(t.total-alloc);else{lt=t.subtotal?r2(r2(it.quantity*it.price)*(t.total/t.subtotal)):0;alloc+=lt;}return {productId:it.productId,name:it.name,quantity:it.quantity,price:it.price,cost:Number(it.cost||0),lineTotal:lt};});
+ const old=pending?list().find(x=>x.id===pending.id&&x.status==='aberta'):null;if(old?.quote154&&(old.client!==client||old.customerId!==(customer?.id||'')||Math.abs(old.total-t.total)>.009||old.items.length!==saleCart.length||saleCart.some((x,i)=>['productId','quantity','price'].some(k=>x[k]!==old.items[i][k])||!!x.gift154!==!!old.items[i].gift154)))return err('Encomenda vinculada a proposta: preserve cliente, produtos e valores. Revise formalmente antes de alterar.');
+ const amounts=q154info?q154info.condition.items.map(x=>x.lineTotal):old?.quote154?old.items.map(x=>x.lineTotal):saleCart.some(x=>x.gift154)?window.ckr154.allocate(saleCart,t.total):(()=>{let alloc=0;return saleCart.map((it,i)=>{const lt=i===saleCart.length-1?r2(t.total-alloc):t.subtotal?r2(r2(it.quantity*it.price)*(t.total/t.subtotal)):0;alloc+=lt;return lt;});})();
+ const items=saleCart.map((it,i)=>({productId:it.productId,name:it.name,quantity:it.quantity,price:it.price,gift154:!!it.gift154,cost:Number(it.cost||0),lineTotal:amounts[i]}));
  // Confirmação explícita do custo garantido, sem substituir o custo PEPS da entrega.
  for(const it of items){const previous=old?.items?.find(x=>x.productId===it.productId&&Number(x.price)===Number(it.price)&&Number(x.quantity)===Number(it.quantity));
   if(previous?.contractCostConfirmed&&Number(previous.cost)>0){it.cost=Number(previous.cost);it.contractCostConfirmed=true;continue;}
@@ -105,13 +105,14 @@ window.ckrEncomendaSubmit=function(){
   if(!raw||!Number.isFinite(value)||value<=0)return err('Informe um custo unitário garantido maior que zero.');
   it.cost=r2(value);it.contractCostConfirmed=true;
  }
+ if(q154info&&!window.ckr154OrderCostCheck?.(items,q154info))return true;
  const date=saleDateISO('vendaData',old?.date);if(old&&localDateKey(date)!==localDateKey(old.date)&&!confirm('Corrigir a data original da contratação? Os indicadores comerciais serão recalculados.'))return true;
  const payments=pays.map((p,i)=>({...p,...enrichPayment(p),id:id(),date:p.paidDate||(old&&old.payments&&old.payments[i]&&old.payments[i].date)||date,by}));
  const base={client,customerId:customer?.id||'',note:$('vendaObs').value.trim(),eta:$('vendaEncPrevisao').value||'',items,subtotal:t.subtotal,discountCash:t.discountCash,discountPercent:t.discountPercent,discount:r2(t.subtotal-t.total),total:t.total,payments};
  let o;
  if(old){Object.assign(old,base,{editedAt:now,editedBy:by});o=old;}
  else{o={id:id(),number:list().reduce((n,x)=>Math.max(n,x.number||0),0)+1,date,status:'aberta',createdAt:now,createdBy:by,...base};list().push(o);}
- pending=null;
+ window.ckr154OrderSaved?.(o,q154info);pending=null;
  saleCart=[];$('formVenda').reset();setSaleDateToday();$('linhasPagamento').innerHTML='';addPaymentRow();renderVendaProdutoSelect(false);
  renderCart();updateSalePreview();
  if(saveData()){toast(`Encomenda ${num(o)} ${old?'atualizada':'salva'}. Estoque não foi alterado; o valor pago segue as regras do Caixa: cartão fábrica imediato e cartão loja conforme vencimento das parcelas.`);goTo('encomendas');}
@@ -120,10 +121,11 @@ window.ckrEncomendaSubmit=function(){
 
 // ---------- entrega: a venda foi confirmada, encomenda vira "Entregue" ----------
 window.ckrEncomendaEntregaId=()=>!isOn()&&pending?pending.id:'';
+window.ckr154DeliveryTotals=(lines,totals)=>{const o=list().find(x=>x.id===window.ckrEncomendaEntregaId());if(!o?.quote154||Math.abs(totals.total-o.total)>.009||lines.length!==o.items.length||lines.some((x,i)=>x.productId!==o.items[i].productId||x.quantity!==o.items[i].quantity||x.price!==o.items[i].price))return null;return o.items.map(x=>x.lineTotal);};
 window.ckrValidarEntrega=function(totals,client,payments){
  if(!pending||isOn()||editingSale)return true;
  const o=list().find(x=>x.id===pending.id&&x.status==='aberta');if(!o){toast('Encomenda não está aberta.',true);return false;}
- const signature=items=>items.map(x=>[x.productId,Number(x.quantity),Number(x.price)].join('|')).sort().join(';');
+ const signature=items=>items.map(x=>[x.productId,Number(x.quantity),Number(x.price),!!x.gift154].join('|')).sort().join(';');
  if(signature(o.items)!==signature(saleCart)||Math.abs(Number(o.total)-totals.total)>.009||String(o.client).trim()!==client||(o.customerId&&resolveSaleCustomer()?.id!==o.customerId)){toast('Para alterar cliente, itens ou valor, edite primeiro a encomenda original. Depois registre a entrega.',true);return false;}
  const d=$('vendaData').value;if(!d||d<localDateKey(commercialDate(o.date))||d>todayISO()){toast('Informe a data efetiva da entrega, entre a contratação e hoje.',true);return false;}
  for(const [i,original] of (o.payments||[]).entries()){
@@ -138,7 +140,7 @@ window.ckrValidarEntrega=function(totals,client,payments){
 window.ckrEncomendaDone=function(saleId,date){
  if(!pending||editingSale)return;
  const o=list().find(x=>x.id===pending.id);
- if(o&&o.status==='aberta'){o.status='entregue';o.saleId=saleId;o.deliveredAt=date||new Date().toISOString();o.deliveryRecordedAt=new Date().toISOString();o.deliveredBy=currentUserName();}
+ if(o&&o.status==='aberta'){o.status='entregue';o.saleId=saleId;o.deliveredAt=date||new Date().toISOString();o.deliveryRecordedAt=new Date().toISOString();o.deliveredBy=currentUserName();window.ckr154OrderDelivered?.(o,saleId);}
  pending=null;
 };
 
@@ -147,7 +149,7 @@ function load(o,deliver){
  if(editingSale){toast('Termine ou cancele a edição da venda antes de abrir uma encomenda.',true);return;}
  if(saleCart.length&&!confirm('O carrinho de Registrar venda tem itens. Substituí-los pelos da encomenda?'))return;
  const lines=[],missing=[];
- o.items.forEach(it=>{const p=productById(it.productId);if(!p){missing.push(it.name);return;}lines.push({productId:p.id,name:p.name,quantity:it.quantity,price:it.price,cost:Number(it.cost||0)});});
+ o.items.forEach(it=>{const p=productById(it.productId);if(!p){missing.push(it.name);return;}lines.push({productId:p.id,name:p.name,quantity:it.quantity,price:it.price,gift154:!!it.gift154,cost:Number(it.cost||0)});});
  if(missing.length){toast('Produto(s) não encontrado(s) no catálogo: '+missing.join(', ')+'. Regularize antes de continuar.',true);return;}
  if(!lines.length)return;
  if(deliver&&!ready(o)&&!confirm('O estoque ainda não tem todas as unidades desta encomenda.\n\nAntes de confirmar a venda, dê entrada do produto em "Entrada de estoque". Abrir mesmo assim?'))return;
@@ -278,9 +280,9 @@ $('encLista').addEventListener('click',e=>{
   case 'cancelar':
    if(!full()||o.status!=='aberta')break;
    if(!confirm(`Cancelar a encomenda ${num(o)} de ${o.client}?`+(paidOf(o)>0?`\n\nO cliente já pagou ${money(paidOf(o))}. Combine a devolução com ele, se for o caso. Esse valor sai do Caixa do sistema ao cancelar.`:'')))break;
-   o.status='cancelada';o.canceledAt=new Date().toISOString();if(pending&&pending.id===o.id)pending=null;
+   o.status='cancelada';o.canceledAt=new Date().toISOString();window.ckr154OrderCanceled?.(o);if(pending&&pending.id===o.id)pending=null;
    if(saveData())toast('Encomenda cancelada.');break;
-  case 'reabrir':if(full()){o.status='aberta';o.canceledAt='';if(saveData())toast('Encomenda reaberta.');}break;
+  case 'reabrir':if(full()){o.status='aberta';o.canceledAt='';window.ckr154OrderReopened?.(o);if(saveData())toast('Encomenda reaberta.');}break;
  }
 });
 $('vendaEncomenda').addEventListener('change',()=>{renderVendaProdutoSelect();$('vendaBuscaProduto').value='';$('vendaProduto').value='';sync();updateSalePreview();});
