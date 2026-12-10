@@ -33,6 +33,7 @@ function showSaveSafetyNotice(saved,error){
 function saveData(){
  if(window.ckrStorageCorrompido){toast('Gravação bloqueada: dados locais ilegíveis. Abra Backup e transferência e restaure uma cópia válida.',true);return false;}
  if(window.ckrSaveLocked){toast('Gravação bloqueada até recarregar e conferir o último registro.',true);return false;}
+ if(window.ckr153BeforeSave&&!window.ckr153BeforeSave())return false;
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
  catch(e){showSaveSafetyNotice(false,e);return false;}
  try{renderAll();}catch(e){showSaveSafetyNotice(true,e);}
