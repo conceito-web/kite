@@ -459,6 +459,7 @@ function resetForm(){
 function openForm(){const c=$('finFormCard');c.style.display='';window.ckrUIReveal?.(c);renderSupplierInstallments();c.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('finItem').focus({preventScroll:true}),250);}
 function closeForm(){$('finFormCard').style.display='none';resetForm();}
 function fillForm(x){
+ if(x.document153){window.ckr153OpenDocuments?.();return;}
  lateFeeDraft=null;editId=x.id;syncCats();
  $('finData').value=x.date||todayISO();const it0=itemById(x.itemId);$('finCat').value=it0?it0.category:(x.category||'Outras');$('finDesc').value=x.description||'';legacyText=it0?'':(x.description||'');
  $('finValor').value=Number(x.amount||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -466,7 +467,7 @@ function fillForm(x){
  $('finTipo').value=x.recurring?'rec':'avulsa';$('finObs').value=x.note||'';
  $('finFormTitulo').textContent='Editar despesa';$('finSalvar').textContent='Salvar alterações';$('finFormBadge').textContent='EDIÇÃO';
  renderItems(it0?it0.id:'__legacy');
- {const def=compDefault(it0);$('finComp').value=x.compMonth||'';compManual=(!!x.compMonth&&x.compMonth!==def)||(!x.compMonth&&!!x.dreComp);}
+ {const def=compDefault(it0);$('finComp').value=x.compMonth||String(x.account153?.date||'').slice(0,7);compManual=!!$('finComp').value||!!x.dreComp;}
  if(x.appropriation){$('finAprop').value='monthly';$('finApropMeses').value=x.appropriation.months;$('finComp').value=x.appropriation.start;compManual=true;}else{$('finAprop').value='single';$('finApropMeses').value='12';}
  syncForm();catHint();openForm();
 }
@@ -529,10 +530,16 @@ function save(ev){
  }
  if(lateFeeDraft){
   if(list().some(x=>x.lateFeeSource===lateFeeDraft.key)){toast('Já existe um lançamento de juros vinculado a este pagamento. Edite o registro existente.',true);return;}
-  if(!it||it.category!=='Financeiras'||it.line!=='jurosPassivos'||rec.status!=='pago'||rec.recurring||pays.some(p=>!CAIXA.some(([a])=>a===p.account))){toast('Para os juros deste boleto, confirme o item financeiro, pagamento avulso e conta real de origem.',true);return;}
+  if(!it||it.line!=='jurosPassivos'||rec.status!=='pago'||rec.recurring||pays.some(p=>!CAIXA.some(([a])=>a===p.account))){toast('Para os juros deste boleto, confirme o item financeiro, pagamento avulso e conta real de origem.',true);return;}
   rec.lateFeeSource=lateFeeDraft.key;
  }
+ if(it?.source153==='auto'&&it.id!=='it_simples'){toast('Esta conta é integrada ao módulo de origem.',true);return;}
+ if(it&&window.ckr153HasProvision?.(it.id,compMonth)&&!editId){toast('Há provisão nesta competência. Use Documentos compostos para vincular e baixar a provisão.',true);return;}
+ if(it?.id==='it_outras'&&!rec.note){toast('Justifique o uso de Outras despesas.',true);return;}
  const old=editId?list().find(i=>i.id===editId):null;
+ if(old?.document153)return;
+ if(old?.account153&&old.itemId===rec.itemId){rec.description=old.description;rec.category=old.category;rec.account153={...old.account153,date:old.compMonth===rec.compMonth?old.account153.date:''};}else if(it){rec.account153={line:it.line,comp:it.comp,name:it.name,category:it.category};}
+ if(old&&old.itemId!==rec.itemId&&old.account153){delete old.dre;delete old.dreComp;}
  const lateOriginal=old&&old.status!=='pago'&&rec.status==='pago'&&rec.dueDate&&rec.paidDate>rec.dueDate&&pays.some(p=>p.method==='Boleto')&&!old.lateFeeSource?{key:'expense:'+old.id,label:rec.description,due:rec.dueDate,date:rec.paidDate,method:pays.length===1?pays[0].method:'Boleto',account:pays.length===1?pays[0].account:''}:null;
  const now=new Date().toISOString();let msg='Despesa salva.';
  if(editId){
@@ -553,6 +560,7 @@ function onListClick(ev){
  const b=ev.target.closest('[data-fin]');if(!b||denied())return;
  const x=list().find(i=>i.id===b.dataset.id);if(!x)return;
  const act=b.dataset.fin;
+ if(x.document153){window.ckr153OpenDocuments?.();return;}
  if(act==='edit'){fillForm(x);return;}
  if(act==='pay'){
   const wasPending=x.status!=='pago',oldPaid=x.paidDate,oldStatus=x.status;x.status='pago';x.paidDate=todayISO();
@@ -565,6 +573,7 @@ function onListClick(ev){
   if(x.lateFeeSource){toast('Juros vinculados a um boleto não devem ser repetidos. Registre novos encargos no pagamento correspondente.',true);return;}
   if(x.appropriation){toast('Despesa já apropriada em várias competências. Registre uma nova compra apenas quando ocorrer.',true);return;}
   const c={...x,id:id(),date:addMonths(x.date,1),dueDate:x.dueDate?addMonths(x.dueDate,1):'',status:'pendente',paidDate:'',compMonth:x.compMonth?addMonths(x.compMonth+'-01',1).slice(0,7):'',recurring:true,createdAt:new Date().toISOString()};
+  if(c.account153)c.account153={...c.account153,date:''};
   x.recurring=true;list().push(c);if(saveData())toast(`Lançada de novo em ${dayText(c.date)} (pendente).`);return;
  }
  if(act==='del'){
@@ -595,6 +604,7 @@ function contingencyValue(raw){if(raw.trim()==='')return null;const v=Number(raw
 window.ckrReservaClassificacoes=()=>catalog().map(i=>({id:i.id,name:i.name,active:i.active!==false,classification:reserveClasses.some(([k])=>k===i.reserveClass)?i.reserveClass:'',contingency:i.reserveContingency==null?null:Number(i.reserveContingency)}));
 function openItems(fromForm){
  if(denied())return;
+ if(window.ckr153OpenCatalog){window.ckr153OpenCatalog();return;}
  if(!(window.ckrDreLines&&window.ckrDreLines.length)){toast('A DRE não carregou: recarregue a página e tente de novo.',true);return;}
  closeItems();
  const S='padding:8px 10px;border:1px solid #d9dfe9;border-radius:8px;font:inherit;font-size:13px;min-height:40px;box-sizing:border-box';
@@ -643,7 +653,7 @@ function openItems(fromForm){
    const n=el.value.trim().slice(0,60);
    if(!n){toast('O nome não pode ficar vazio.',true);draw();return;}
    if(dupItem(n,it.category,it.id)){toast('Já existe um item com esse nome nesta categoria.',true);draw();return;}
-   if(n!==it.name){it.name=n;list().forEach(x=>{if(x.itemId===it.id)x.description=n;});}   // o histórico acompanha o novo nome
+   if(n!==it.name){it.name=n;}   // o histórico acompanha o novo nome
   }else if(f==='line'){
    if(!el.value){toast('Escolha a linha da DRE do item.',true);draw();return;}
    if(list().some(x=>x.itemId===it.id&&x.appropriation)&&!window.ckrApropriacaoLinhaPermitida?.(el.value)){toast('Há despesas antecipadas vinculadas; revise a apropriação antes de mudar esta linha.',true);draw();return;}
@@ -736,7 +746,7 @@ window.ckrOferecerJurosBoleto=function(info){
  const existing=list().find(x=>x.lateFeeSource===info.key);
  if(existing){if(confirm('Já existem juros vinculados a este boleto. Deseja revisar a despesa existente?')){window.goTo('financeiro');fillForm(existing);}return false;}
  if(!confirm('Boleto pago após o vencimento ('+dayText(info.due)+'). Houve juros ou multa de atraso? Deseja abrir Gestão de Despesas para registrar somente o acréscimo?'))return false;
- const all=catalog();let it=all.find(x=>x.id==='it_juros_pagos'&&x.active!==false&&x.category==='Financeiras'&&x.line==='jurosPassivos')||all.find(x=>x.active!==false&&x.category==='Financeiras'&&x.line==='jurosPassivos');
+ const all=catalog();let it=all.find(x=>x.id==='it_juros_pagos'&&x.active!==false&&x.line==='jurosPassivos')||all.find(x=>x.active!==false&&x.line==='jurosPassivos');
  if(!it){toast('Não há item ativo Financeiras / Juros pagos. Cadastre ou reative um item financeiro para registrar os encargos.',true);window.goTo('financeiro');return false;}
  window.goTo('financeiro');resetForm();syncCats();lateFeeDraft=info;
  $('finCat').value=it.category;renderItems(it.id);$('finData').value=info.date;$('finPago').value=info.date;$('finStatus').value='pago';$('finVenc').value=info.date;$('finTipo').value='avulsa';
