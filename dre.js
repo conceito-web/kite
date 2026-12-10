@@ -73,7 +73,7 @@ function autoLine(x){
 const cat=()=>Array.isArray(data.expenseCatalog)?data.expenseCatalog:[];
 const itemOf=x=>(x&&x.itemId)?(cat().find(i=>i.id===x.itemId)||null):null;
 // Linha automática: a do item do catálogo; sem item, as palavras-chave (reserva para despesas antigas).
-const autoLineOf=x=>{const it=itemOf(x);return(it&&LBL[it.line])?it.line:autoLine(x);};
+const autoLineOf=x=>{if(x.account153&&LBL[x.account153.line])return x.account153.line;const it=itemOf(x);return(it&&LBL[it.line])?it.line:autoLine(x);};
 // Prioridade: 1) escolha manual na DRE, 2) item do catálogo, 3) palavras-chave.
 const lineOf=x=>(x.dre&&LBL[x.dre])?x.dre:autoLineOf(x);
 window.ckrEhRetiradaSocio=x=>!!x&&lineOf(x)==='retiradasSocios';
@@ -112,7 +112,8 @@ function prevMonthDate(iso){
 }
 // Data-base da competência: data do pagamento (quando a despesa já está paga) ou data da despesa.
 const baseDate=x=>(x.status==='pago'&&x.paidDate)?x.paidDate:x.date;
-const compAuto=x=>{const it=itemOf(x);if(it&&(it.comp==='ant'||it.comp==='pag'))return it.comp;return DEFER.includes(lineOf(x))?'ant':'pag';};
+const compAuto=x=>{if(x.account153?.comp)return x.account153.comp;const it=itemOf(x);if(it&&(it.comp==='ant'||it.comp==='pag'))return it.comp;return DEFER.includes(lineOf(x))?'ant':'pag';};
+window.ckr153Snapshot=x=>({line:lineOf(x),comp:compAuto(x),name:x.description||'',category:x.category||'',date:compDate(x)});
 const compMode=x=>(x.dreComp==='ant'||x.dreComp==='pag')?x.dreComp:compAuto(x);
 // 1º: o mês de competência gravado na despesa (campo editável); 2º: escolha antiga "mês do pagamento / mês anterior"; 3º: padrão do item.
 function compDate(x){
@@ -121,6 +122,7 @@ function compDate(x){
   const y=+x.compMonth.slice(0,4),m=+x.compMonth.slice(5,7),d=+String(base||'').slice(8,10)||1,last=new Date(y,m,0).getDate();
   return `${x.compMonth}-${String(Math.min(d,last)).padStart(2,'0')}`;
  }
+ if(x.account153?.date&&!x.dreComp)return x.account153.date;
  return compMode(x)==='ant'?prevMonthDate(base):base;
 }
 const COMP_LBL={pag:'Mês do pagamento',ant:'Mês anterior'};
@@ -151,7 +153,7 @@ function compute(s,e){
  // despesas lançadas (pela data de competência)
  const L={};LINES.forEach(l=>L[l[0]]=0);
  const itens=[],dasPend=[],dasPago={},dasRegistrados={},dasParc={},apropriacoes=[],apropriacoesInvalidas=[];
- exps().forEach(x=>{
+ (window.ckr153EconomicRows?.(data)||exps()).forEach(x=>{
   if(x.forecast===true||x.canceled===true)return; // previsões não entram na DRE
   if(x.appropriation){
    const parts=expenseSchedule(x),k=lineOf(x);
@@ -263,6 +265,7 @@ function compute(s,e){
 }
 
 // Consulta de leitura para a Visão Geral: a mesma DRE usada na tela financeira.
+window.ckr153DreDetail=(s,e)=>compute(s,e);
 window.ckrDreResumoPeriodo=function(inicio,fim){
  const R=compute(inicio,fim);
  return {receitaBruta:R.rec,descontos:R.desc,devolucoes:R.dev,receitaLiquida:R.liq,
@@ -391,7 +394,7 @@ function renderAvisos(R,s,e){
   if(R.rec>0.004&&Math.abs(R.diferencaBase)>1)av.push(`Conferência fiscal: receita de vendas/serviços após descontos e devoluções ${money(r2(R.rec-R.desc-R.dev))}; notas registradas em Impostos ${money(R.baseNotas)}. A diferença ${money(Math.abs(R.diferencaBase))} pode refletir datas de emissão distintas, serviços ou notas faltantes. Verifique antes de considerar o Simples definitivo.`);
   av.push('Simples Nacional: a DRE usa a apuração por competência da aba Impostos, com eventuais ajustes salvos. O DAS pago é quitação e não é deduzido uma segunda vez. Confira notas e RBT12 com o contador.');
  }
- {const sem=R.itens.filter(o=>!itemOf(o.x)).length;if(sem)av.push(`${sem} despesa(s) do período ainda sem item do catálogo (classificadas pelas palavras-chave). Veja a lista “Despesas sem item do catálogo” abaixo para reclassificar.`);}
+ {const sem=R.itens.filter(o=>!o.x.virtual153&&!itemOf(o.x)).length;if(sem)av.push(`${sem} despesa(s) do período ainda sem item do catálogo (classificadas pelas palavras-chave). Veja a lista “Despesas sem item do catálogo” abaixo para reclassificar.`);}
  if(R.retiradasSocios>0)av.push(`${money(R.retiradasSocios)} em retiradas particulares pagas no período: não são despesas da DRE. Confira a natureza patrimonial e tributária com o contador.`);
  if(R.ignorado>0)av.push(`${money(R.ignorado)} em despesas marcadas como “Não entra na DRE” (ex.: parcelamento de impostos, que não é despesa do período).`);
  av.push('Contas pagas no mês seguinte (contador, internet, luz, água, GPS, FGTS) podem entrar no mês anterior; o mês de competência de cada despesa pode ser ajustado ao lançá-la em Fluxo de Caixa. Por isso o mês atual pode mostrar essas contas zeradas até o pagamento ser lançado.');
@@ -409,6 +412,7 @@ function renderClassif(R){
  $('dreDespLista').innerHTML=itens.map(({x,k,v,cd,fora,apropr})=>{
   const manual=!!(x.dre&&LBL[x.dre]);
   const comp=`${cd.slice(5,7)}/${cd.slice(0,4)}`;
+  if(x.virtual153)return `<tr><td>${esc(cd)}</td><td>${esc(x.description)}<small class="fin-sub">Documento / provisão — Gestão de despesas</small></td><td>${money(v)}</td><td>${esc(LBL[k])}</td></tr>`;
   if(apropr)return `<tr><td>${dayText(x.date)}<small class="fin-sub">Apropriação ${esc(apropr[0].month)}${apropr.length>1?' a '+esc(apropr[apropr.length-1].month):''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(LBL[k])} · valor original ${money(x.amount)}</small></td><td><b>${money(v)}</b></td><td><button type="button" class="button button-light button-small" data-dre-aprop="${esc(x.id)}">Editar apropriação</button></td></tr>`;
   return `<tr><td>${dayText(x.date)}<small class="fin-sub">Competência ${comp}${fora?' · fora do resultado ('+esc(fora)+')':''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(x.category||'Outras')}</small></td><td><b>${money(v)}</b></td><td><select class="dre-sel" data-dre-id="${esc(x.id)}"><option value="">Automático: ${esc(LBL[autoLineOf(x)])}</option>${opts}</select><input type="month" class="dre-sel dre-month" data-dre-id="${esc(x.id)}" value="${esc(x.compMonth||'')}" title="Competência explícita (vazio usa a regra automática)" aria-label="Mês de competência explícito"><select class="dre-sel dre-comp" data-dre-id="${esc(x.id)}" title="Em qual mês a despesa entra na DRE"><option value="">Competência automática: ${COMP_LBL[compAuto(x)]}</option><option value="pag">${COMP_LBL.pag}</option><option value="ant">${COMP_LBL.ant}</option></select></td></tr>`;
  }).join('')||'<tr><td colspan="4" class="cart-empty">Nenhuma despesa lançada neste período.</td></tr>';
@@ -462,6 +466,8 @@ function init(){
   const x=exps().find(i=>i.id===sel.dataset.dreId);if(!x)return;
   const month=sel.classList.contains('dre-month'),comp=sel.classList.contains('dre-comp');
   const old={...x};
+  if(x.document153)return;
+  if(month||comp){if(x.account153)x.account153={...x.account153,date:''};}else if(x.account153)x.account153={...x.account153,line:sel.value||itemOf(x)?.line||autoLine(x)};
   if(month){if(sel.value&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(sel.value)){toast('Competência inválida.',true);return;}if(sel.value)x.compMonth=sel.value;else delete x.compMonth;}
   else if(comp){if(sel.value)x.dreComp=sel.value;else delete x.dreComp;delete x.compMonth;}
   else{if(sel.value)x.dre=sel.value;else delete x.dre;}
