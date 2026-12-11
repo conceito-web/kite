@@ -1,4 +1,4 @@
-/* Conceito release 157.1 */
+/* Conceito release 157.2 */
 'use strict';
 // Conceito: ENCOMENDAS — venda de produto que ainda não chegou.
 // A encomenda guarda cliente + itens + desconto + o que o cliente já pagou (sinal ou valor total),
