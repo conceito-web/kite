@@ -1,5 +1,5 @@
-/* Conceito release 157.1 */
-(()=>{'use strict';const VERSION='157.1';window.ckrInterfaceVersion=VERSION;
+/* Conceito release 157.2 */
+(()=>{'use strict';const VERSION='157.2';window.ckrInterfaceVersion=VERSION;
 const label=document.createElement('span');label.id='ckrVersionNotice';label.textContent='v'+VERSION;label.title='Versão da interface carregada';document.querySelector('.topbar-right')?.prepend(label);
 const notice=document.createElement('aside');notice.id='ckrUpdateNotice';notice.hidden=true;notice.setAttribute('role','status');document.body.append(notice);
 const show=message=>{notice.textContent=message;notice.hidden=false;};
