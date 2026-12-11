@@ -1,4 +1,4 @@
-/* Conceito release 155.6 */
+/* Conceito release 156 */
 /* Conceito v155 — precificação estratégica. Dados prospectivos, sem migração de lançamentos. */
 (function(root){'use strict';
  const finite=v=>v!==null&&v!==''&&v!==undefined&&Number.isFinite(Number(v)), n=v=>finite(v)?Number(v):NaN, round=v=>Math.round(v*100)/100, pct=v=>finite(v)?Number(v).toFixed(2).replace('.',',')+'%':'—';
