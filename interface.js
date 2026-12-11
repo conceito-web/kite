@@ -8,7 +8,7 @@ const layouts={
  financeiro:[['Resumo',['#finDesp','#finPagas','div.notice','#finAnoTotal','#cxCard']],['Despesas',['#finFormCard','#finLista']],['Planejamento e recorrências',['#planejSec','#dreCorrigirNov']],['Caixa e extrato',['#cxFormCard','#cxAgenda','#cxExtrato']],['Plano de contas',['#a153Catalog']],['Documentos',['#a153Docs']],['Provisões e auditoria',['#a153Prov']]],
  orcamentos:[['Negociações',[2]],['Indicadores',[1]],['Demanda não atendida',[3]],['Campanhas',[4]]],
  pedidos:[['Boletos e parcelas',[2,3]],['Novo pedido',[4]],['Pedidos registrados',[5]]],
- precos:[['Simulador',[1]],['Planejamento mensal',[2]]],
+ precos:[['Análise e simulação',[1]],['Planejamento mensal',[2]]],
  historico:[['Buscar vendas',[1]],['Histórico completo',[2]]],
  contribuicao:[['Resumo e conciliação',[2,3,4,5]],['Rentabilidade por venda',[6]],['Simulador',[7]]],
  orcado:[['Resumo',[2,3,4]],['Recorrências',[5]],['Lançamentos adicionais',[6]]],
