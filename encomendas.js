@@ -1,4 +1,4 @@
-/* Conceito release 157 */
+/* Conceito release 157.1 */
 'use strict';
 // Conceito: ENCOMENDAS — venda de produto que ainda não chegou.
 // A encomenda guarda cliente + itens + desconto + o que o cliente já pagou (sinal ou valor total),
@@ -106,6 +106,7 @@ window.ckrEncomendaSubmit=function(){
   if(!raw||!Number.isFinite(value)||value<=0)return err('Informe um custo unitário garantido maior que zero.');
   it.cost=r2(value);it.contractCostConfirmed=true;
  }
+ if(q154info&&!window.ckr157Ready)return err('Governança indisponível. Reabra a versão atualizada.');
  if(q154info&&!window.ckr157.paymentPlanMatches(pays,q154info.condition.payments))return err('O adiantamento diverge do pagamento planejado na proposta. Revise a condição antes de contratar.');
  if(q154info&&!window.ckr154OrderCostCheck?.(items,q154info))return true;
  let manual157=null;
