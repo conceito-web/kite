@@ -940,6 +940,8 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
  }}
  if(saleLines.some(x=>x.gift154)&&!confirm('A venda inclui brinde. Confirme que o tratamento fiscal da saída foi conferido com a contabilidade; o Conceito não emite nem valida o documento fiscal.'))return;
  const plan=planFifo(saleLines,oldMovements); // PEPS: custo real de cada linha, vindo dos lotes mais antigos
+ let manual1554=null;
+ if(!editingSale&&!window.ckrEncomendaEntregaId?.()&&!window.ckr155HasSaleContext?.()&&window.ckr155){const rates=window.ckr155.rates(todayISO().slice(0,7)),cost=plan.reduce((a,x)=>a+x.costTotal,0),fees=payments.reduce((a,x)=>a+enrichPayment(x).fee,0),items=receiptItems.map(it=>{const p=productById(it.productId);return {groupKey:commercialIdentity(p).key,quantity:it.quantity,gift154:!!it.gift154,referencePrice155:Number(p.price),lineTotal:it.lineTotal};}),margin=(totals.total*(1-rates.t/100)-fees-cost-window.ckr155.variableCost(totals.total))/totals.total,c={items,payments,total:totals.total,merch:totals.total,margin,eq:rates.eq,ideal:rates.ideal};if(!window.ckr155.approve(c))return;manual1554=c;}
  const fin=calcSaleFinance(receiptItems.map((it,i)=>({lineTotal:it.lineTotal,quantity:it.quantity,unitCost:plan[i].unitCost})),totals.total,payments);
  const wasEditing=!!editingSale;
  const saleId=wasEditing?editingSale.saleId:Date.now().toString(36).toUpperCase();
@@ -960,7 +962,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
   stockOut(p,item.quantity,plan[index].allocs);
   const detail=[detailPrefix,`Item ${index+1}/${saleLines.length}`].filter(Boolean).join(' · ');
   const extra={client,clientCpf:customer?customer.cpf||'':'',customerId:customer?customer.id:'',note,payments:fin.payments,subtotal:totals.subtotal,discountCash:totals.discountCash,discountPercent:totals.discountPercent,unitPrice:item.price,gift154:!!item.gift154,unitCost,costTotal,profit:fin.items[index].profit,fee:fin.items[index].fee,factoryCredit:fin.items[index].factoryCredit,saleId,date,fifo:plan[index].allocs,taxNoteId:(window.ckrTaxNoteAtual?window.ckrTaxNoteAtual('venda'):''),cashReceived:received,change,changeFrom:trocoInfo?trocoInfo.from:'',changeTo:trocoInfo?trocoInfo.to:''};
-  if(wasEditing){extra.editedAt=new Date().toISOString();extra.editedBy=currentUserName();}else{extra.seller155=currentUserName();const meta=window.ckr155SaleMeta?.(item);if(meta)Object.assign(extra,meta);}
+  if(wasEditing){extra.editedAt=new Date().toISOString();extra.editedBy=currentUserName();}else{extra.seller155=currentUserName();const meta=window.ckr155SaleMeta?.(item);if(meta)Object.assign(extra,meta);else if(manual1554)Object.assign(extra,{reference155:item.gift154?0:manual1554.items[index].referencePrice155,policy155:manual1554.policy155,authorization155:manual1554.authorization155||null});}
   recordMovement('venda',p,item.quantity,receiptItems[index].lineTotal,detail,extra);
  });
  // Edição: os lançamentos novos voltam para a posição da venda original no histórico.
