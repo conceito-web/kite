@@ -169,13 +169,13 @@ function layersText(p){const L=ensureLayers(p);return L.length>1&&new Set(L.map(
 function typePill(m){if(m.type==='venda'&&m.canceled)return '<span class="pill cancelada">Venda cancelada</span>';return `<span class="pill ${m.type}">${m.type==='venda'?'Venda':'Entrada'}</span>`;}
 function dateText(d){if(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))return dayText(localDateKey(d));return new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});}
 // Usuários que não são ADMIN só acessam estes painéis:
-const USER_PANELS=['clientes','venda','orcamentos','encomendas','promissorias','backup','simulador'];
+const USER_PANELS=['clientes','venda','orcamentos','encomendas','promissorias','backup','precos','simulador'];
 // Perfis: admin (tudo + usuários, sem prazo) | master (tudo, menos usuários, com prazo) | usuario (só USER_PANELS, com prazo)
 function isAdminRole(){return document.body.dataset.ckrRole==='admin';}
 function hasFullAccess(){const r=document.body.dataset.ckrRole;return r==='admin'||r==='master';}
 function canAccessPanel(name){return hasFullAccess()||USER_PANELS.includes(name);}
 function currentUserName(){return document.body.dataset.ckrUser||'';}
-function goTo(name){if(name==='pdv')name='venda';if(!canAccessPanel(name)){toast('Seu acesso permite apenas Clientes, Registrar venda, Orçamentos, Encomendas, Promissórias e Backup.',true);return;}if(name==='simulador'&&window.ckrPrecosOpen?.(name)===false)return;const target=name==='simulador'?'precos':name==='precos'?'estrategia155':name;document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${target}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.panel===name));const selected=document.querySelector(`.nav-link[data-panel="${name}"]`);document.getElementById('pageBreadcrumb').textContent=selected?selected.textContent.trim().replace(/\d+$/,'').trim():'Visão geral';document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'instant'});if(name==='precos')window.ckr155Open?.();}
+function goTo(name){if(name==='pdv')name='venda';if(!canAccessPanel(name)){toast('Seu acesso permite apenas Clientes, Registrar venda, Orçamentos, Encomendas, Promissórias e Backup.',true);return;}if((name==='precos'||name==='simulador')&&window.ckrPrecosOpen?.(name)===false)return;const target=name==='simulador'?'precos':name;document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${target}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.panel===name));const selected=document.querySelector(`.nav-link[data-panel="${name}"]`);document.getElementById('pageBreadcrumb').textContent=selected?selected.textContent.trim().replace(/\d+$/,'').trim():'Visão geral';document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'instant'});}
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.panel)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.go)));
 document.getElementById('mobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
@@ -960,7 +960,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
   stockOut(p,item.quantity,plan[index].allocs);
   const detail=[detailPrefix,`Item ${index+1}/${saleLines.length}`].filter(Boolean).join(' · ');
   const extra={client,clientCpf:customer?customer.cpf||'':'',customerId:customer?customer.id:'',note,payments:fin.payments,subtotal:totals.subtotal,discountCash:totals.discountCash,discountPercent:totals.discountPercent,unitPrice:item.price,gift154:!!item.gift154,unitCost,costTotal,profit:fin.items[index].profit,fee:fin.items[index].fee,factoryCredit:fin.items[index].factoryCredit,saleId,date,fifo:plan[index].allocs,taxNoteId:(window.ckrTaxNoteAtual?window.ckrTaxNoteAtual('venda'):''),cashReceived:received,change,changeFrom:trocoInfo?trocoInfo.from:'',changeTo:trocoInfo?trocoInfo.to:''};
-  if(wasEditing){extra.editedAt=new Date().toISOString();extra.editedBy=currentUserName();}else{extra.seller155=currentUserName();const meta=window.ckr155SaleMeta?.(item);if(meta)Object.assign(extra,meta);}
+  if(wasEditing){extra.editedAt=new Date().toISOString();extra.editedBy=currentUserName();}
   recordMovement('venda',p,item.quantity,receiptItems[index].lineTotal,detail,extra);
  });
  // Edição: os lançamentos novos voltam para a posição da venda original no histórico.
