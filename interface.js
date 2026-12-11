@@ -6,9 +6,8 @@ const panels=new Map();
 const layouts={
  clientes:[['Cadastro',[1]],['Clientes cadastrados',[2]]],
  financeiro:[['Resumo',['#finDesp','#finPagas','div.notice','#finAnoTotal','#cxCard']],['Despesas',['#finFormCard','#finLista']],['Planejamento e recorrências',['#planejSec','#dreCorrigirNov']],['Caixa e extrato',['#cxFormCard','#cxAgenda','#cxExtrato']],['Plano de contas',['#a153Catalog']],['Documentos',['#a153Docs']],['Provisões e auditoria',['#a153Prov']]],
- orcamentos:[['Negociações',[2]],['Indicadores',[1]],['Demanda não atendida',[3]],['Campanhas',[4]]],
+ orcamentos:[['Negociações',[2]],['Indicadores',[1]],['Demanda não atendida',[3]]],
  pedidos:[['Boletos e parcelas',[2,3]],['Novo pedido',[4]],['Pedidos registrados',[5]]],
- precos:[['Análise e simulação',[1]],['Planejamento mensal',[2]]],
  historico:[['Buscar vendas',[1]],['Histórico completo',[2]]],
  contribuicao:[['Resumo e conciliação',[2,3,4,5]],['Rentabilidade por venda',[6]],['Simulador',[7]]],
  orcado:[['Resumo',[2,3,4]],['Recorrências',[5]],['Lançamentos adicionais',[6]]],
@@ -91,7 +90,7 @@ const explanations={totalVendaPreview:'Total dos produtos após os descontos inf
 // Manter abas existentes do estoque estratégico e capital de giro. Atualizar apenas posição visual.
 for(const nav of document.querySelectorAll('.rg-tabs,.rp-internal-tabs'))nav.classList.add('ui152-existing-tabs');
 // Verificar alterações relevantes de estado sem recriar formulários.
-let scheduled=false;function refresh(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;const role=document.body.dataset.ckrRole;for(const [key,ix,allowed] of [['precos',1,!$('panel-precos').classList.contains('pc-private')],['backup',1,role==='admin'],['backup',2,role==='admin'],['orcamentos',3,role==='admin'||role==='master']]){const st=panels.get(key);if(!st)continue;const btn=st.groups[ix].btn;if(btn.hidden===allowed)btn.hidden=!allowed;if(!allowed&&st.index===ix)activate(st,0,false);}syncActions();scrollState();const h=document.querySelector('.topbar')?.getBoundingClientRect().height||0;document.documentElement.style.setProperty('--ui152-top',h+'px');document.documentElement.style.setProperty('--ui152-bar',Math.max(76,actions.getBoundingClientRect().height)+'px');});}
+let scheduled=false;function refresh(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;const role=document.body.dataset.ckrRole;for(const [key,ix,allowed] of [['backup',1,role==='admin'],['backup',2,role==='admin']]){const st=panels.get(key);if(!st)continue;const btn=st.groups[ix].btn;if(btn.hidden===allowed)btn.hidden=!allowed;if(!allowed&&st.index===ix)activate(st,0,false);}syncActions();scrollState();const h=document.querySelector('.topbar')?.getBoundingClientRect().height||0;document.documentElement.style.setProperty('--ui152-top',h+'px');document.documentElement.style.setProperty('--ui152-bar',Math.max(76,actions.getBoundingClientRect().height)+'px');});}
 new MutationObserver(refresh).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','disabled','open','data-ckr-role']});window.addEventListener('resize',refresh);refresh();
 // Evitar foco em aba oculta por atalhos de edição já existentes.
 document.addEventListener('click',e=>{if(e.target.closest('#pcAdd,#q151AddCondition'))dirty.add('pcItems');if(e.target.closest('#adicionarAoCarrinho'))dirty.add('formVenda');if(e.target.closest('#pedAddItem,#pedAddLivre'))dirty.add('pedItens');if(e.target.closest('#q151CampAdd'))dirty.add('q151CampaignForm');if(e.target.closest('#pcReset'))window.ckrUIClearDraft('pcItems','pcPays');});
