@@ -1,11 +1,11 @@
-/* Conceito release 157.1 */
-const CACHE='conceito-v157.1-governanca';
-const CORE=["index.html", "style.css?v=157.1", "propostas154.js?v=157.1", "app.js?v=157.1", "modulos.js?v=157.1", "encomendas.js?v=157.1", "despesas.js?v=157.1", "caixa.js?v=157.1", "impostos.js?v=157.1", "dre.js?v=157.1", "fluxo.js?v=157.1", "dashboard.js?v=157.1", "contribuicao.js?v=157.1", "backup_seguro.js?v=157.1", "estrategia155.js?v=157.1", "precos.js?v=157.1", "metas.js?v=157.1", "auditoria.js?v=157.1", "comparativo.js?v=157.1", "blu.js?v=157.1", "estoque_estrategico.js?v=157.1", "reserva.js?v=157.1", "servicos.js?v=157.1", "contas153.js?v=157.1", "interface.js?v=157.1", "versao1556.js?v=157.1", "governanca157.js?v=157.1"];
+/* Conceito release 157.2 */
+const CACHE='conceito-v157.2-governanca';
+const CORE=["index.html", "style.css?v=157.2", "propostas154.js?v=157.2", "app.js?v=157.2", "modulos.js?v=157.2", "encomendas.js?v=157.2", "despesas.js?v=157.2", "caixa.js?v=157.2", "impostos.js?v=157.2", "dre.js?v=157.2", "fluxo.js?v=157.2", "dashboard.js?v=157.2", "contribuicao.js?v=157.2", "backup_seguro.js?v=157.2", "estrategia155.js?v=157.2", "precos.js?v=157.2", "metas.js?v=157.2", "auditoria.js?v=157.2", "comparativo.js?v=157.2", "blu.js?v=157.2", "estoque_estrategico.js?v=157.2", "reserva.js?v=157.2", "servicos.js?v=157.2", "contas153.js?v=157.2", "interface.js?v=157.2", "versao1556.js?v=157.2"];
 const OPTIONAL=['manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
-const MARKED=new Set(['precos.js','estrategia155.js','interface.js','versao1556.js','modulos.js','governanca157.js','app.js','encomendas.js']);
+const MARKED=new Set(['precos.js','estrategia155.js','interface.js','versao1556.js','modulos.js','app.js','encomendas.js']);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(CACHE);
- try{for(const u of CORE){const res=await fetch(new Request(new URL(u,self.registration.scope),{cache:'reload'}));if(!res.ok)throw new Error(u);const name=u.split('?')[0];if(name==='index.html'||MARKED.has(name)){const body=await res.clone().text();if(name==='index.html'?!body.includes('name="conceito-version" content="157.1"'):!body.includes('Conceito release 157.1'))throw new Error('Arquivos de versões diferentes: '+u);}await c.put(new URL(u,self.registration.scope),res);} }catch(e){await caches.delete(CACHE);throw e;}
+ try{for(const u of CORE){const res=await fetch(new Request(new URL(u,self.registration.scope),{cache:'reload'}));if(!res.ok)throw new Error(u);const name=u.split('?')[0];if(name==='index.html'||MARKED.has(name)){const body=await res.clone().text();if(name==='index.html'?(!body.includes('name="conceito-version" content="157.2"')||!body.includes('id="ckrGovernancaInline1572"')):!body.includes('Conceito release 157.2'))throw new Error('Arquivos de versões diferentes: '+u);}await c.put(new URL(u,self.registration.scope),res);} }catch(e){await caches.delete(CACHE);throw e;}
  await Promise.all(OPTIONAL.map(u=>c.add(new URL(u,self.registration.scope)).catch(()=>{})));
  // Aguardar fechamento das janelas da versão anterior. Não usar skipWaiting.
 })()));
