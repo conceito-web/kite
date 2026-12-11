@@ -1,4 +1,4 @@
-/* Conceito release 157 */
+/* Conceito release 157.1 */
 'use strict';
 (function(){
  const $=id=>document.getElementById(id), panel=$('panel-precos');if(!panel)return;
