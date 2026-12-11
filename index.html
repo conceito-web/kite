@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • v156</title>
-  <meta name="conceito-version" content="157.1">
-  <link rel="stylesheet" href="style.css?v=157.1">
+  <meta name="conceito-version" content="157.2">
+  <link rel="stylesheet" href="style.css?v=157.2">
 <style id="conceito-alert-style-v112-2">
 
 /* CONCEITO v112.2 — Visual correto para o HTML gerado pelo painel.
@@ -1686,7 +1686,7 @@
           </section>
         </section>
 
-        <footer class="footer"><span>© Conceito Gestão • v157.1</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
+        <footer class="footer"><span>© Conceito Gestão • v157.2</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
       </div>
     </main>
   </div>
@@ -1695,10 +1695,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" referrerpolicy="no-referrer"></script>
 <dialog id="q151Dialog" class="q151-dialog"><form id="q151QuoteForm"><h2>Emitir orçamento CKR</h2><p>Os conjuntos e condições são alternativas: o cliente escolhe uma opção.</p><label class="field">Cliente cadastrado (opcional)<select id="q151Customer"></select></label><label class="field">Nome para atendimento sem cadastro<input id="q151Client" maxlength="150"></label><div class="form-grid"><label class="field">Validade (dias)<input id="q151Days" type="number" min="1" max="365" required value="7"></label><label class="field">Próximo contato<input id="q151Next" type="date"></label></div><label class="field">Observações para o cliente<textarea id="q151Note" maxlength="500"></textarea></label><label class="field">Revisar proposta existente (opcional)<select id="q154Revision"><option value="">Nova proposta</option></select></label><label class="field">Observações internas (não enviadas)<textarea id="q154Internal" maxlength="500"></textarea></label><label class="field">Entrega / prazo (informação ao cliente)<input id="q154Delivery" maxlength="180" placeholder="Ex.: prazo confirmado de 15 dias"></label><label class="field">Garantia (informação confirmada)<input id="q154Warranty" maxlength="180"></label><label class="q154-inline"><input type="checkbox" id="q154Demand" checked> Registrar procura sem estoque no histórico de demanda</label><div id="q151DialogSummary"></div><button type="button" class="button button-light" id="q154PreviewDraft">Pré-visualizar proposta</button><div class="q151-actions"><button class="button button-primary" type="submit">Salvar orçamento</button><button type="button" class="button button-light" id="q151Close">Voltar</button></div></form></dialog>
 <dialog id="q151ActionDialog" class="q151-dialog"><form id="q151ActionForm"><h2 id="q151ActionTitle"></h2><div id="q151ActionFields"></div><div class="q151-actions"><button type="submit" class="button button-primary">Confirmar</button><button type="button" class="button button-light" id="q151ActionClose">Voltar</button></div></form></dialog>
-  <script src="propostas154.js?v=157.1"></script>
-  <script src="app.js?v=157.1"></script>
-  <script src="modulos.js?v=157.1"></script>
-  <script src="encomendas.js?v=157.1"></script>
+  <script src="propostas154.js?v=157.2"></script>
+  <script src="app.js?v=157.2"></script>
+  <script src="modulos.js?v=157.2"></script>
+  <script src="encomendas.js?v=157.2"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -1715,7 +1715,7 @@
    ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=157.1"></script>
+<script src="despesas.js?v=157.2"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -2086,12 +2086,12 @@
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=157.1"></script>
-  <script src="impostos.js?v=157.1"></script>
-  <script src="dre.js?v=157.1"></script>
-  <script src="fluxo.js?v=157.1"></script>
-  <script src="dashboard.js?v=157.1"></script>
-  <script src="contribuicao.js?v=157.1"></script>
+  <script src="caixa.js?v=157.2"></script>
+  <script src="impostos.js?v=157.2"></script>
+  <script src="dre.js?v=157.2"></script>
+  <script src="fluxo.js?v=157.2"></script>
+  <script src="dashboard.js?v=157.2"></script>
+  <script src="contribuicao.js?v=157.2"></script>
   <script id="pe-calculo-integrado-v1172">
 'use strict';
 /* Conceito v117.1 — Ponto de equilíbrio operacional (consulta e simulação, sem gravação).
@@ -2511,7 +2511,7 @@
 })();
   </script>
 
-<script src="backup_seguro.js?v=157.1"></script>
+<script src="backup_seguro.js?v=157.2"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -2959,18 +2959,55 @@
   window.ckrSaudeEstoqueAnalise=calc; // Somente consulta / testes
 })();
 </script>
-<script src="estrategia155.js?v=157.1"></script>
-<script src="precos.js?v=157.1"></script>
-<script src="metas.js?v=157.1"></script>
-<script src="auditoria.js?v=157.1"></script>
-<script src="comparativo.js?v=157.1"></script>
-<script src="blu.js?v=157.1"></script>
-<script src="estoque_estrategico.js?v=157.1"></script>
-<script src="reserva.js?v=157.1"></script>
-<script src="servicos.js?v=157.1"></script>
-<script src="contas153.js?v=157.1"></script>
-<script src="interface.js?v=157.1"></script>
-<dialog id="g157Auth" class="ckr-client-dialog"><h2>Autorização gerencial</h2><p>O gestor deve confirmar suas credenciais. A negociação permanece em andamento.</p><form id="g157AuthForm"><label class="field">Usuário do gestor<input id="g157AuthUser" autocomplete="username"></label><label class="field">Senha<input id="g157AuthPassword" type="password" autocomplete="current-password"></label><button type="button" id="g157AuthReveal" class="button button-light">Identificar gestor</button><p id="g157AuthError" role="alert"></p><p id="g157AuthDetails" hidden></p><label class="field">Justificativa<input id="g157AuthWhy" maxlength="250" required></label><div class="form-actions"><button type="button" id="g157AuthCancel" class="button button-light">Cancelar</button><button type="submit" id="g157AuthConfirm" class="button button-primary" disabled>Autorizar condição</button></div></form></dialog><script src="governanca157.js?v=157.1" onerror="document.getElementById('g157LoadStatus').textContent='Falha ao carregar a governança. Confira a versão e reabra o aplicativo sem apagar os dados.'"></script>
-<script src="versao1556.js?v=157.1"></script>
+<script src="estrategia155.js?v=157.2"></script>
+<script src="precos.js?v=157.2"></script>
+<script src="metas.js?v=157.2"></script>
+<script src="auditoria.js?v=157.2"></script>
+<script src="comparativo.js?v=157.2"></script>
+<script src="blu.js?v=157.2"></script>
+<script src="estoque_estrategico.js?v=157.2"></script>
+<script src="reserva.js?v=157.2"></script>
+<script src="servicos.js?v=157.2"></script>
+<script src="contas153.js?v=157.2"></script>
+<script src="interface.js?v=157.2"></script>
+<dialog id="g157Auth" class="ckr-client-dialog"><h2>Autorização gerencial</h2><p>O gestor deve confirmar suas credenciais. A negociação permanece em andamento.</p><form id="g157AuthForm"><label class="field">Usuário do gestor<input id="g157AuthUser" autocomplete="username"></label><label class="field">Senha<input id="g157AuthPassword" type="password" autocomplete="current-password"></label><button type="button" id="g157AuthReveal" class="button button-light">Identificar gestor</button><p id="g157AuthError" role="alert"></p><p id="g157AuthDetails" hidden></p><label class="field">Justificativa<input id="g157AuthWhy" maxlength="250" required></label><div class="form-actions"><button type="button" id="g157AuthCancel" class="button button-light">Cancelar</button><button type="submit" id="g157AuthConfirm" class="button button-primary" disabled>Autorizar condição</button></div></form></dialog><script id="ckrGovernancaInline1572">
+/* Conceito release 157.2 */
+(function(root){'use strict';
+ const num=v=>v!==null&&v!==''&&v!==undefined&&Number.isFinite(Number(v))?Number(v):NaN, cents=v=>Math.round(v*100)/100, validMonth=m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m), moneyGap=(target,margin,total)=>[target,margin,total].every(Number.isFinite)&&total>0?cents(Math.max(0,target-margin)*total):null;
+ function minimumMarkup(cost,extra,rate,margin,discount){if(![cost,extra,rate,margin,discount].every(Number.isFinite)||cost<=0||extra<0||rate<0||margin<0||discount<0||discount>=1||rate+margin>=1)return null;return Math.ceil((cost+extra)/(cost*(1-discount)*(1-rate-margin))*1000-1e-9)/1000;}
+ function deliveryCost(km,gas,cons,wear){return [km,gas,cons,wear].every(Number.isFinite)&&km>=0&&gas>=0&&cons>0&&wear>=0?cents(km*(gas/cons+wear)):null;}
+ function commission(revenue,goal,tiers,method){if(![revenue,goal].every(Number.isFinite)||revenue<0||goal<=0||!Array.isArray(tiers)||!tiers.length||!['whole','progressive'].includes(method))return null;const sorted=tiers.slice().sort((a,b)=>a.at-b.at);if(sorted[0].at!==0||sorted.some((t,i)=>!Number.isFinite(t.at)||!Number.isFinite(t.rate)||t.at<0||t.rate<0||t.rate>=100||(i>0&&t.at<=sorted[i-1].at)))return null;const achieved=revenue/goal*100;if(method==='whole')return cents(revenue*(sorted.filter(t=>t.at<=achieved).at(-1)?.rate||0)/100);return cents(sorted.reduce((sum,t,i)=>sum+Math.max(0,Math.min(revenue,i+1<sorted.length?goal*sorted[i+1].at/100:revenue)-goal*t.at/100)*t.rate/100,0));}
+ const tiersDefault=[{at:0,rate:0},{at:50,rate:.5},{at:100,rate:2},{at:105,rate:3},{at:115,rate:4},{at:120,rate:5}];
+ root.ckr157Math={minimumMarkup,deliveryCost,commission,moneyGap};if(typeof document==='undefined')return;
+ const $=id=>document.getElementById(id), nowMonth=()=>todayISO().slice(0,7), cfg=()=>data.settings?.governance157||{}, activeCommission=m=>cfg().commissions?.[m]?.published?cfg().commissions[m]:null;
+ function reserveRate(m){const p=activeCommission(m);return p?Math.max(...p.tiers.map(t=>t.rate)):null;}
+ function save(section,key,value){if(!hasFullAccess())return false;const old=data.settings,prev=cfg(),history=[...(prev.history||[]),{section,key,previous:key===null?prev[section]??null:prev[section]?.[key]??null,at:new Date().toISOString(),by:currentUserName()}];const next=key===null?value:{...prev[section],[key]:value};data.settings={...old,governance157:{...prev,[section]:next,history}};if(!saveData()){data.settings=old;return false;}return true;}
+ function snapshotGap(p,total){if(!p||p.status!=='profit')return 0;return moneyGap(num(p.ideal),num(p.margin),num(p.total157??total));}
+ function ledger(m){const sales=new Map(),orders=data.preorders||[],qs=data.quotes||[],linked=new Set(),out={contracted:0,realized:0,projected:0,unknown:0,returns:0};for(const o of orders){if(o.saleId&&o.status!=='cancelada')linked.add(o.saleId);const p=o.policy157||o.quote154?.condition?.policy155;if(o.status==='cancelada'||(p?.month||localDateKey(o.date).slice(0,7))!==m)continue;if(!p){out.unknown++;continue;}const g=snapshotGap(p,o.total);if(g===null){out.unknown++;continue;}out.contracted+=g;if(o.status==='entregue')out.realized+=g;}
+ for(const x of data.movements||[]){if(x.type==='devolucao'&&!x.canceled&&localDateKey(x.date).slice(0,7)===m)out.returns++;if(x.type!=='venda'||x.canceled||linked.has(x.saleId))continue;const k=x.saleId||x.id,s=sales.get(k)||{total:0,date:x.date,p:x.policy155};s.total+=Number(x.total||0);if(!s.p)s.p=x.policy155;sales.set(k,s);}for(const s of sales.values()){if((s.p?.month||localDateKey(s.date).slice(0,7))!==m)continue;if(!s.p){out.unknown++;continue;}const g=snapshotGap(s.p,s.total);if(g===null){out.unknown++;continue;}out.contracted+=g;out.realized+=g;}
+ for(const q of qs){if(q.status!=='aberto'||(typeof qExpired==='function'&&qExpired(q))||localDateKey(q.date).slice(0,7)!==m)continue;const options=q.conditions||[];out.projected+=Math.max(0,...options.map(c=>snapshotGap(c.policy155,c.total)||0));}for(const k of ['contracted','realized','projected'])out[k]=cents(out[k]);return out;}
+ function paymentPlanMatches(actual,planned){const key=p=>JSON.stringify([p.method,([PM.CREDIT,PM.BLU,PM.DEBIT].includes(p.method)?p.responsible||'fabrica':''),([PM.CREDIT,PM.BLU,PM.DEBIT].includes(p.method)?p.brand||'vm':''),Number(p.installments||1),p.method===PM.BLU?p.extended!==false:false]);const by=new Map();for(const p of planned||[])by.set(key(p),cents((by.get(key(p))||0)+Number(p.amount)));for(const p of actual||[]){const k=key(p),remaining=cents((by.get(k)||0)-Number(p.amount));if(remaining<0)return false;by.set(k,remaining);}return true;}
+ function budgetAllows(a,c){const b=cfg().budgets?.[nowMonth()];if(a.status!=='profit'||!b||!b.enabled)return true;const gap=moneyGap(num(a.ideal),num(c.margin),num(c.total));return gap!==null&&cents(ledger(nowMonth()).contracted+gap)<=b.amount+.00001;}
+ function logistics(){const s=cfg().logistics;if(!s?.enabled)return null;const mode=$('pc157DeliveryMode')?.value||'default';if(mode==='default')return null;if(mode==='pickup')return {mode,km:0,cost:0};const km=num($('pc157Km')?.value),cost=deliveryCost(km,s.gas,s.consumption,s.wear);return {mode,km,cost};}
+ function fixedCost(fallback,log){return log&&Number.isFinite(log.cost)&&log.cost>=0?log.cost:Number(fallback||0);}
+ function authKey(c,a,margin,eq){return JSON.stringify({month:nowMonth(),items:(c.items||[]).map(i=>[i.groupKey,i.quantity,!!i.gift154,i.price??null,i.referencePrice155??null,i.policyBase1554??null,i.lineTotal,i.estimate154??null]),pays:(c.payments||[]).map(p=>{const rules=payRules(p.method,p.responsible||'fabrica');return [p.method,rules.resp?(p.responsible||'fabrica'):'',rules.brand?(p.brand||'vm'):'',rules.inst?Number(p.installments||1):1,rules.ext?p.extended!==false:false,cents(Number(p.amount))];}),total:c.total,delivery:c.delivery||0,log:c.logistics157||null,margin:Number(margin).toFixed(9),eq:Number(eq).toFixed(9),ideal:Number(a.ideal).toFixed(9),status:a.status,limits:a.limits,rules:a.rules,campaigns:a.campaigns,rates:root.ckr155.rates(nowMonth()).p?.savedAt||null,commission:reserveRate(nowMonth())});}
+ let grants=new Map(),pending=null;
+ function authorize(c,a,margin,eq){const key=authKey(c,a,margin,eq),previous=c.authorization155;if(previous?.signature157===key&&previous?.at&&previous.by&&previous.why)return previous;const g=grants.get(key);if(g&&g.expires>Date.now()){grants.delete(key);return {by:g.by,requestedBy:currentUserName(),at:new Date().toISOString(),why:g.why,status:a.status,margin,eq,ideal:a.ideal,profitGap:a.profitGap,limits:a.limits,signature157:key};}const dialog=$('g157Auth');if(!dialog||typeof dialog.showModal!=='function'){toast('Janela de autorização indisponível. Reabra o Conceito em navegador atualizado; não apague os dados.',true);return null;}if(dialog.open)return null;pending={key,a,c,margin,eq};$('g157AuthForm').reset();$('g157AuthDetails').hidden=true;$('g157AuthDetails').textContent='';$('g157AuthError').textContent='';$('g157AuthConfirm').disabled=true;try{dialog.showModal();}catch(e){pending=null;toast('Não foi possível abrir a autorização gerencial. Reabra o aplicativo e tente novamente.',true);console.error(e);}return null;}
+ function mount(){const area=$('g157Area');if(!area)throw new Error('g157Area ausente');const month=$('g157Month'),status=$('g157LoadStatus');function fillMonths(){const old=month.value,now=nowMonth(),[y,mo]=now.split('-').map(Number),months=new Set([now,...Object.keys(data.settings?.pricingPolicies||{}),...Object.keys(cfg().budgets||{}),...Object.keys(cfg().commissions||{})]);for(let i=-12;i<=24;i++){const d=new Date(y,mo-1+i,1);months.add(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}month.innerHTML='';for(const m of [...months].filter(validMonth).sort()){const [yy,mm]=m.split('-');const option=document.createElement('option');option.value=m;option.textContent=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][Number(mm)-1]+' de '+yy;month.appendChild(option);}month.value=months.has(old)&&validMonth(old)?old:now;}fillMonths();const render=()=>{if(!hasFullAccess())return;try{if(!validMonth(month.value))fillMonths();const m=month.value;const b=cfg().budgets?.[m],p=cfg().commissions?.[m],l=cfg().logistics||{},a=ledger(m);$('g157Budget').value=b?.amount??'';$('g157BudgetEnabled').checked=!!b?.enabled;$('g157BudgetSummary').textContent=`Contratadas: ${money(a.contracted)} · Realizadas (base contratada): ${money(a.realized)} · Em propostas abertas (maior opção): ${money(a.projected)} · Saldo: ${b?.enabled?money(b.amount-a.contracted):'não publicado'} · Sem base: ${a.unknown} · Devoluções a conferir: ${a.returns}`;$('g157BudgetAlert').textContent=b?.enabled&&b.amount>0?`Utilização: ${(100*a.contracted/b.amount).toFixed(1)}%${a.contracted>=b.amount?' · Limite atingido':a.contracted/b.amount>=.9?' · Alerta 90%':a.contracted/b.amount>=.75?' · Alerta 75%':a.contracted/b.amount>=.5?' · Alerta 50%':''}`:'';$('g157CommissionMethod').value=p?.method||'';$('g157CommissionGoal').value=p?.goal??'';$('g157CommissionTiers').value=(p?.tiers||tiersDefault).map(t=>`${t.at}:${t.rate}`).join('\n');$('g157CommissionPublish').checked=!!p?.published;$('g157CommissionStatus').textContent=p?.published?'Publicada: reserva conservadora de '+reserveRate(m)+'% na precificação.':'Sem publicação; mantém a comissão geral anterior.';$('g157Gas').value=l.gas??'';$('g157Consumption').value=l.consumption??'';$('g157Wear').value=l.wear??'';$('g157LogisticsEnabled').checked=!!l.enabled;const select=$('g157Product'),old=select.value;select.replaceChildren(new Option('Selecione um produto',''),...commercialGroups(freeStock,true).map(g=>new Option(g.name,g.id)));select.value=old;status.textContent='Governança ativa · v157.2';status.dataset.error='false';}catch(e){status.textContent='Não foi possível atualizar a governança. Nenhum parâmetro foi alterado.';status.dataset.error='true';console.error('Governança:',e);}};
+ month.onchange=render; $('g157Refresh').onclick=render;
+ $('g157BudgetSave').onclick=()=>{const amount=num($('g157Budget').value),enabled=$('g157BudgetEnabled').checked,m=month.value;if(!hasFullAccess()||!validMonth(m)||m<nowMonth()||!Number.isFinite(amount)||amount<0)return toast('Informe competência atual/futura e valor válido.',true);const why=prompt('Justificativa da publicação ou revisão do orçamento:','');if(!why?.trim())return;if(save('budgets',m,{amount:cents(amount),enabled,why:why.trim(),at:new Date().toISOString(),by:currentUserName()})){render();toast('Orçamento atualizado.');}};
+ function readCommission(){const goal=num($('g157CommissionGoal').value),method=$('g157CommissionMethod').value,tiers=$('g157CommissionTiers').value.trim().split(/\n/).map(line=>{const [a,b]=line.split(':');return {at:num(a),rate:num(b)};});return commission(0,goal,tiers,method)===null?null:{goal,method,tiers};}
+ $('g157CommissionCalc').onclick=()=>{const p=readCommission(),revenue=num($('g157CommissionRevenue').value);$('g157CommissionResult').textContent=p&&Number.isFinite(revenue)&&revenue>=0?money(commission(revenue,p.goal,p.tiers,p.method)):'Confira meta, método, faixas e receita.';};
+ $('g157CommissionSave').onclick=()=>{const m=month.value,p=readCommission();if(!hasFullAccess()||!p||!validMonth(m)||m<'2027-01'||m<nowMonth())return toast('Configure uma competência a partir de janeiro/2027, atual ou futura.',true);const published=$('g157CommissionPublish').checked;if(published&&!confirm('Publicar uma estimativa conservadora pelo maior percentual das faixas, sobre toda a receita? Não gera folha nem pagamento de comissão.'))return;if(save('commissions',m,{...p,published,at:new Date().toISOString(),by:currentUserName()})){render();toast(published?'Política de estimativa publicada.':'Política salva como rascunho.');}};
+ $('g157LogisticsSave').onclick=()=>{const gas=num($('g157Gas').value),consumption=num($('g157Consumption').value),wear=num($('g157Wear').value),enabled=$('g157LogisticsEnabled').checked;if(deliveryCost(1,gas,consumption,wear)===null)return toast('Confira os parâmetros logísticos.',true);if(enabled&&!confirm('Confirme que os custos por km não duplicam as despesas fixas do orçamento mensal.'))return;if(save('logistics',null,{gas,consumption,wear,enabled,at:new Date().toISOString(),by:currentUserName()})){render();toast('Parâmetros logísticos salvos.');}};
+ $('g157MarkupRun').onclick=()=>{const g=commercialFind($('g157Product').value),m=month.value,r=root.ckr155.rates(m);if(!hasFullAccess()||!g||!r.complete)return toast('Selecione o produto e confirme a política mensal.',true);const ci=root.ckr155.costInfo(g),extra=r.deliveryCost,s=root.ckr155.settings(),rows=[];for(const [key,label,max] of root.ckr155Math.paymentGroups){for(const term of (max?[1,Math.min(6,max),Math.min(12,max),max]:[1]).filter((v,i,a)=>a.indexOf(v)===i)){const method=key==='pix'?'Pix':key==='cash'?'Dinheiro':key.startsWith('debit')?PM.DEBIT:key.startsWith('credit')?PM.CREDIT:key.startsWith('blu')?PM.BLU:key==='prom'?PM.PROM:key==='transfer'?'Transferência':key==='boleto'?'Boleto':'Outro',p={method,responsible:key.endsWith('factory')?'fabrica':'loja',installments:term,amount:100,brand:'ae',extended:true},lim=root.ckr155.conditionLimit(g.id,['Pix','Dinheiro'].includes(method),m===nowMonth()?todayISO():m+'-01',[p]),d=lim.max,rate=(r.t+r.commission+r.variable+enrichPayment(p).feeRate)/100,target=Math.max(r.ideal,lim.margin??0),required=d===null?null:minimumMarkup(ci.cost,extra,rate,target,d/100),adopt=root.ckr155.markupFor(g.id);rows.push([label+(max?' · '+term+'x':''),d===null?'—':d.toFixed(2)+'%',required===null?'—':required.toFixed(3),adopt===null?'Sem markup':required===null?'Inviável / dados insuficientes':adopt>=required?'Suficiente':'Revisar']);}}$('g157MarkupResult').innerHTML='<div class="table-wrap"><table><thead><tr><th>Pagamento</th><th>Desconto</th><th>Markup mínimo</th><th>Parecer</th></tr></thead><tbody>'+rows.map(x=>'<tr>'+x.map(v=>'<td>'+esc(String(v))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';};
+ $('g157AuthReveal').onclick=()=>{if(!pending)return;const who=root.ckr157VerifyManager?.($('g157AuthUser').value,$('g157AuthPassword').value);$('g157AuthPassword').value='';if(!who){$('g157AuthError').textContent='Credenciais gerenciais inválidas.';return;}pending.manager=who;$('g157AuthDetails').hidden=false;$('g157AuthDetails').textContent=`Margem ${ (pending.margin*100).toFixed(2)}% · Ideal ${(pending.a.ideal*100).toFixed(2)}% · Equilíbrio ${(pending.eq*100).toFixed(2)}% · Concessão ${money(moneyGap(pending.a.ideal,pending.margin,pending.c.total)||0)}. Insira justificativa e confirme.`;$('g157AuthConfirm').disabled=false;};
+ $('g157AuthForm').onsubmit=e=>{e.preventDefault();if(!pending?.manager||!$('g157AuthWhy').value.trim())return;grants.set(pending.key,{by:pending.manager,why:$('g157AuthWhy').value.trim().slice(0,250),expires:Date.now()+120000});$('g157Auth').close();toast('Autorização registrada para esta condição. Repita a ação para concluir.');};$('g157Auth').addEventListener('close',()=>{pending=null;$('g157AuthForm').reset();$('g157AuthDetails').hidden=true;$('g157AuthDetails').textContent='';$('g157AuthConfirm').disabled=true;});$('g157AuthCancel').onclick=()=>$('g157Auth').close();
+ root.ckr157Refresh=render;root.ckr157Ready=true;root.ckr157Version='157.2';status.textContent='Governança ativa · v157.2';const panel=$('panel-estrategia155');panel.addEventListener('click',e=>{if(e.target.closest('[data-p155sub="governance"]'))render();});}
+ root.ckr157={reserveRate,ledger,budgetAllows,authorize,logistics,fixedCost,cfg,paymentPlanMatches};try{mount();}catch(e){root.ckr157Ready=false;const status=$('g157LoadStatus');if(status){status.textContent='Falha na inicialização da governança. Reabra a versão atualizada sem apagar os dados.';status.dataset.error='true';}console.error('Governança:',e);}
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script src="versao1556.js?v=157.2"></script>
 </body>
 </html>
