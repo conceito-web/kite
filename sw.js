@@ -1,11 +1,11 @@
-/* Conceito release 155.6 */
-const CACHE='conceito-v155.6-estabilidade';
-const CORE=["index.html", "style.css?v=155.6", "propostas154.js?v=155.6", "app.js?v=155.6", "modulos.js?v=155.6", "encomendas.js?v=155.6", "despesas.js?v=155.6", "caixa.js?v=155.6", "impostos.js?v=155.6", "dre.js?v=155.6", "fluxo.js?v=155.6", "dashboard.js?v=155.6", "contribuicao.js?v=155.6", "backup_seguro.js?v=155.6", "estrategia155.js?v=155.6", "precos.js?v=155.6", "metas.js?v=155.6", "auditoria.js?v=155.6", "comparativo.js?v=155.6", "blu.js?v=155.6", "estoque_estrategico.js?v=155.6", "reserva.js?v=155.6", "servicos.js?v=155.6", "contas153.js?v=155.6", "interface.js?v=155.6", "versao1556.js?v=155.6"];
+/* Conceito release 156 */
+const CACHE='conceito-v156-inteligencia';
+const CORE=["index.html", "style.css?v=156", "propostas154.js?v=156", "app.js?v=156", "modulos.js?v=156", "encomendas.js?v=156", "despesas.js?v=156", "caixa.js?v=156", "impostos.js?v=156", "dre.js?v=156", "fluxo.js?v=156", "dashboard.js?v=156", "contribuicao.js?v=156", "backup_seguro.js?v=156", "estrategia155.js?v=156", "precos.js?v=156", "metas.js?v=156", "auditoria.js?v=156", "comparativo.js?v=156", "blu.js?v=156", "estoque_estrategico.js?v=156", "reserva.js?v=156", "servicos.js?v=156", "contas153.js?v=156", "interface.js?v=156", "versao1556.js?v=156"];
 const OPTIONAL=['manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
-const MARKED=new Set(['precos.js','estrategia155.js','interface.js','versao1556.js']);
+const MARKED=new Set(['precos.js','estrategia155.js','interface.js','versao1556.js','modulos.js']);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(CACHE);
- try{for(const u of CORE){const res=await fetch(new Request(new URL(u,self.registration.scope),{cache:'reload'}));if(!res.ok)throw new Error(u);const name=u.split('?')[0];if(name==='index.html'||MARKED.has(name)){const body=await res.clone().text();if(name==='index.html'?!body.includes('name="conceito-version" content="155.6"'):!body.includes('Conceito release 155.6'))throw new Error('Arquivos de versões diferentes: '+u);}await c.put(new URL(u,self.registration.scope),res);} }catch(e){await caches.delete(CACHE);throw e;}
+ try{for(const u of CORE){const res=await fetch(new Request(new URL(u,self.registration.scope),{cache:'reload'}));if(!res.ok)throw new Error(u);const name=u.split('?')[0];if(name==='index.html'||MARKED.has(name)){const body=await res.clone().text();if(name==='index.html'?!body.includes('name="conceito-version" content="156"'):!body.includes('Conceito release 156'))throw new Error('Arquivos de versões diferentes: '+u);}await c.put(new URL(u,self.registration.scope),res);} }catch(e){await caches.delete(CACHE);throw e;}
  await Promise.all(OPTIONAL.map(u=>c.add(new URL(u,self.registration.scope)).catch(()=>{})));
  // Aguardar fechamento das janelas da versão anterior. Não usar skipWaiting.
 })()));
