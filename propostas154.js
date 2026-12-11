@@ -6,5 +6,8 @@ function plan(items,planFn,estimate=false){const ready=[],idx=[];for(const [i,x]
 // Apresentação apenas: não altera a distribuição efetiva dos recebíveis.
 function installmentLabel(amount,n,format){const cents=cent(amount);if(!Number.isSafeInteger(cents)||cents<0||!Number.isInteger(n)||n<2)return '';return `${n}x de ${cents%n?'aprox. ':''}${format(Math.round(cents/n)/100)}`;}
 function supply(quantity,free,manual){return manual==='order'?'order':manual==='ready'?'ready':Number(quantity)>Number(free)||Number(free)<=0?'order':'ready';}
-window.ckr154={allocate,plan,installmentLabel,supply};
+// Cada alternativa é uma escolha independente. A procura representa o máximo por produto, não a soma de escolhas mutuamente exclusivas.
+function alternativeDemand(options){const max=new Map();for(const c of options){const local=new Map();for(const it of c.items||[]){if(it.supply154!=='order'||!it.groupKey)continue;const old=local.get(it.groupKey);local.set(it.groupKey,{...it,quantity:(old?.quantity||0)+Number(it.quantity)});}for(const [key,it] of local)if(!max.has(key)||max.get(key).quantity<it.quantity)max.set(key,it);}return [...max.values()];}
+function optionRange(options,format){const values=options.map(c=>Number(c.total)).filter(Number.isFinite);if(!values.length)return '—';const lo=Math.min(...values),hi=Math.max(...values);return lo===hi?format(lo):format(lo)+' a '+format(hi);}
+window.ckr154={allocate,plan,installmentLabel,supply,alternativeDemand,optionRange};
 })();
