@@ -216,9 +216,94 @@
  #panel-precos .pc154-itemname{font-weight:600;color:#263b52;line-height:1.35;overflow-wrap:anywhere}#panel-precos .pc154-inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}#panel-precos .pc154-gift{display:inline-flex;align-items:center;gap:4px;font-size:.82rem;font-weight:500}#panel-precos .pc154-supply-status{font-size:.78rem;color:#256345}#panel-precos .pc154-supply-status[data-order=true]{color:#8a5a20}
  #panel-precos .pc154-extra{font-size:.8rem;margin-top:5px}#panel-precos .pc154-extra summary{cursor:pointer;color:#53657a}#panel-precos .pc154-extra label,#panel-precos .pc154-estimate{display:block;margin-top:6px;font-size:.8rem}#panel-precos .pc154-extra select,#panel-precos .pc154-extra input,#panel-precos .pc154-estimate input{width:100%;min-width:0;padding:6px}#panel-precos .pc154-estimate[hidden]{display:none!important}
  #panel-precos .pc154-remove{min-width:32px;width:32px;height:34px;padding:5px;display:inline-grid;place-items:center}#panel-precos #pcCommercialNotice{font-size:.85rem;color:#8a5a20;line-height:1.4;margin-top:12px}
- @media(max-width:1250px){#panel-precos.pc-commercial .pc-top{grid-template-columns:minmax(0,1fr)}}
- #panel-precos.pc-commercial .pc-pay span[id^=pcPay]{font-weight:600;overflow-wrap:anywhere}#panel-precos.pc-commercial .pc-result{align-self:start}
- </style><style>#panel-precos #pcPrivacy[hidden]{display:none!important}#panel-precos.pc-private .pc154-estimate{display:none!important}#panel-precos:not(.pc-private) .pc154-estimate[hidden]{display:none!important}#panel-estrategia155 .p155tab[hidden]{display:none!important}#panel-estrategia155 .p155tab{margin-top:14px}#panel-estrategia155 .q151-kpis{margin:14px 0}#panel-estrategia155 .table-wrap{overflow:auto}#panel-estrategia155 .pc-planning{margin:12px 0}#p155tabs{flex-wrap:wrap}#p155catalog td,#p155stock td{white-space:normal}#p155rules article,#p155marketlist article,#p155history article{border-bottom:1px solid #cbd5e1;padding:12px 0}</style></head>
+ @media(max-width:1250px){#panel-precos.pc-commercial .pc-top{grid-template-columns:minmax(0,1fr)}#panel-precos.pc-commercial .pc-result{position:relative;top:auto;max-height:none;overflow:visible}}
+ #panel-precos.pc-commercial .pc-pay span[id^=pcPay]{font-weight:600;overflow-wrap:anywhere}#panel-precos.pc-commercial .pc-result{align-self:start;position:sticky;top:calc(var(--ui152-top,0px) + 18px);max-height:calc(100vh - var(--ui152-top,0px) - 24px);overflow:auto;scrollbar-gutter:stable}
+ #panel-precos.pc-commercial #q151Quote[data-approval-state="bad"],.ui152-actionbar button[data-approval-state="bad"]{background:#b91c1c!important;border-color:#b91c1c!important;color:#fff!important;box-shadow:0 8px 18px rgba(185,28,28,.18)}
+ #panel-precos.pc-commercial #q151Quote[data-approval-state="bad"]:hover,.ui152-actionbar button[data-approval-state="bad"]:hover{background:#991b1b!important;border-color:#991b1b!important}
+ #panel-precos.pc-commercial #q151Quote[data-approval-state="bad"]:focus-visible,.ui152-actionbar button[data-approval-state="bad"]:focus-visible{outline:3px solid rgba(185,28,28,.22);outline-offset:2px}
+ </style><style>#panel-precos #pcPrivacy[hidden]{display:none!important}#panel-precos.pc-private .pc154-estimate{display:none!important}#panel-precos:not(.pc-private) .pc154-estimate[hidden]{display:none!important}#panel-estrategia155 .p155tab[hidden]{display:none!important}#panel-estrategia155 .p155tab{margin-top:14px}#panel-estrategia155 .q151-kpis{margin:14px 0}#panel-estrategia155 .table-wrap{overflow:auto}#panel-estrategia155 .pc-planning{margin:12px 0}#p155tabs{flex-wrap:wrap}#p155catalog td,#p155stock td{white-space:normal}#p155rules article,#p155marketlist article,#p155history article{border-bottom:1px solid #cbd5e1;padding:12px 0}</style>
+<style id="v1552-simulador">
+/* v155.2: mesma negociação e mesmos cálculos; apresentação responsiva. */
+#panel-precos.pc-commercial .pc-top{gap:16px;align-items:start}
+#panel-precos.pc-commercial .pc-work{padding:18px;min-width:0}
+#panel-precos.pc-commercial .pc-work>h2:not(:first-child){border-top:1px solid #e5eaf1;padding-top:19px;margin-top:20px}
+#panel-precos.pc-commercial .pc-search{gap:8px;grid-template-columns:minmax(0,1fr) auto}
+#panel-precos.pc-commercial .pc-search select{min-width:0;text-overflow:ellipsis}
+#panel-precos.pc-commercial .pc154-stock-filter{margin:9px 0 5px}
+#panel-precos.pc-commercial .pc-table{margin-top:9px}
+#panel-precos.pc-commercial.pc-private .pc-table table{min-width:0;width:100%;table-layout:fixed}
+#panel-precos.pc-commercial.pc-private .pc-table th:first-child{width:40%}
+#panel-precos.pc-commercial.pc-private .pc-table th:nth-child(2){width:12%}
+#panel-precos.pc-commercial.pc-private .pc-table th:nth-child(3){width:23%}
+#panel-precos.pc-commercial.pc-private .pc-table th:nth-child(4){width:17%}
+#panel-precos.pc-commercial.pc-private .pc-table th:last-child{width:8%}
+#panel-precos.pc-commercial.pc-private .pc-table td:first-child{min-width:0}
+#panel-precos.pc-commercial .pc-table td{padding:10px 5px}
+#panel-precos.pc-commercial .pc154-extra summary{font-size:.8rem;padding:5px 0;color:#64748b}
+#panel-precos.pc-commercial .pc154-inline{gap:6px;margin-top:5px}
+#panel-precos.pc-commercial .pc154-gift{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;white-space:nowrap}
+#panel-precos.pc-commercial .pc154-remove{min-width:28px;width:28px;height:32px;padding:3px}
+#panel-precos.pc-commercial .pc-pay{gap:8px;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));padding:9px 0}
+#panel-precos.pc-commercial .pc-fields{margin:6px 0 0;gap:10px}
+#panel-precos.pc-commercial .q151-actions{gap:8px;margin-top:12px;align-items:center}
+#panel-precos.pc-commercial .q151-actions .button{white-space:normal;min-height:40px}
+#panel-precos.pc-commercial #q151Draft:not(:empty){border-top:1px solid #e5eaf1;margin-top:16px;padding-top:10px}
+#panel-precos.pc-commercial #q151Draft .sale-total{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px;margin:7px 0;border-radius:9px;background:#f5f7fa}
+#panel-precos.pc-commercial #q151Draft .sale-total span{min-width:0;overflow-wrap:anywhere;line-height:1.45;font-size:.85rem}
+#panel-precos.pc-commercial #q151Draft .sale-total strong{font-size:1rem;color:#193652}
+#panel-precos.pc-commercial #q151Draft .sale-total small{display:block;margin-top:4px;color:#364760;font-weight:600}
+#panel-precos.pc-commercial #q151Draft .row-action{flex-shrink:0}
+#panel-precos.pc-commercial .pc-result{padding:16px;align-self:start;min-width:0}
+#panel-precos.pc-commercial .pc-private-indicator{padding:16px 10px;margin-top:8px;gap:5px}
+#panel-precos.pc-commercial .pc-private-indicator strong{font-size:clamp(17px,1.55vw,24px)}
+#panel-precos.pc-commercial .pc-private-indicator small{font-size:.8rem}
+#panel-precos.pc-commercial #pcPrivateTotal{font-size:clamp(24px,2.4vw,35px)}
+#panel-precos.pc-commercial #q151Quote[data-approval-state=bad],.ui152-actionbar button[data-approval-state=bad]{white-space:normal;line-height:1.2}
+@media(min-width:1251px){
+ body:has(#panel-precos.active.pc-commercial){overflow-x:clip;overflow-y:visible}
+ #panel-precos.pc-commercial .pc-top{grid-template-columns:minmax(0,1fr) minmax(245px,.48fr)}
+ #panel-precos.pc-commercial .pc-result{position:sticky;top:calc(var(--ui152-top,72px) + 12px);max-height:calc(100dvh - var(--ui152-top,72px) - var(--ui152-bar,76px) - 24px);overflow:auto;scrollbar-gutter:auto}
+}
+@media(max-width:1250px){
+ #panel-precos.pc-commercial .pc-top{grid-template-columns:minmax(0,1fr)}
+ #panel-precos.pc-commercial .pc-result{position:static;top:auto;max-height:none;overflow:visible;scrollbar-gutter:auto}
+}
+@media(max-width:760px){
+ #panel-precos.pc-commercial .page-heading{gap:10px;flex-wrap:wrap;margin-bottom:14px}
+ #panel-precos.pc-commercial .page-actions{gap:6px}
+ #panel-precos.pc-commercial .page-actions .button{min-height:38px;padding:8px 10px}
+ #panel-precos.pc-commercial .pc-work,#panel-precos.pc-commercial .pc-result{padding:13px}
+ #panel-precos.pc-commercial .pc-search{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ #panel-precos.pc-commercial .pc-search #pcAdd{min-height:40px;padding:8px 10px}
+ #panel-precos.pc-commercial .pc-table{overflow:visible}
+ #panel-precos.pc-commercial .pc-table table,#panel-precos.pc-commercial .pc-table tbody{display:block;width:100%;min-width:0!important}
+ #panel-precos.pc-commercial .pc-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #panel-precos.pc-commercial .pc-table tbody tr{display:grid;grid-template-columns: minmax(0,.65fr) minmax(0,1.2fr) minmax(0,.85fr) 30px;gap:6px;align-items:end;margin:9px 0;padding:10px;border:1px solid #e1e7ef;border-radius:10px;background:#fff}
+ #panel-precos.pc-commercial .pc-table tbody td{display:block;border:0;padding:0;min-width:0!important}
+ #panel-precos.pc-commercial .pc-table tbody td:first-child{grid-column:1/-1;padding-bottom:3px}
+ #panel-precos.pc-commercial .pc-table tbody td:nth-child(2)::before,#panel-precos.pc-commercial .pc-table tbody td:nth-child(3)::before,#panel-precos.pc-commercial .pc-table tbody td:nth-child(4)::before{display:block;color:#64748b;font-size:11px;font-weight:600;margin-bottom:3px}
+ #panel-precos.pc-commercial .pc-table tbody td:nth-child(2)::before{content:'Qtd.'}
+ #panel-precos.pc-commercial .pc-table tbody td:nth-child(3)::before{content:'Preço un. (R$)'}
+ #panel-precos.pc-commercial .pc-table tbody td:nth-child(4)::before{content:'Desc. (%)'}
+ #panel-precos.pc-commercial .pc-table tbody td:nth-child(5):not([hidden]){grid-column:1/4;grid-row:3}
+ #panel-precos.pc-commercial .pc-table tbody td:last-child{grid-column:4;grid-row:2;align-self:end;padding-bottom:3px}
+ #panel-precos.pc-commercial .pc-table tbody td input[type=number]{font-size:16px;min-height:42px;padding:6px 4px}
+ #panel-precos.pc-commercial .pc-pay{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #panel-precos.pc-commercial .pc-pay span[id^=pcPay]{grid-column:1/-1}
+ #panel-precos.pc-commercial .pc-pay button{justify-self:start;min-height:38px}
+ #panel-precos.pc-commercial .pc-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #panel-precos.pc-commercial .q151-actions .button{flex:1 1 42%;min-width:0}
+ #panel-precos.pc-commercial #q151Draft .sale-total{align-items:flex-start}
+ .ui152-actionbar[data-simulator=true]{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px;padding:8px 12px max(8px,env(safe-area-inset-bottom));left:0;right:0}
+ .ui152-actionbar[data-simulator=true] .ui152-action-total{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin:0}
+ .ui152-actionbar[data-simulator=true] .button{width:100%;min-width:0;line-height:1.2;min-height:44px}
+}
+@media(min-width:1700px){.ui152-actionbar[data-simulator=true]{left:272px}}
+@media(min-width:2200px){.ui152-actionbar[data-simulator=true]{left:300px}}
+@media(min-width:3000px){.ui152-actionbar[data-simulator=true]{left:340px}}
+.app-shell.sidebar-collapsed .ui152-actionbar[data-simulator=true]{left:0!important}
+</style>
+</head>
 <body>
   <section id="ckrAuthGate" class="auth-gate" aria-labelledby="authTitle">
     <div class="auth-card">
@@ -1609,7 +1694,7 @@
 <dialog id="q151ActionDialog" class="q151-dialog"><form id="q151ActionForm"><h2 id="q151ActionTitle"></h2><div id="q151ActionFields"></div><div class="q151-actions"><button type="submit" class="button button-primary">Confirmar</button><button type="button" class="button button-light" id="q151ActionClose">Voltar</button></div></form></dialog>
   <script src="propostas154.js?v=155"></script>
   <script src="app.js?v=155"></script>
-  <script src="modulos.js?v=155"></script>
+  <script src="modulos.js?v=155.2"></script>
   <script src="encomendas.js?v=154"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
@@ -2872,7 +2957,7 @@
 })();
 </script>
 <script src="estrategia155.js?v=155"></script>
-<script src="precos.js?v=155"></script>
+<script src="precos.js?v=155.2"></script>
 <script src="metas.js?v=153"></script>
 <script src="auditoria.js?v=153"></script>
 <script src="comparativo.js?v=153"></script>
@@ -2881,6 +2966,6 @@
 <script src="reserva.js?v=153"></script>
 <script src="servicos.js?v=153"></script>
 <script src="contas153.js?v=153"></script>
-<script src="interface.js?v=155"></script>
+<script src="interface.js?v=155.2"></script>
 </body>
 </html>
