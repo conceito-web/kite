@@ -1,4 +1,4 @@
-/* Conceito release 157.4 */
+/* Conceito release 158.1 */
 'use strict';
 // Conceito: recibos, histórico de sessões, importação de XML e exportação para o contador.
 // Usa as funções e dados do app.js (data, money, saveData, recordMovement, getSales...).
@@ -1270,37 +1270,71 @@ function q154Preview(q){const d=document.createElement('dialog');d.className='q1
 function q154DraftPreview(){if(!q151Draft.length)return;const first=q151Draft[0];q154Preview({number:0,date:new Date().toISOString(),client:$('q151Client').value,validDays:Number($('q151Days').value)||7,items:first.items,conditions:q151Draft,total:first.total,note:$('q151Note').value,delivery154:$('q154Delivery').value,warranty154:$('q154Warranty').value});}
 $('q154PreviewDraft').addEventListener('click',q154DraftPreview);
 $('q154Revision').addEventListener('change',()=>{const q=quotes().find(x=>x.id===$('q154Revision').value);if(!q)return;$('q151Customer').value=q.customerId||'';$('q151Client').value=q.client||'';$('q151Client').readOnly=!!q.customerId;$('q151Note').value=q.note||'';$('q154Internal').value=q.internal154||'';$('q154Delivery').value=q.delivery154||'';$('q154Warranty').value=q.warranty154||'';});
-function q154Pdf(q,share=false){
- if(!window.jspdf?.jsPDF){toast('Biblioteca PDF indisponível. Use a prévia ou o texto.',true);return;}
- const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}), options=q154Conditions(q), navy=[25,54,82], light=[238,243,248];
- let y=0,current=null,part=1;const bottom=277;
- function font(size,bold=false){doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...navy);}
- function wrap(t,size,bold=false,width=184){font(size,bold);return doc.splitTextToSize(String(t),width);}
- function header(){doc.setFillColor(...navy);doc.rect(0,0,210,30,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(19);doc.text('CKR COLCHÕES',13,13);doc.setFontSize(10);doc.text('PROPOSTA '+qNum(q)+'  |  REV. '+q154Version(q),13,22);y=39;
-  font(13,true);for(const l of wrap('Uma proposta para '+(q.client||'você'),13,true)){doc.text(l,13,y);y+=6;}
-  font(9);doc.text('Emissão '+q154Date(q)+'  |  Válida até '+qUntil(q).toLocaleDateString('pt-BR'),13,y);y+=8;
-  if(current){doc.setFillColor(...light);const titleLines=wrap(current.title+(part>1?' (continuação)':''),12,true,180);doc.rect(10,y-5,190,Math.max(11,titleLines.length*5.5+5),'F');font(12,true);doc.text(titleLines,13,y+1);y+=Math.max(13,titleLines.length*5.5+7);}
+// v158 — formatos de apresentação. Apenas leitura do orçamento salvo.
+function q158BuildPdf(q,format='premium'){
+ const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+ const premium=format!=='compact', navy=[23,53,80], ink=[33,45,56], muted=[89,104,117], green=[40,112,76], pale=[241,244,247], rule=[218,226,233], white=[255,255,255];
+ const L=14,R=196,W=R-L,bottom=272,options=q151Options(q);let y=0,current=0,part=1;
+ function font(size,bold=false,color=ink){doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);}
+ function wrap(t,size,bold,width){font(size,bold);return doc.splitTextToSize(String(t??''),width);}
+ function txt(t,x,at,size=10,bold=false,color=ink,align='left'){font(size,bold,color);doc.text(String(t),x,at,{align});}
+ function rect(x,at,w,h,color){doc.setFillColor(...color);doc.rect(x,at,w,h,'F');}
+ function divider(at){doc.setDrawColor(...rule);doc.setLineWidth(.25);doc.line(L,at,R,at);}
+ function header(){
+  if(premium)rect(0,0,210,3,navy);
+  txt('CKR',L,18,25,true,navy);txt('C O L C H Õ E S',L,24,7.5,true,navy);
+  txt('PROPOSTA COMERCIAL',R,15,10,true,navy,'right');txt(q154Number(q)+'  |  Rev. '+q154Version(q),R,21,9,false,muted,'right');
+  txt('Emissão: '+q154Date(q)+'  |  Validade: '+qUntil(q).toLocaleDateString('pt-BR'),R,27,8,false,muted,'right');divider(30);
+  y=36;
+  const label='OPÇÃO '+String(current+1).padStart(2,'0')+(options[current].optionName156?' - '+String(options[current].optionName156).slice(0,60):'')+(part>1?' (continuação)':'');
+  const lines=wrap(label,11,true,W-8),h=lines.length*5+7;
+  if(premium)rect(L,y-4,W,h,pale);
+  lines.forEach((s,i)=>txt(s,L+(premium?4:0),y+2+i*5,11,true,navy));y+=h+1;
  }
  function next(){doc.addPage();part++;header();}
  function ensure(h){if(y+h>bottom)next();}
- function line(t,size=10,bold=false){const step=size*.43+1.3;for(const l of wrap(t,size,bold)){ensure(step+1);font(size,bold);doc.text(l,13,y);y+=step;}}
- for(const [index,o] of options.entries()){
-  if(index>0)doc.addPage();current=o;part=1;header();
-  for(const it of o.items){const photo=q154ItemPhoto(it),x=photo?44:13,width=197-x;
-   const names=wrap(it.name,11,true,width),details=wrap(`${it.quantity} un. | ${q154Availability(it)} | ${q154ItemLabel(it)}${it.details154?' | '+it.details154:''}`,10,false,width);
-   const h=Math.max(photo?30:16,names.length*5.3+details.length*4.7+6);ensure(Math.min(h,190));const begin=y;
-   if(photo){try{const ip=doc.getImageProperties(photo),k=Math.min(25/ip.width,25/ip.height);doc.addImage(photo,ip.fileType||'JPEG',13,y-3,ip.width*k,ip.height*k);}catch(_){}}
-   for(const l of names){ensure(6);font(11,true);doc.text(l,x,y);y+=5.3;}
-   for(const l of details){ensure(6);font(10);doc.text(l,x,y);y+=4.7;}
-   // Keep row together for normal catalog lengths; long details continue on a page of this same option.
-   if(y>=begin&&y-begin< (photo?29:14))y=begin+(photo?29:14);y+=2;ensure(5);doc.setDrawColor(220,226,233);doc.line(13,y,197,y);y+=5;
-  }
-  y+=2;line('CONDIÇÕES COMERCIAIS',10,true);for(const t of o.lines)line(t,10,true);y+=3;
-  if(options.length>1)line(q1542ChoiceText,9);
-  for(const t of q154Footer(q))line(t,9);
+ function line(t,size=10,bold=false,color=ink,x=L,width=W){const step=size*.39+1.3;for(const s of wrap(t,size,bold,width)){ensure(step+1);txt(s,x,y,size,bold,color);y+=step;}}
+ function section(t){ensure(15);y+=3;line(t,10,true,navy);divider(y-1);y+=4;}
+ function priceRow(label,value,{color=ink,strike=false}={}){ensure(9);txt(label,L,y,9,false,muted);txt(value,R,y,11,true,color,'right');if(strike){font(11,true,color);doc.setDrawColor(...muted);doc.line(R-doc.getTextWidth(value),y-1.3,R,y-1.3);}y+=7;}
+ function item(it){
+  const photo=premium?q154ItemPhoto(it):'',size=premium?11:10,details=String(it.details154||''),x=photo?L+36:L,width=R-x-2;
+  const nameLines=wrap(it.name,size,true,width), meta=wrap(`${it.quantity} un. | ${q154Availability(it)}`,9,false,width), detailLines=details?wrap(details,9,false,width):[];
+  const h=Math.max(photo?34:0,nameLines.length*5+meta.length*4.5+detailLines.length*4.3+14);
+  ensure(Math.min(h,202));const start=y, startPage=doc.getNumberOfPages();
+  if(photo){try{const ip=doc.getImageProperties(photo),k=Math.min(30/ip.width,25/ip.height);doc.addImage(photo,ip.fileType||'JPEG',L+(30-ip.width*k)/2,y-3,ip.width*k,ip.height*k);}catch(_){/* texto continua legível mesmo se a foto estiver indisponível */}}
+  for(const s of nameLines){ensure(6);txt(s,x,y,size,true,navy);y+=5;}
+  for(const s of meta){ensure(6);txt(s,x,y,9,false,muted);y+=4.3;}
+  for(const s of detailLines){ensure(6);txt(s,x,y,9,false,ink);y+=4.3;}
+  const label=it.gift154?'BRINDE — R$ 0,00':q154ItemLabel(it);for(const t of wrap(label,11,true,width)){ensure(7);txt(t,x,y,11,true,it.gift154?green:ink);y+=5.5;}
+  if(doc.getNumberOfPages()===startPage&&photo)y=Math.max(y,start+27);ensure(4);divider(y);y+=5;
  }
- const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,105,120);doc.text('CKR COLCHÕES · '+i+'/'+n,197,290,{align:'right'});}
- const name=`proposta-${qNum(q)}-r${q154Version(q)}.pdf`;if(share&&navigator.canShare&&navigator.share){const f=new File([doc.output('blob')],name,{type:'application/pdf'});if(navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')doc.save(name);});return;}}doc.save(name);
+ for(const [i,c] of options.entries()){
+  if(i)doc.addPage();current=i;part=1;header();
+  line('Preparado para: '+(q.client||'Cliente'),10,true,navy);y+=2;
+  section('PRODUTOS SELECIONADOS');for(const it of c.items||[])item(it);
+  const d=window.ckr155Math?.discountInfo(c),delivery=Number(c.delivery||0);
+  const payments=c.payments?.length?c.payments.map(q151Label):[c.installments>1?window.ckr154.installmentLabel(c.total,Number(c.installments),money)+' | forma a confirmar':'Pagamento a combinar'];
+  // Agrupa total e pagamento sempre que o conjunto couber numa página; evita preço órfão.
+  const payHeight=payments.reduce((n,t)=>n+wrap(t,10,true,W).length*5.2,0);
+  const summaryHeight=(d&&d.value>0?14:0)+(delivery>0?7:0)+29+13+payHeight+3;
+  ensure(Math.min(summaryHeight,205));y+=2;
+  if(d&&d.value>0){priceRow('Valor de referência dos produtos',money(d.base),{color:muted,strike:true});priceRow('Economia ('+d.percent.toFixed(2).replace('.',',')+'%)','- '+money(d.value),{color:green});}
+  if(delivery>0)priceRow('Entrega cobrada',money(delivery));
+  const h=25; if(premium)rect(L,y-4,W,h,navy);else{doc.setDrawColor(...navy);doc.setLineWidth(.4);doc.rect(L,y-4,W,h,'S');}
+  const tc=premium?white:navy;txt('VALOR FINAL DESTA OPÇÃO',L+5,y+2,9,true,tc);txt(money(c.total),L+5,y+15,24,true,tc);y+=27;
+  section('CONDIÇÕES DE PAGAMENTO');
+  for(const s of payments)line(s,10,true,navy);
+  if(options.length>1){y+=3;line(q1542ChoiceText,9,false,muted);}
+  y+=3;ensure(9);divider(y-2);
+  for(const s of q154Footer(q).filter(x=>!x.startsWith('CKR Colchões ·')))line(s,8.5,false,muted);
+ }
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);divider(281);txt('CKR Colchões  |  WhatsApp (85) 98743-1390',L,287,8,true,navy);txt(i+'/'+n,R,287,8,false,muted,'right');}
+ return doc;
+}
+function q154Pdf(q,share=false,format){
+ if(!window.jspdf?.jsPDF){toast('Biblioteca PDF indisponível. Use a prévia ou o texto.',true);return;}
+ if(!format){const dialog=document.createElement('dialog');dialog.className='q154-preview';dialog.innerHTML='<h2>Formato da proposta em PDF</h2><p>Escolha o formato. Os produtos, valores e condições permanecem iguais.</p><div style="display:grid;gap:12px"><button type="button" class="button" data-format="premium">Comercial premium — com fotos do catálogo</button><button type="button" class="button button-light" data-format="compact">Comercial compacto — sem fotos, econômico para imprimir</button><button type="button" class="button button-light" data-close>Cancelar</button></div>';dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.format;dialog.close();if(f)q154Pdf(q,share,f);});document.body.append(dialog);dialog.showModal();return;}
+ try{const doc=q158BuildPdf(q,format),name=`proposta-${qNum(q)}-r${q154Version(q)}-${format==='compact'?'compacta':'premium'}.pdf`;if(share&&navigator.canShare&&navigator.share){const f=new File([doc.output('blob')],name,{type:'application/pdf'});if(navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Proposta CKR Colchões'}).catch(e=>{if(e.name!=='AbortError')doc.save(name);});return;}}doc.save(name);}catch(e){toast('Não foi possível gerar o PDF: '+e.message,true);}
 }
 function q154Coupon(q){const html='<!doctype html><meta charset="utf-8"><style>@page{size:80mm auto;margin:3mm}body{width:74mm;font:12px/1.4 monospace;white-space:pre-wrap;overflow-wrap:anywhere}h1{font-size:16px;text-align:center}</style><h1>CKR COLCHÕES</h1>'+esc(q154Text(q));const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.append(f);f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),1500);},250);}
 function q154Whats(q){const c=q.customerId&&customerById(q.customerId),p=prompt('WhatsApp com DDD; deixe vazio para selecionar a conversa:',c?digits(c.phone):'');if(p===null)return;let n=p.replace(/\D/g,'');if(n&&n.length<10){toast('Informe DDD e telefone válidos.',true);return;}if(n&&n.length<=11)n='55'+n;window.open('https://wa.me/'+n+'?text='+encodeURIComponent(q154Text(q)),'_blank','noopener');}
@@ -1315,7 +1349,7 @@ window.ckr154OrderSaved=(order,info)=>{if(!info)return;const q=quotes().find(x=>
 window.ckr154OrderDelivered=(o,saleId)=>{const q=quotes().find(x=>x.id===o?.quote154?.quoteId&&x.order154===o.id);if(q){q.status='vendido';q.saleId=saleId;q.soldAt=new Date().toISOString();q.chosenCondition=o.quote154.condition;q.actualSaleTotal=o.total;}};
 window.ckr154OrderCanceled=o=>{const q=quotes().find(x=>x.id===o?.quote154?.quoteId&&x.order154===o.id);if(q){q.status='cancelado';q.lossReason='Encomenda cancelada';q.canceledAt=new Date().toISOString();}};
 window.ckr154OrderReopened=o=>{const q=quotes().find(x=>x.id===o?.quote154?.quoteId&&x.order154===o.id);if(q){q.status='encomendado';q.lossReason='';q.canceledAt='';}};
-window.ckr154QuoteTest={text:q154Text,conditions:q154Conditions,quotePlan:q154QuotePlan,preview:q154Preview,pdf:q154Pdf,image:q154Image};
+window.ckr154QuoteTest={text:q154Text,conditions:q154Conditions,quotePlan:q154QuotePlan,preview:q154Preview,pdf:q154Pdf,buildPdf:q158BuildPdf,image:q154Image};
 
 // ---- painel: relatório mensal + lista ----
 if(!$('orcMes').value)$('orcMes').value=qMonth(new Date());
