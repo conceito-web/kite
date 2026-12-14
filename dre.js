@@ -193,6 +193,12 @@ function compute(s,e){
   if(k==='retiradasSocios'){L[k]+=x.status==='pago'?v:0;itens.push({x,k,v,cd,fora:'retirada particular dos sócios, fora do resultado'});return;}
   L[k]+=v;itens.push({x,k,v,cd});
  });
+ // MC-064: saídas não comerciais, custo PEPS sem desembolso e sem receita.
+ const stockExits={retirada:0,brinde:0,doacao:0,avaria:0,extravio:0,consumo:0,inventario:0};
+ for(const m of data.movements||[]){if(m.type!=='saida_nao_comercial'||m.canceled||!inR(localDateKey(m.date),s,e)||!Object.hasOwn(stockExits,m.reason1581))continue;const v=Number(m.costTotal);if(!Number.isFinite(v)||v<0)continue;stockExits[m.reason1581]+=v;}
+ // Retirada patrimonial fora do resultado; outras saídas reconhecidas pelo custo, sem CMV de vendas.
+ const exitEvent=r2(stockExits.doacao+stockExits.avaria+stockExits.extravio+stockExits.inventario);
+ const exitVend=r2(stockExits.brinde),exitVar=r2(stockExits.consumo);
  // Rendimentos líquidos efetivamente creditados na reserva: receita financeira, não aporte.
  const rendReserva=r2((data.cashLedger||[]).filter(x=>x.kind==='rendimento'&&x.account==='reserva'&&Number(x.amount)>0&&inR(/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))?x.date:localDateKey(x.date),s,e)).reduce((n,x)=>n+Number(x.amount),0));
  L.rendimentos=r2(L.rendimentos+rendReserva);
@@ -233,11 +239,11 @@ function compute(s,e){
  R.cmv=r2(C.cmv);R.credFab=r2(C.credFab);
  R.bruto=r2(R.liq-R.cmv);
  R.taxa=r2(C.fee);
- R.vend=r2(L.comissao+L.salariosOp+L.frete+L.fgtsOp+R.taxa);
+ R.vend=r2(L.comissao+L.salariosOp+L.frete+L.fgtsOp+R.taxa+exitVend);R.stockExits=stockExits;
  const fixas=LINES.filter(l=>l[2]==='fixa').map(l=>l[0]);
  R.fixas=r2(fixas.reduce((n,k)=>n+L[k],0));
- R.variaveis=r2(L.operVariavel);
- R.eventuais=r2(L.multas+L.eventuais);
+ R.variaveis=r2(L.operVariavel+exitVar);
+ R.eventuais=r2(L.multas+L.eventuais+exitEvent);
  R.folhaVendas=r2(L.salariosOp+L.fgtsOp);
  R.baseFixa=r2(R.fixas+R.folhaVendas);
  R.operNormal=r2(R.bruto-R.vend-R.fixas-R.variaveis);
@@ -306,14 +312,14 @@ function rows(R){
  tot('(=) Lucro Bruto',R.bruto);
  head('(−) Despesa de Vendas',R.vend);
  ['comissao','salariosOp','frete','fgtsOp'].forEach(k=>sub(LBL[k],L[k]));
- sub('Despesa com taxa de cartão',R.taxa);
+ sub('Despesa com taxa de cartão',R.taxa);if(R.stockExits.brinde)sub('Brindes — baixa não comercial',R.stockExits.brinde);
  head('(−) Despesas operacionais — base normal',R.fixas);
  LINES.filter(l=>l[2]==='fixa').forEach(l=>sub(l[1],L[l[0]]));
  head('(−) Despesas operacionais variáveis',R.variaveis);
- sub(LBL.operVariavel,L.operVariavel);
+ sub(LBL.operVariavel,L.operVariavel);if(R.stockExits.consumo)sub('Consumo interno de estoque',R.stockExits.consumo);
  tot('(=) Resultado operacional antes dos eventuais',R.operNormal);
  head('(−) Despesas operacionais eventuais',R.eventuais);
- sub(LBL.multas,L.multas);sub(LBL.eventuais,L.eventuais);
+ sub(LBL.multas,L.multas);sub(LBL.eventuais,L.eventuais);for(const [k,n] of [['doacao','Doações'],['avaria','Avarias'],['extravio','Extravios'],['inventario','Divergências de inventário']])if(R.stockExits[k])sub(n+' — baixa de estoque',R.stockExits[k]);
  tot('(=) Resultado operacional após eventuais',R.oper);
  head('(+/−) Resultado financeiro',R.financeiro);
  sub('(+) '+LBL.rendimentos,L.rendimentos);sub('(+) '+LBL.jurosAtivos,L.jurosAtivos);
@@ -322,6 +328,7 @@ function rows(R){
  sub(LBL.descontosConc,L.descontosConc);
  tot('(=) Lucro/Prejuízo',R.res);
  out.push({t:'info',label:'Informativo: retiradas particulares dos sócios pagas (fora do resultado)',val:R.retiradasSocios});
+ if(R.stockExits.retirada)out.push({t:'info',label:'Informativo: retiradas de mercadoria dos sócios (fora do resultado, sem caixa)',val:R.stockExits.retirada});
  out.push({t:'info',label:'Informativo: crédito retido com a fábrica no período (ativo, fora do resultado)',val:R.credFab});
  return out;
 }
