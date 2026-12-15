@@ -21,6 +21,7 @@
   for(const p of d.products)if(!isObj(p)||!String(p.id||'').trim()||!String(p.name||'').trim()||!Number.isFinite(Number(p.stock))||Number(p.stock)<0)throw Error('Produto inválido no backup');
   for(const a of d.xmlImports)if(!isObj(a)||!String(a.key||'').trim())throw Error('Importação XML sem chave');
   if(d.cashConfig.start&&!/^\d{4}-\d{2}-\d{2}$/.test(d.cashConfig.start))throw Error('Data de corte inválida');
+  window.ckr1582Validate?.(d);
   return d;
  }
  const crcTable=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0;}return t;})();
