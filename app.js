@@ -1,4 +1,4 @@
-/* Conceito release 158.1 */
+/* Conceito release 158.3 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -34,6 +34,7 @@ function showSaveSafetyNotice(saved,error){
 function saveData(){
  if(window.ckrStorageCorrompido){toast('Gravação bloqueada: dados locais ilegíveis. Abra Backup e transferência e restaure uma cópia válida.',true);return false;}
  if(window.ckrSaveLocked){toast('Gravação bloqueada até recarregar e conferir o último registro.',true);return false;}
+ if(window.ckr1582BeforeSave&&!window.ckr1582BeforeSave())return false;
  if(window.ckr153BeforeSave&&!window.ckr153BeforeSave())return false;
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
  catch(e){showSaveSafetyNotice(false,e);return false;}
