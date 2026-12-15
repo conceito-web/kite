@@ -1,4 +1,4 @@
-/* Conceito release 158.1 */
+/* Conceito release 158.3 */
 /* Conceito v153.1 — correção da navegação financeira por IDs; não altera registros financeiros. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id), el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -6,7 +6,7 @@ const panels=new Map();
 // Os índices referem-se aos filhos originais de cada painel da v151. Filtros comuns ficam fora das abas.
 const layouts={
  clientes:[['Cadastro',[1]],['Clientes cadastrados',[2]]],
- financeiro:[['Resumo',['#finDesp','#finPagas','div.notice','#finAnoTotal','#cxCard']],['Despesas',['#finFormCard','#finLista']],['Planejamento e recorrências',['#planejSec','#dreCorrigirNov']],['Caixa e extrato',['#cxFormCard','#cxAgenda','#cxExtrato']],['Plano de contas',['#a153Catalog']],['Documentos',['#a153Docs']],['Provisões e auditoria',['#a153Prov']]],
+ financeiro:[['Resumo',['#finDesp','#finPagas','div.notice','#finAnoTotal','#cxCard']],['Despesas',['#finFormCard','#finLista']],['Planejamento e recorrências',['#planejSec','#dreCorrigirNov']],['Caixa e extrato',['#cxFormCard','#cxAgenda','#cxExtrato']],['Plano de contas',['#a153Catalog']],['Documentos',['#a153Docs']],['Provisões e auditoria',['#a153Prov']],['Prestação de contas',['#socios1582Panel']]],
  orcamentos:[['Negociações',[2]],['Indicadores',[1]],['Demanda não atendida',[3]]],
  pedidos:[['Boletos e parcelas',[2,3]],['Novo pedido',[4]],['Pedidos registrados',[5]]],
  historico:[['Buscar vendas',[1]],['Histórico completo',[2]]],
