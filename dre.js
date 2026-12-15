@@ -419,7 +419,7 @@ function renderClassif(R){
  $('dreDespLista').innerHTML=itens.map(({x,k,v,cd,fora,apropr})=>{
   const manual=!!(x.dre&&LBL[x.dre]);
   const comp=`${cd.slice(5,7)}/${cd.slice(0,4)}`;
-  if(x.virtual153)return `<tr><td>${esc(cd)}</td><td>${esc(x.description)}<small class="fin-sub">Documento / provisão — Gestão de despesas</small></td><td>${money(v)}</td><td>${esc(LBL[k])}</td></tr>`;
+  if(x.virtual153||x.partner1582)return `<tr><td>${esc(cd)}</td><td>${esc(x.description)}<small class="fin-sub">Documento, provisão ou prestação de contas — Gestão de despesas</small></td><td>${money(v)}</td><td>${esc(LBL[k])}</td></tr>`;
   if(apropr)return `<tr><td>${dayText(x.date)}<small class="fin-sub">Apropriação ${esc(apropr[0].month)}${apropr.length>1?' a '+esc(apropr[apropr.length-1].month):''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(LBL[k])} · valor original ${money(x.amount)}</small></td><td><b>${money(v)}</b></td><td><button type="button" class="button button-light button-small" data-dre-aprop="${esc(x.id)}">Editar apropriação</button></td></tr>`;
   return `<tr><td>${dayText(x.date)}<small class="fin-sub">Competência ${comp}${fora?' · fora do resultado ('+esc(fora)+')':''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(x.category||'Outras')}</small></td><td><b>${money(v)}</b></td><td><select class="dre-sel" data-dre-id="${esc(x.id)}"><option value="">Automático: ${esc(LBL[autoLineOf(x)])}</option>${opts}</select><input type="month" class="dre-sel dre-month" data-dre-id="${esc(x.id)}" value="${esc(x.compMonth||'')}" title="Competência explícita (vazio usa a regra automática)" aria-label="Mês de competência explícito"><select class="dre-sel dre-comp" data-dre-id="${esc(x.id)}" title="Em qual mês a despesa entra na DRE"><option value="">Competência automática: ${COMP_LBL[compAuto(x)]}</option><option value="pag">${COMP_LBL.pag}</option><option value="ant">${COMP_LBL.ant}</option></select></td></tr>`;
  }).join('')||'<tr><td colspan="4" class="cart-empty">Nenhuma despesa lançada neste período.</td></tr>';
@@ -473,7 +473,7 @@ function init(){
   const x=exps().find(i=>i.id===sel.dataset.dreId);if(!x)return;
   const month=sel.classList.contains('dre-month'),comp=sel.classList.contains('dre-comp');
   const old={...x};
-  if(x.document153)return;
+  if(x.document153||x.partner1582)return;
   if(month||comp){if(x.account153)x.account153={...x.account153,date:''};}else if(x.account153)x.account153={...x.account153,line:sel.value||itemOf(x)?.line||autoLine(x)};
   if(month){if(sel.value&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(sel.value)){toast('Competência inválida.',true);return;}if(sel.value)x.compMonth=sel.value;else delete x.compMonth;}
   else if(comp){if(sel.value)x.dreComp=sel.value;else delete x.dreComp;delete x.compMonth;}
