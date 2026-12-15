@@ -178,7 +178,7 @@ function newAccount(){
  if(!ex.includes(val))ex.push(val);
  syncAccounts();const rs=[...document.querySelectorAll('#finPagtos .pg-c')],tg=rs.find(s=>!s.value)||rs[rs.length-1];if(tg)tg.value=val;saveData();
 }
-const accLabel=a=>isCaixa(a)?((CAIXA.find(c=>c[0]===a)||[])[1]||a):(a?a.replace(SEP,': '):'');
+const accLabel=a=>String(a||'').startsWith('socio:')?'Prestação de contas · '+a.slice(6):isCaixa(a)?((CAIXA.find(c=>c[0]===a)||[])[1]||a):(a?a.replace(SEP,': '):'');
 const hintOf=c=>(DEFAULT_CATS.find(x=>x[0]===c)||[])[1]||'Categoria criada por você.';
 const colorOf=c=>{const i=cats().indexOf(c);return i<0?'#7a8699':PALETTE[i%PALETTE.length];};
 function addMonths(key,n){
@@ -206,15 +206,15 @@ function calc(s,e){
  });
  (typeof window.ckrServicos==='function'?window.ckrServicos():[]).forEach(sv=>{if(!inR(localDateKey(sv.date),s,e))return;vendas+=Number(sv.amount||0);});
  // Total de Recebimentos: só o que efetivamente entrou, pelas regras do Caixa (sem CMV; crédito retido com a fábrica não entra).
- const recebido=typeof window.ckrRecebimentos==='function'?window.ckrRecebimentos(s,e):0;
+ let recebido=typeof window.ckrRecebimentos==='function'?window.ckrRecebimentos(s,e):0;
  // Despesas: só as efetivamente pagas, na data do pagamento. As pendentes ficam à parte.
  let desp=0,pagas=0,pend=0,venc=0,qtd=0,fab=0,retiradas=0;const byCat={},today=todayISO();
  list().forEach(x=>{
   const v=Number(x.amount||0);
   if(x.status==='pago'){
    if(!inR(x.paidDate||x.date,s,e))return;
-   desp+=v;pagas+=v;qtd++;if(window.ckrEhRetiradaSocio?.(x))retiradas+=v;
-   const c=x.category||'Outras';byCat[c]=(byCat[c]||0)+v;
+   if(!x.partner1582){desp+=v;qtd++;}pagas+=v;if(window.ckrEhRetiradaSocio?.(x))retiradas+=v;
+   const c=x.category||'Outras';if(!x.partner1582)byCat[c]=(byCat[c]||0)+v;
   }else{
    if(!inR(x.date,s,e))return;
    pend+=v;if(x.dueDate&&x.dueDate<today)venc+=v;
@@ -226,6 +226,7 @@ function calc(s,e){
   if(!pg||pg.credit||!inR(pg.date,s,e))return;
   const v=Number(p.amount||0);fab+=v;desp+=v;pagas+=v;qtd++;byCat[FAB_CAT]=(byCat[FAB_CAT]||0)+v;
  }));
+ for(const x of window.ckr1582CashRows?.()||[]){if(!inR(x.date,s,e))continue;if(x.amount<0){desp-=x.amount;qtd++;byCat[x.cat]=(byCat[x.cat]||0)-x.amount;}else recebido+=x.amount;}
  desp=r2(desp);
  return {vendas:r2(vendas),vendasQtd:sales.size,recebido:r2(recebido),desp,pagas:r2(pagas),pend:r2(pend),venc:r2(venc),qtd,fab:r2(fab),retiradas:r2(retiradas),byCat,
   liquido:r2(recebido-desp),margem:recebido>0?(recebido-desp)/recebido*100:null};
@@ -293,9 +294,9 @@ function renderSummary(){
  // A ausência deles não pode interromper os cálculos dos indicadores que permanecem visíveis.
  const optionalText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
  optionalText('finVendasNota',`${c.vendasQtd} venda(s) registrada(s)`);
- optionalText('finBrutoNota','Dinheiro, Pix e cartão já recebidos, conforme o Caixa (sem crédito com a fábrica)');
+ optionalText('finBrutoNota','Dinheiro, Pix e cartão já recebidos, mais devoluções de adiantamentos dos sócios (sem crédito com a fábrica)');
  optionalText('finDespNota',`${c.qtd} pagamento(s) efetuado(s) · ${c.recebido>0?pct(c.desp/c.recebido*100)+' dos recebimentos':'sem recebimentos no período'}${c.fab>0?' · inclui '+money(c.fab)+' pagos à fábrica':''}`);
- optionalText('finLiquidoNota','Recebimentos − pagamentos (inclui retiradas particulares)');
+ optionalText('finLiquidoNota','Recebimentos − pagamentos (inclui movimentações de sócios; não é lucro da DRE)');
  optionalText('finRetiradas',money(c.retiradas));
  const mg=$('finMargem');
  if(mg){mg.textContent=c.margem==null?'—':pct(c.margem);mg.classList.remove('fin-pos','fin-neg');if(c.margem!=null&&c.margem!==0)mg.classList.add(c.margem>0?'fin-pos':'fin-neg');}
@@ -459,6 +460,7 @@ function resetForm(){
 function openForm(){const c=$('finFormCard');c.style.display='';window.ckrUIReveal?.(c);renderSupplierInstallments();c.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('finItem').focus({preventScroll:true}),250);}
 function closeForm(){$('finFormCard').style.display='none';resetForm();}
 function fillForm(x){
+ if(x.partner1582){toast("Despesa vinculada. Utilize Prestação de contas dos sócios.",true);return;}
  if(x.document153){window.ckr153OpenDocuments?.();return;}
  lateFeeDraft=null;editId=x.id;syncCats();
  $('finData').value=x.date||todayISO();const it0=itemById(x.itemId);$('finCat').value=it0?it0.category:(x.category||'Outras');$('finDesc').value=x.description||'';legacyText=it0?'':(x.description||'');
@@ -537,7 +539,7 @@ function save(ev){
  if(it&&window.ckr153HasProvision?.(it.id,compMonth)&&!editId){toast('Há provisão nesta competência. Use Documentos compostos para vincular e baixar a provisão.',true);return;}
  if(it?.id==='it_outras'&&!rec.note){toast('Justifique o uso de Outras despesas.',true);return;}
  const old=editId?list().find(i=>i.id===editId):null;
- if(old?.document153)return;
+ if(old?.document153||old?.partner1582)return;
  if(old?.account153&&old.itemId===rec.itemId){rec.description=old.description;rec.category=old.category;rec.account153={...old.account153,date:old.compMonth===rec.compMonth?old.account153.date:''};}else if(it){rec.account153={line:it.line,comp:it.comp,name:it.name,category:it.category};}
  if(old&&old.itemId!==rec.itemId&&old.account153){delete old.dre;delete old.dreComp;}
  const lateOriginal=old&&old.status!=='pago'&&rec.status==='pago'&&rec.dueDate&&rec.paidDate>rec.dueDate&&pays.some(p=>p.method==='Boleto')&&!old.lateFeeSource?{key:'expense:'+old.id,label:rec.description,due:rec.dueDate,date:rec.paidDate,method:pays.length===1?pays[0].method:'Boleto',account:pays.length===1?pays[0].account:''}:null;
@@ -560,6 +562,7 @@ function onListClick(ev){
  const b=ev.target.closest('[data-fin]');if(!b||denied())return;
  const x=list().find(i=>i.id===b.dataset.id);if(!x)return;
  const act=b.dataset.fin;
+ if(x.partner1582){toast("Despesa vinculada. Utilize Prestação de contas dos sócios.",true);return;}
  if(x.document153){window.ckr153OpenDocuments?.();return;}
  if(act==='edit'){fillForm(x);return;}
  if(act==='pay'){
