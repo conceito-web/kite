@@ -182,6 +182,7 @@ function balances(){
  });
  Object.keys(lock).forEach(k=>lock[k]=r2(lock[k]));
  exp.forEach(x=>{b[x.acc]+=x.amount;});
+ (window.ckr1582CashRows?.()||[]).forEach(x=>{b[x.acc]+=x.amount;});
  ledger().forEach(e=>{if(e.account in b)b[e.account]+=Number(e.amount||0);});
  Object.keys(b).forEach(k=>b[k]=r2(b[k]));
 // Agenda BLU: valores comprometidos = pagamentos à fábrica feitos com a Agenda e ainda pendentes de conciliação.
@@ -327,6 +328,7 @@ function rowsAll(S){
   }
   rows.push({acc:e.account,date:e.date,ts:e.createdAt||'',amount:Number(e.amount||0),auto:false,flow:e.kind||'',pairAcc:e.pair?((ledger().find(x=>x.pair===e.pair&&x.id!==e.id)||{}).account||''):'',cat:e.kind==='transf'?'Transferências entre contas':(KIND[e.kind]||'Lançamento manual'),id:e.id,desc,sub});
  });
+ rows.push(...(window.ckr1582CashRows?.()||[]));
  return rows.sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.ts).localeCompare(String(a.ts)));
 }
 function renderList(S){
