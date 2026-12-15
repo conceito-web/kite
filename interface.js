@@ -1,4 +1,4 @@
-/* Conceito release 158.3 */
+/* Conceito release 158.3.1 */
 /* Conceito v153.1 — correção da navegação financeira por IDs; não altera registros financeiros. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id), el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -27,7 +27,7 @@ const layouts={
  venda:[['Nova venda',[1]],['Antigo caixa',[2]]]
 };
 function top(){window.scrollTo({top:0,behavior:'instant'});const sc=document.scrollingElement;if(sc)sc.scrollTop=0;}
-function activate(state,i,scroll=true){if(!state.groups[i]||state.groups[i].btn.hidden)return;state.index=i;state.groups.forEach((g,j)=>{g.nodes.forEach(n=>n.classList.toggle('ui152-offtab',j!==i));g.btn.setAttribute('aria-selected',String(j===i));g.btn.tabIndex=j===i?0:-1;});if(scroll)top();syncActions();}
+function activate(state,i,scroll=true){if(!state.groups[i]||state.groups[i].btn.hidden)return;state.index=i;state.groups.forEach((g,j)=>{g.nodes.forEach(n=>n.classList.toggle('ui152-offtab',j!==i));g.btn.setAttribute('aria-selected',String(j===i));g.btn.tabIndex=j===i?0:-1;});if(state.groups[i].name==='Prestação de contas'){const p=$('socios1582Panel');if(p)p.hidden=!(typeof hasFullAccess==='function'&&hasFullAccess());window.ckr1582Refresh?.();}if(scroll)top();syncActions();}
 for(const [key,groups] of Object.entries(layouts)){
  const panel=$('panel-'+key);if(!panel)continue;const children=[...panel.children];const resolve=ref=>typeof ref==='number'?children[ref]:children.find(n=>n.matches(ref)||(ref.startsWith('#')&&n.querySelector(ref)));if(groups.some(([,ids])=>ids.some(i=>!resolve(i))))continue;
  const nav=el('div','ui152-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Seções de '+(panel.querySelector('h1')?.textContent||key));
