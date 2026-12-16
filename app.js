@@ -1,4 +1,4 @@
-/* Conceito release 159.0.1 */
+/* Conceito release 159.0.2 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
