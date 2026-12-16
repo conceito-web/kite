@@ -1,4 +1,4 @@
-/* Conceito release 158.4 */
+/* Conceito release 158.5 */
 'use strict';
 // Conceito: ENCOMENDAS — venda de produto que ainda não chegou.
 // A encomenda guarda cliente + itens + desconto + o que o cliente já pagou (sinal ou valor total),
@@ -24,7 +24,7 @@ function ready(o){
  return Object.keys(need).every(pid=>{const p=productById(pid);return !!p&&freeStock(p,o.id)>=need[pid];});
 }
 
-// v158.4: reconciliação de identidade de encomenda sem reimportar ou movimentar estoque.
+// v158.5: reconciliação de identidade de encomenda sem reimportar ou movimentar estoque.
 function dims1584(p){const k=commercialIdentity(p).key;return k.startsWith('g:')?k.split(':').at(-1):'';}
 function compatible1584(a,b){return !!a&&!!b&&!!dims1584(a)&&dims1584(a)===dims1584(b);}
 function xmlEntries1584(db,pid){return (db.movements||[]).filter(m=>m.productId===pid&&m.type==='entrada'&&!m.canceled&&m.xmlKey&&(db.xmlImports||[]).some(n=>n.key===m.xmlKey));}
@@ -141,6 +141,7 @@ window.ckrEncomendaSubmit=function(){
  if(!q154info&&!old){if(Math.abs(got-t.total)>.009)return err('Encomenda com saldo futuro: utilize o Simulador e a proposta vinculada para definir o pagamento integral planejado, sem lançar recebimentos fictícios.');const rates=window.ckr155.rates(todayISO().slice(0,7)),cost=items.reduce((a,x)=>a+x.quantity*x.cost,0),fees=pays.reduce((a,x)=>a+enrichPayment(x).fee,0),margin=(t.total*(1-rates.t/100)-cost-fees-window.ckr155.variableCost(t.total))/t.total;const c={items:items.map(x=>({groupKey:commercialIdentity(productById(x.productId)).key,quantity:x.quantity,price:x.price,gift154:x.gift154,referencePrice155:Number(productById(x.productId).price),lineTotal:x.lineTotal})),total:t.total,merch:t.total,payments:pays,margin,ideal:rates.ideal,eq:rates.eq};if(!window.ckr155.approve(c))return true;manual157=c;}
  if(old&&!q154info){const sig=xs=>JSON.stringify(xs.map(x=>[x.productId,x.quantity,x.price,!!x.gift154,x.lineTotal,x.cost]));if(sig(old.items)!==sig(items)||Math.abs(old.total-t.total)>.009)return err('Alteração econômica de encomenda contratada: revise pelo Simulador em nova proposta, preservando o histórico.');}
  const date=saleDateISO('vendaData',old?.date);if(old&&localDateKey(date)!==localDateKey(old.date)&&!confirm('Corrigir a data original da contratação? Os indicadores comerciais serão recalculados.'))return true;
+ if(old&&window.ckr093CardSignature(old.payments||[])!==window.ckr093CardSignature(pays))return err('Use Retificar pagamento na encomenda original e autorize por senha.');
  const payments=pays.map((p,i)=>({...p,...enrichPayment(p),id:id(),date:p.paidDate||(old&&old.payments&&old.payments[i]&&old.payments[i].date)||date,by}));
  const base={client,customerId:customer?.id||'',note:$('vendaObs').value.trim(),eta:$('vendaEncPrevisao').value||'',items,subtotal:t.subtotal,discountCash:t.discountCash,discountPercent:t.discountPercent,discount:r2(t.subtotal-t.total),total:t.total,payments};
  let o;
@@ -297,7 +298,7 @@ function render(){
  const pill=o=>o.status==='entregue'?`<span class="pill ativa">Entregue</span>${o.saleId?`<br><small>Venda ${esc(o.saleId)}</small>`:''}`:o.status==='cancelada'?'<span class="pill cancelada">Cancelada</span>':`<span class="pill aguardando">Aguardando</span><br>${ready(o)?'<small class="enc-ok">Produto já no estoque</small>':'<small>Produto não chegou</small>'}`;
  $('encLista').innerHTML=rows.map(o=>{
   const pays=(o.payments||[]).map(p=>`${esc(p.method)} ${money(p.amount)} (${esc(brDate(localDateKey(p.date)))})`).join('<br>');
-  const actions=btn('pdf','Comprovante PDF',o.id)+(o.status==='aberta'?btn('entregar','Entregar (virar venda)',o.id,'enc-main')+(restOf(o)>0.009?btn('pagar','Receber pagamento',o.id):'')+(hasFullAccess()&&!o.quote154&&!o.policy157?btn('vincular','Vincular mercadoria recebida',o.id):'')+btn('editar','Editar',o.id)+btn('cancelar','Cancelar',o.id,'delete'):'')+(o.status==='cancelada'?btn('reabrir','Reabrir',o.id):'');
+  const actions=btn('pdf','Comprovante PDF',o.id)+(o.status==='aberta'?btn('entregar','Entregar (virar venda)',o.id,'enc-main')+(restOf(o)>0.009?btn('pagar','Receber pagamento',o.id):'')+(hasFullAccess()&&!o.quote154&&!o.policy157?btn('vincular','Vincular mercadoria recebida',o.id):'')+btn('editar','Editar',o.id)+btn('cancelar','Cancelar',o.id,'delete'):'')+(o.status==='cancelada'?btn('reabrir','Reabrir',o.id):btn('retify093','Retificar pagamento',o.id));
   return `<tr${o.status==='cancelada'?' class="row-canceled"':''}><td>${esc(num(o))}</td><td>${esc(new Date(o.date).toLocaleDateString('pt-BR'))}</td><td>${esc(o.client)}</td><td class="enc-items">${o.items.map(i=>`${i.quantity}× ${esc(i.name)}${o.identityAudit1584?.some(a=>a.links.some(l=>l.to===i.productId))?`<br><small>Vinculado: ${esc(productById(i.productId)?.code||'')}</small>`:''}`).join('<br>')}</td><td>${money(o.total)}${hasFullAccess()?`<br><small>Custo contratado: ${o.items.every(i=>Number(i.cost)>0)?money(o.items.reduce((n,i)=>n+Number(i.cost)*Number(i.quantity),0)):'A conferir'}${o.items.every(i=>i.contractCostConfirmed)?'':' · histórico a conferir'}</small>${o.costAudit157?`<br><small>Desvio PEPS na entrega: ${money(o.costAudit157.difference)} (real ${money(o.costAudit157.actual)})</small>`:''}`:''}${o.status==='entregue'&&o.deliveredAt?`<br><small>Entrega: ${esc(brDate(localDateKey(o.deliveredAt)))}</small>`:''}</td><td>${money(paidOf(o))}${pays?`<br><small>${pays}</small>`:''}</td><td><b>${o.status==='aberta'?money(restOf(o)):'—'}</b></td><td>${o.eta?esc(brDate(o.eta)):'—'}</td><td class="sale-status">${pill(o)}</td><td>${actions}</td></tr>`;
  }).join('')||'<tr><td colspan="10" class="cart-empty">Nenhuma encomenda encontrada.</td></tr>';
 }
@@ -308,10 +309,11 @@ $('encLista').addEventListener('click',e=>{
  const full=()=>{if(hasFullAccess())return true;toast('Seu perfil não tem permissão para esta ação.',true);return false;};
  switch(b.dataset.encAct){
   case 'pdf':pdf(o);break;
+  case 'retify093':window.ckr093Open('order',o.id);break;
   case 'entregar':if(o.status==='aberta')load(o,true);break;
   case 'pagar':if(o.status==='aberta')openPay(o);break;
   case 'vincular':if(full()&&o.status==='aberta')openLinks1584(o);break;
-  case 'editar':if(full()&&o.status==='aberta')load(o,false);break;
+  case 'editar':if(full()&&o.status==='aberta'){if(o.paymentCorrection093)toast('Encomenda retificada: utilize Retificar pagamento. Outras alterações exigem revisão específica.',true);else load(o,false);}break;
   case 'cancelar':
    if(!full()||o.status!=='aberta')break;
    if(!confirm(`Cancelar a encomenda ${num(o)} de ${o.client}?`+(paidOf(o)>0?`\n\nO cliente já pagou ${money(paidOf(o))}. Combine a devolução com ele, se for o caso. Esse valor sai do Caixa do sistema ao cancelar.`:'')))break;
