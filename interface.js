@@ -1,4 +1,4 @@
-/* Conceito release 158.3.2 */
+/* Conceito release 158.4 */
 /* Conceito v153.1 — correção da navegação financeira por IDs; não altera registros financeiros. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id), el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
