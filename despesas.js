@@ -208,7 +208,7 @@ function calc(s,e){
  // Total de Recebimentos: só o que efetivamente entrou, pelas regras do Caixa (sem CMV; crédito retido com a fábrica não entra).
  let recebido=typeof window.ckrRecebimentos==='function'?window.ckrRecebimentos(s,e):0;
  // Despesas: só as efetivamente pagas, na data do pagamento. As pendentes ficam à parte.
- let desp=0,pagas=0,pend=0,venc=0,qtd=0,fab=0,retiradas=0;const byCat={},today=todayISO();
+ let desp=0,pagas=0,pend=0,venc=0,qtd=0,fab=0,retiradas=0,socioOut=0,socioIn=0;const byCat={},today=todayISO();
  list().forEach(x=>{
   const v=Number(x.amount||0);
   if(x.status==='pago'){
@@ -226,9 +226,9 @@ function calc(s,e){
   if(!pg||pg.credit||!inR(pg.date,s,e))return;
   const v=Number(p.amount||0);fab+=v;desp+=v;pagas+=v;qtd++;byCat[FAB_CAT]=(byCat[FAB_CAT]||0)+v;
  }));
- for(const x of window.ckr1582CashRows?.()||[]){if(!inR(x.date,s,e))continue;if(x.amount<0){desp-=x.amount;qtd++;byCat[x.cat]=(byCat[x.cat]||0)-x.amount;}else recebido+=x.amount;}
+ for(const x of window.ckr1582CashRows?.()||[]){if(!inR(x.date,s,e))continue;if(x.amount<0){desp-=x.amount;socioOut-=x.amount;qtd++;}else{recebido+=x.amount;socioIn+=x.amount;}}
  desp=r2(desp);
- return {vendas:r2(vendas),vendasQtd:sales.size,recebido:r2(recebido),desp,pagas:r2(pagas),pend:r2(pend),venc:r2(venc),qtd,fab:r2(fab),retiradas:r2(retiradas),byCat,
+ return {vendas:r2(vendas),vendasQtd:sales.size,recebido:r2(recebido),desp,pagas:r2(pagas),pend:r2(pend),venc:r2(venc),qtd,fab:r2(fab),retiradas:r2(retiradas),socioOut:r2(socioOut),socioIn:r2(socioIn),byCat,
   liquido:r2(recebido-desp),margem:recebido>0?(recebido-desp)/recebido*100:null};
 }
 
@@ -295,7 +295,7 @@ function renderSummary(){
  const optionalText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
  optionalText('finVendasNota',`${c.vendasQtd} venda(s) registrada(s)`);
  optionalText('finBrutoNota','Dinheiro, Pix e cartão já recebidos, mais devoluções de adiantamentos dos sócios (sem crédito com a fábrica)');
- optionalText('finDespNota',`${c.qtd} pagamento(s) efetuado(s) · ${c.recebido>0?pct(c.desp/c.recebido*100)+' dos recebimentos':'sem recebimentos no período'}${c.fab>0?' · inclui '+money(c.fab)+' pagos à fábrica':''}`);
+ optionalText('finSocioOut',money(c.socioOut));optionalText('finSocioIn',money(c.socioIn));optionalText('finDespNota',`${c.qtd} pagamento(s) efetuado(s) · ${c.recebido>0?pct(c.desp/c.recebido*100)+' dos recebimentos':'sem recebimentos no período'}${c.fab>0?' · inclui '+money(c.fab)+' pagos à fábrica':''}${c.socioOut>0?' · inclui '+money(c.socioOut)+' de movimentações patrimoniais de sócios':''}`);
  optionalText('finLiquidoNota','Recebimentos − pagamentos (inclui movimentações de sócios; não é lucro da DRE)');
  optionalText('finRetiradas',money(c.retiradas));
  const mg=$('finMargem');
@@ -305,9 +305,10 @@ function renderSummary(){
  if(chartResultado)chartResultado.innerHTML=barChart([
   {label:'Vendas',value:c.vendas,color:'#3468f5'},
   {label:'Recebimentos',value:c.recebido,color:'#1b9b6b',negColor:'#d74b55'},
-  {label:'Despesas',value:c.desp,color:'#e89b3b'},
-  {label:'Lucro líquido',value:c.liquido,color:'#8c6be8',negColor:'#d74b55'}
- ],'Vendas, total de recebimentos, despesas e lucro líquido do período');
+  {label:'Pagamentos sem sócios',value:c.desp-c.socioOut,color:'#e89b3b'},
+  {label:'Saídas sócios',value:c.socioOut,color:'#718096'},
+  {label:'Saldo financeiro',value:c.liquido,color:'#8c6be8',negColor:'#d74b55'}
+ ],'Vendas, recebimentos, pagamentos, saídas patrimoniais de sócios e saldo financeiro do período');
  // composição das despesas
  const rows=Object.entries(c.byCat).sort((a,b)=>b[1]-a[1]),tot=rows.reduce((n,x)=>n+x[1],0);
  let acc=0;const stops=rows.map(([k,v])=>{const a=acc/tot*100;acc+=v;return `${colorOf(k)} ${a}% ${acc/tot*100}%`;});
