@@ -1,4 +1,4 @@
-/* Conceito release 158.3.2 */
+/* Conceito release 158.4 */
 'use strict';
 // Conceito: ENCOMENDAS — venda de produto que ainda não chegou.
 // A encomenda guarda cliente + itens + desconto + o que o cliente já pagou (sinal ou valor total),
@@ -22,6 +22,34 @@ window.ckrEncomendaOn=isOn;
 function ready(o){
  const need={};o.items.forEach(i=>{need[i.productId]=(need[i.productId]||0)+Number(i.quantity||0);});
  return Object.keys(need).every(pid=>{const p=productById(pid);return !!p&&freeStock(p,o.id)>=need[pid];});
+}
+
+// v158.4: reconciliação de identidade de encomenda sem reimportar ou movimentar estoque.
+function dims1584(p){const k=commercialIdentity(p).key;return k.startsWith('g:')?k.split(':').at(-1):'';}
+function compatible1584(a,b){return !!a&&!!b&&!!dims1584(a)&&dims1584(a)===dims1584(b);}
+function xmlEntries1584(db,pid){return (db.movements||[]).filter(m=>m.productId===pid&&m.type==='entrada'&&!m.canceled&&m.xmlKey&&(db.xmlImports||[]).some(n=>n.key===m.xmlKey));}
+function candidates1584(db,o,it){const a=db.products.find(p=>p.id===it.productId);if(!a)return [];return db.products.filter(b=>b.id!==a.id&&!/^CON-/i.test(b.code||'')&&compatible1584(a,b)&&Number(b.stock)>0&&xmlEntries1584(db,b.id).length).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));}
+function applyLinks1584(db,oid,choices,why,by,at,factoryId=''){
+ const o=(db.preorders||[]).find(x=>x.id===oid);if(!o||o.status!=='aberta'||o.quote154||o.policy157)throw Error('Somente encomendas abertas sem proposta ou política vinculada. As demais exigem revisão contratual específica.');
+ if(!String(why||'').trim()||!String(by||'').trim())throw Error('Informe responsável e justificativa.');
+ if(!Array.isArray(choices)||!choices.length||new Set(choices.map(x=>x.index)).size!==choices.length)throw Error('Selecione pelo menos uma linha distinta.');
+ const items=o.items.map(x=>({...x})),log=[];for(const c of choices){const i=items[c.index],a=i&&db.products.find(p=>p.id===i.productId),b=db.products.find(p=>p.id===c.target);if(!a||!b||!/^CON-/i.test(a.code||'')||Number(a.stock)!==0||a.id===b.id||!candidates1584(db,o,i).some(p=>p.id===b.id))throw Error('Vínculo não elegível: '+(i?.name||'item')+'. Confira código provisório, dimensões e XML.');
+ const m=xmlEntries1584(db,b.id);log.push({index:c.index,original:{...i},from:a.id,to:b.id,fromCode:a.code,toCode:b.code,xmlKeys:[...new Set(m.map(x=>x.xmlKey))],nf:[...new Set(m.map(x=>x.nfNumber))]});i.productId=b.id; // nome contratado e preço permanecem intactos
+ }
+ const need={};for(const i of items)need[i.productId]=(need[i.productId]||0)+Number(i.quantity);for(const pid of new Set(log.map(x=>x.to))){const b=db.products.find(p=>p.id===pid),other=(db.preorders||[]).filter(x=>x.id!==o.id&&x.status==='aberta').flatMap(x=>x.items||[]).filter(x=>x.productId===pid).reduce((n,x)=>n+Number(x.quantity),0);if(!Number.isInteger(need[pid])||need[pid]<1||Number(b.stock)-other<need[pid])throw Error('Estoque livre insuficiente ou reservado para outra encomenda: '+b.name);}
+ if(factoryId&&!(db.factoryOrders||[]).some(x=>x.id===factoryId))throw Error('Pedido à fábrica não localizado.');
+ o.items=items;o.identityAudit1584=[...(o.identityAudit1584||[]),{at,by,why:String(why).trim(),factoryId,links:log}];return o;
+}
+window.ckr1584OrderModel={apply:applyLinks1584,candidates:candidates1584};
+window.ckrEncXmlProducts=()=>[...new Set(list().filter(o=>o.status==='aberta').flatMap(o=>o.items.map(i=>i.productId)))];
+function openLinks1584(o){
+ if(!hasFullAccess()||window.ckrSaveLocked)return;
+ if(pending||editingSale||saleCart.length){toast('Finalize ou limpe o carrinho antes de corrigir a encomenda.',true);return;}
+ if(o.quote154||o.policy157){toast('Encomenda com política/proposta vinculada: revisão específica necessária.',true);return;}
+ const d=document.createElement('dialog');d.className='q154-preview';d.style.cssText='width:min(94vw,760px);max-height:90vh;overflow:auto;padding:18px';
+ const rows=o.items.map((i,n)=>{const a=productById(i.productId),cs=a&&/^CON-/i.test(a.code||'')&&Number(a.stock)===0?candidates1584(data,o,i):[];return `<label class="field">${esc(i.name)} · ${esc(a?.code||'')} · ${i.quantity} un.<select data-link-index="${n}"><option value="">Manter cadastro</option>${cs.map(b=>`<option value="${esc(b.id)}">${esc(b.name)} · ${esc(b.code)} · livre ${freeStock(b)} · NF ${esc(xmlEntries1584(data,b.id).map(m=>m.nfNumber).join(', '))}</option>`).join('')}</select></label>`;}).join('');
+ d.innerHTML=`<form class="form-stack"><h2>Vincular mercadoria recebida — ${esc(num(o))}</h2><p>Confirme modelo, medidas, cor e demais características. A lista inclui cadastros oficiais com entrada XML e medidas iguais, mas não comprova equivalência do modelo. Não altera estoque, custo, pagamentos nem preço contratado.</p>${rows}<label class="field">Pedido à fábrica (referência opcional; não altera o pedido)<select id="e1584Factory"><option value="">Sem referência</option>${(data.factoryOrders||[]).slice().reverse().map(x=>`<option value="${esc(x.id)}">Pedido ${esc(x.num)} · ${esc(x.date)} · ${money(x.total)} · ${esc((x.items||[]).map(i=>i.name).join(' / '))}</option>`).join('')}</select></label><label class="field">Justificativa<textarea required maxlength="500" id="e1584Why"></textarea></label><label><input type="checkbox" required> Conferi a equivalência física de todos os itens selecionados e a referência do pedido, se informada.</label><div><button class="button button-light" type="button" data-close>Cancelar</button> <button class="button button-primary" type="submit">Confirmar vinculação</button></div></form>`;
+ document.body.append(d);d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());d.querySelector('form').onsubmit=e=>{e.preventDefault();if(!hasFullAccess()||window.ckrSaveLocked)return;const choices=[...d.querySelectorAll('[data-link-index]')].filter(s=>s.value).map(s=>({index:Number(s.dataset.linkIndex),target:s.value}));const old=JSON.parse(JSON.stringify(data.preorders));try{applyLinks1584(data,o.id,choices,d.querySelector('#e1584Why').value,currentUserName(),new Date().toISOString(),d.querySelector('#e1584Factory').value);if(!saveData()){if(!window.ckrSaveLocked)data.preorders=old;return;}d.close();toast('Vínculo registrado. Confira a disponibilidade antes de entregar.');}catch(e){data.preorders=old;toast(e.message,true);}};d.showModal();
 }
 
 // ---------- modo "Encomenda" no formulário de venda ----------
@@ -269,8 +297,8 @@ function render(){
  const pill=o=>o.status==='entregue'?`<span class="pill ativa">Entregue</span>${o.saleId?`<br><small>Venda ${esc(o.saleId)}</small>`:''}`:o.status==='cancelada'?'<span class="pill cancelada">Cancelada</span>':`<span class="pill aguardando">Aguardando</span><br>${ready(o)?'<small class="enc-ok">Produto já no estoque</small>':'<small>Produto não chegou</small>'}`;
  $('encLista').innerHTML=rows.map(o=>{
   const pays=(o.payments||[]).map(p=>`${esc(p.method)} ${money(p.amount)} (${esc(brDate(localDateKey(p.date)))})`).join('<br>');
-  const actions=btn('pdf','Comprovante PDF',o.id)+(o.status==='aberta'?btn('entregar','Entregar (virar venda)',o.id,'enc-main')+(restOf(o)>0.009?btn('pagar','Receber pagamento',o.id):'')+btn('editar','Editar',o.id)+btn('cancelar','Cancelar',o.id,'delete'):'')+(o.status==='cancelada'?btn('reabrir','Reabrir',o.id):'');
-  return `<tr${o.status==='cancelada'?' class="row-canceled"':''}><td>${esc(num(o))}</td><td>${esc(new Date(o.date).toLocaleDateString('pt-BR'))}</td><td>${esc(o.client)}</td><td class="enc-items">${o.items.map(i=>`${i.quantity}× ${esc(i.name)}`).join('<br>')}</td><td>${money(o.total)}${hasFullAccess()?`<br><small>Custo contratado: ${o.items.every(i=>Number(i.cost)>0)?money(o.items.reduce((n,i)=>n+Number(i.cost)*Number(i.quantity),0)):'A conferir'}${o.items.every(i=>i.contractCostConfirmed)?'':' · histórico a conferir'}</small>${o.costAudit157?`<br><small>Desvio PEPS na entrega: ${money(o.costAudit157.difference)} (real ${money(o.costAudit157.actual)})</small>`:''}`:''}${o.status==='entregue'&&o.deliveredAt?`<br><small>Entrega: ${esc(brDate(localDateKey(o.deliveredAt)))}</small>`:''}</td><td>${money(paidOf(o))}${pays?`<br><small>${pays}</small>`:''}</td><td><b>${o.status==='aberta'?money(restOf(o)):'—'}</b></td><td>${o.eta?esc(brDate(o.eta)):'—'}</td><td class="sale-status">${pill(o)}</td><td>${actions}</td></tr>`;
+  const actions=btn('pdf','Comprovante PDF',o.id)+(o.status==='aberta'?btn('entregar','Entregar (virar venda)',o.id,'enc-main')+(restOf(o)>0.009?btn('pagar','Receber pagamento',o.id):'')+(hasFullAccess()&&!o.quote154&&!o.policy157?btn('vincular','Vincular mercadoria recebida',o.id):'')+btn('editar','Editar',o.id)+btn('cancelar','Cancelar',o.id,'delete'):'')+(o.status==='cancelada'?btn('reabrir','Reabrir',o.id):'');
+  return `<tr${o.status==='cancelada'?' class="row-canceled"':''}><td>${esc(num(o))}</td><td>${esc(new Date(o.date).toLocaleDateString('pt-BR'))}</td><td>${esc(o.client)}</td><td class="enc-items">${o.items.map(i=>`${i.quantity}× ${esc(i.name)}${o.identityAudit1584?.some(a=>a.links.some(l=>l.to===i.productId))?`<br><small>Vinculado: ${esc(productById(i.productId)?.code||'')}</small>`:''}`).join('<br>')}</td><td>${money(o.total)}${hasFullAccess()?`<br><small>Custo contratado: ${o.items.every(i=>Number(i.cost)>0)?money(o.items.reduce((n,i)=>n+Number(i.cost)*Number(i.quantity),0)):'A conferir'}${o.items.every(i=>i.contractCostConfirmed)?'':' · histórico a conferir'}</small>${o.costAudit157?`<br><small>Desvio PEPS na entrega: ${money(o.costAudit157.difference)} (real ${money(o.costAudit157.actual)})</small>`:''}`:''}${o.status==='entregue'&&o.deliveredAt?`<br><small>Entrega: ${esc(brDate(localDateKey(o.deliveredAt)))}</small>`:''}</td><td>${money(paidOf(o))}${pays?`<br><small>${pays}</small>`:''}</td><td><b>${o.status==='aberta'?money(restOf(o)):'—'}</b></td><td>${o.eta?esc(brDate(o.eta)):'—'}</td><td class="sale-status">${pill(o)}</td><td>${actions}</td></tr>`;
  }).join('')||'<tr><td colspan="10" class="cart-empty">Nenhuma encomenda encontrada.</td></tr>';
 }
 $('encFiltro').addEventListener('change',render);$('encBusca').addEventListener('input',render);
@@ -282,6 +310,7 @@ $('encLista').addEventListener('click',e=>{
   case 'pdf':pdf(o);break;
   case 'entregar':if(o.status==='aberta')load(o,true);break;
   case 'pagar':if(o.status==='aberta')openPay(o);break;
+  case 'vincular':if(full()&&o.status==='aberta')openLinks1584(o);break;
   case 'editar':if(full()&&o.status==='aberta')load(o,false);break;
   case 'cancelar':
    if(!full()||o.status!=='aberta')break;
