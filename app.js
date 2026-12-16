@@ -1,4 +1,4 @@
-/* Conceito release 158.4 */
+/* Conceito release 158.5 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -957,6 +957,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
   for(let i=payments.length-1;i>=0;i--)if(payments[i].amount<=0.009)payments.splice(i,1);
  }else if(Math.abs(received-totals.total)>0.009){toast(`Os pagamentos devem somar exatamente ${money(totals.total)}. Saldo: ${money(totals.total-received)}.`,true);return;}
  if(window.ckrQuoteValidateSale&&!window.ckrQuoteValidateSale(totals,payments))return;
+ if(editingSale&&window.ckr093CardSignature(oldMovements[0]?.payments||[])!==window.ckr093CardSignature(payments)){toast('Use Retificar pagamento na venda original e autorize por senha.',true);return;}
  const paymentDetails=payments.map(payLabel).join(' | ');
  const discount= Math.round((totals.subtotal-totals.total)*100)/100;let allocated=0;
  const qLineTotals=window.ckrQuoteLineTotals?.(saleLines,totals)||window.ckr154DeliveryTotals?.(saleLines,totals)||(saleLines.some(x=>x.gift154)?window.ckr154.allocate(saleLines,totals.total):null);const receiptItems=saleLines.map((item,index)=>{const raw=Math.round(item.quantity*item.price*100)/100;let lineTotal;if(qLineTotals)lineTotal=qLineTotals[index];else if(index===saleLines.length-1)lineTotal=Math.round((totals.total-allocated)*100)/100;else{lineTotal=totals.subtotal?Math.round(raw*(totals.total/totals.subtotal)*100)/100:0;allocated+=lineTotal;}return {...item,lineTotal};});
@@ -1125,7 +1126,7 @@ function renderSaleSearch(){
   +`<td class="${s.canceled?'sale-money-canceled':''}">${esc(money(s.total))}</td>`
   +`<td>${s.canceled||!s.profitKnown?'—':esc(money(s.profit))}</td>`
   +`<td class="sale-status">${s.canceled?`<span class="pill cancelada">Cancelada</span>${s.canceledAt?`<br><small>${esc(dateText(s.canceledAt))}</small>`:''}`:'<span class="pill ativa">Ativa</span>'}${s.canceled?(s.taxNote?`<br><small>NF ${esc(s.taxNote.number)} · ${s.taxNote.fiscalStatus==='cancelada'?'cancelada fiscalmente':'vigente na apuração fiscal'}</small>`:''):(s.taxNote?`<br><button type="button" class="nota-badge com" data-sale-nota="${esc(s.id)}" title="Clique para trocar ou remover a nota desta venda">✓ Com nota</button><br><small>Nota ${esc(s.taxNote.number)} · emitida em ${esc(noteDateBR(s.taxNote.date))}</small>`:`<br><button type="button" class="nota-badge sem" data-sale-nota="${esc(s.id)}" title="Clique para vincular uma nota a esta venda">✕ Sem nota</button>`)}${s.edited?'<br><small>editada</small>':''}</td>`
-  +`<td>${s.canceled?'—':`<button type="button" class="row-action" data-sale-receipt="${esc(s.id)}">Recibo PDF</button><button type="button" class="row-action" data-sale-whatsapp="${esc(s.id)}">WhatsApp</button><button type="button" class="row-action" data-sale-service="${esc(s.id)}">Serviço</button><button type="button" class="row-action" data-sale-edit="${esc(s.id)}">Editar</button><button type="button" class="row-action delete" data-sale-cancel="${esc(s.id)}">Cancelar venda</button>`}</td></tr>`)).join('');
+  +`<td>${s.canceled?'—':`<button type="button" class="row-action" data-sale-receipt="${esc(s.id)}">Recibo PDF</button><button type="button" class="row-action" data-sale-whatsapp="${esc(s.id)}">WhatsApp</button><button type="button" class="row-action" data-sale-service="${esc(s.id)}">Serviço</button><button type="button" class="row-action" data-sale-edit="${esc(s.id)}">Editar</button><button type="button" class="row-action" data-sale-retify093="${esc(s.id)}">Retificar pagamento</button>${s.movements.some(m=>m.paymentCorrection093)?'<br><small>Pagamento retificado · histórico disponível</small>':''}<button type="button" class="row-action delete" data-sale-cancel="${esc(s.id)}">Cancelar venda</button>`}</td></tr>`)).join('');
  document.getElementById('semVendasBusca').style.display=all.length?'none':'block';
 }
 function exitSaleEdit(){
@@ -1141,6 +1142,7 @@ function cancelSaleEdit(){
 function startSaleEdit(saleId){
  if(!hasFullAccess()){toast('Seu perfil não tem permissão para editar vendas.',true);return;}
  const s=getSales().find(x=>x.id===saleId);if(!s||s.canceled)return;
+ if(s.movements.some(m=>m.paymentCorrection093)||(data.preorders||[]).some(o=>o.saleId===saleId&&o.paymentCorrection093)){toast('Venda com retificação registrada: utilize Retificar pagamento. Outras alterações exigem revisão específica.',true);return;}
  if(!editingSale&&saleCart.length&&!confirm('O carrinho da venda em andamento será substituído pelos itens desta venda. Continuar?'))return;
  window.ckrQuoteDetach?.();const refChange=s.movements[0],editPayments=s.payments.map(p=>({...p}));
  let editChangeFrom='dinheiro';
@@ -1249,6 +1251,7 @@ async function cancelSale(saleId){
  toast((missing.length?`Venda cancelada. Estoque não atualizado para: ${missing.join(', ')}. `:'Venda comercial cancelada. Estoque atualizado. ')+fiscal,missing.length>0);
 }
 document.getElementById('listaVendasBusca').addEventListener('click',e=>{
+ const fix=e.target.closest('[data-sale-retify093]');if(fix){window.ckr093Open('sale',fix.dataset.saleRetify093);return;}
  const sc=e.target.closest('[data-sale-service]');
  if(sc){window.ckrServicoNovaVenda?.(sc.dataset.saleService);return;}
  const se=e.target.closest('[data-svc-edit]'),sd=e.target.closest('[data-svc-delete]');
@@ -1397,6 +1400,19 @@ addPaymentRow();
    return {username:found.username,role:found.role==='master'?'master':'usuario'};
  }
  window.ckr157VerifyManager=(username,password)=>{const u=getValidUser(username,password);return u&&!u.expired&&['admin','master'].includes(u.role)?u.username:null;};
+ // MC-093: autorização por senha individual; não altera a sessão atual.
+ const approvers093=()=>[admin,...users.filter(u=>u.role==='master'&&u.paymentApprover093===true)].filter(Boolean);
+ const duplicate093=(password,except)=>[admin,...users].filter(Boolean).some(u=>normalized(u.username)!==normalized(except)&&passOk(u.password,password));
+ const sameStored093=(a,b)=>a===b||(!String(a).startsWith('sha256:')&&passOk(b,a))||(!String(b).startsWith('sha256:')&&passOk(a,b));
+ let failures093=0,until093=0;
+ window.ckr093VerifyPassword=password=>{
+  if(!currentUser||!password||Date.now()<until093)return {error:'Autorização indisponível. Aguarde 60 segundos após cinco tentativas inválidas.'};
+  const matches=approvers093().filter(u=>passOk(u.password,password));
+  const valid=matches.length===1&&[admin,...users].filter(Boolean).filter(u=>passOk(u.password,password)).length===1&&(!matches[0].expiresAt||Date.now()<new Date(matches[0].expiresAt).getTime())&&!passOk(DEFAULT_ADMIN.password,password)&&!passOk(DEFAULT_MASTER.password,password);
+  if(!valid){if(++failures093>=5){until093=Date.now()+60000;failures093=0;}return {error:'Senha inválida, padrão, expirada ou compartilhada. Use uma senha individual não padrão de administrador autorizador.'};}
+  failures093=0;return {by:matches[0].username};
+ };
+
  const changePasswordForm=document.getElementById('ckrChangePasswordForm');
  function hidePasswordChange(){
    changePasswordForm.hidden=true;
@@ -1452,7 +1468,7 @@ addPaymentRow();
      row.className='users-row';
      const info=document.createElement('div');
      const name=document.createElement('strong');
-     name.textContent=u.username+(u.role==='master'?' (MASTER)':'');
+     name.textContent=u.username+(u.role==='master'?(u.paymentApprover093?' (MASTER · ADMIN AUTORIZADOR)':' (MASTER)'):'');
      const meta=document.createElement('small');
      meta.textContent=(u.role==='master'?'Master • ':'Usuário • ')+(u.expiresAt?((Date.now()>=new Date(u.expiresAt).getTime()?'EXPIRADO em ':'Expira em ')+new Date(u.expiresAt).toLocaleString('pt-BR')):'Prazo não definido');
      info.append(name,meta);
@@ -1502,6 +1518,7 @@ addPaymentRow();
    if(!username){err.textContent='Selecione um usuário.';return;}
    if(newPassword.length<6){err.textContent='A senha precisa ter pelo menos 6 caracteres.';return;}
    if(newPassword!==confirmPassword){err.textContent='As senhas não coincidem.';return;}
+   if(((normalized(username)===normalized(admin.username)||users.some(u=>normalized(u.username)===normalized(username)&&u.paymentApprover093))&&(duplicate093(newPassword,username)||passOk(DEFAULT_ADMIN.password,newPassword)||passOk(DEFAULT_MASTER.password,newPassword)))||approvers093().some(u=>normalized(u.username)!==normalized(username)&&passOk(u.password,newPassword))){err.textContent='Use uma senha individual, diferente das demais senhas de autorização e das senhas padrão.';return;}
    try{
      if(admin&&normalized(username)===normalized(admin.username)){
        const updatedAdmin={...admin,password:hashPw(newPassword)};
@@ -1533,7 +1550,7 @@ addPaymentRow();
    document.getElementById('ckrEditTarget').textContent=u.username;
    document.getElementById('ckrEditUsername').value=u.username;
    document.getElementById('ckrEditExpiry').value=toLocalInput(u.expiresAt);
-   document.getElementById('ckrEditRole').value=u.role==='master'?'master':'usuario';
+   document.getElementById('ckrEditRole').value=u.role==='master'?(u.paymentApprover093?'approver093':'master'):'usuario';
    document.getElementById('ckrEditError').textContent='';
    editForm.hidden=false;editForm.style.display='grid';
    document.getElementById('ckrEditUsername').focus();
@@ -1550,9 +1567,11 @@ addPaymentRow();
    if(name.length<3){err.textContent='O usuário precisa ter pelo menos 3 caracteres.';return;}
    if(!exp||isNaN(new Date(exp))){err.textContent='Informe a data e hora de validade.';return;}
    if(normalized(name)===normalized(admin.username)||users.some(x=>x!==u&&normalized(x.username)===normalized(name))){err.textContent='Esse nome de usuário já está cadastrado.';return;}
-   const backup={username:u.username,expiresAt:u.expiresAt,role:u.role};
-   u.username=name;u.expiresAt=new Date(exp).toISOString();u.role=document.getElementById('ckrEditRole').value==='master'?'master':'usuario';
-   try{saveUsers();hideEditUser();renderUsers();toast('Usuário atualizado.');}catch(ex){u.username=backup.username;u.expiresAt=backup.expiresAt;u.role=backup.role;err.textContent='Não foi possível salvar neste navegador.';}
+   const role093=document.getElementById('ckrEditRole').value;
+   if(role093==='approver093'&&([admin,...users].filter(Boolean).some(x=>x!==u&&sameStored093(x.password,u.password))||sameStored093(u.password,DEFAULT_ADMIN.password)||sameStored093(u.password,DEFAULT_MASTER.password))){err.textContent='Altere a senha para uma senha individual não padrão antes de habilitar a autorização.';return;}
+   const backup={username:u.username,expiresAt:u.expiresAt,role:u.role,paymentApprover093:u.paymentApprover093};
+   u.username=name;u.expiresAt=new Date(exp).toISOString();u.role=role093==='usuario'?'usuario':'master';u.paymentApprover093=role093==='approver093';
+   try{saveUsers();hideEditUser();renderUsers();toast('Usuário atualizado.');}catch(ex){u.username=backup.username;u.expiresAt=backup.expiresAt;u.role=backup.role;u.paymentApprover093=backup.paymentApprover093;err.textContent='Não foi possível salvar neste navegador.';}
  });
  function openUsers(){
    if(!currentUser||currentUser.role!=='admin'){
@@ -1573,7 +1592,8 @@ addPaymentRow();
    if(username.length<3){err.textContent='O usuário precisa ter pelo menos 3 caracteres.';return;}if(password.length<6){err.textContent='A senha precisa ter pelo menos 6 caracteres.';return;}if(password!==confirmPassword){err.textContent='As senhas não coincidem.';return;}
    if(normalized(username)===normalized(admin.username)||users.some(u=>normalized(u.username)===normalized(username))){err.textContent='Esse nome de usuário já está cadastrado.';return;}
    const days=Number(document.getElementById('ckrNewValidity').value)||182.5;
-   const created=Date.now(), expiry=new Date(created+days*24*60*60*1000).toISOString();users.push({username,password:hashPw(password),role:document.getElementById('ckrNewRole').value==='master'?'master':'usuario',createdAt:new Date(created).toISOString(),expiresAt:expiry});
+   const role093=document.getElementById('ckrNewRole').value;if((role093==='approver093'&&(duplicate093(password,username)||passOk(DEFAULT_ADMIN.password,password)||passOk(DEFAULT_MASTER.password,password)))||approvers093().some(u=>passOk(u.password,password))){err.textContent='Use uma senha individual não padrão para autorização.';return;}
+   const created=Date.now(), expiry=new Date(created+days*24*60*60*1000).toISOString();users.push({username,password:hashPw(password),role:role093==='usuario'?'usuario':'master',paymentApprover093:role093==='approver093',createdAt:new Date(created).toISOString(),expiresAt:expiry});
    try{saveUsers();renderUsers();e.target.reset();toast('Usuário criado. Acesso até '+new Date(expiry).toLocaleDateString('pt-BR')+'.');}catch(ex){users.pop();err.textContent='Não foi possível salvar o usuário neste navegador.';}
  });
  if(!admin||!admin.username||!admin.password){showSetup();}
