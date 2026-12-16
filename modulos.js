@@ -1,4 +1,4 @@
-/* Conceito release 158.5 */
+/* Conceito release 159.0 */
 'use strict';
 // Conceito: recibos, histórico de sessões, importação de XML e exportação para o contador.
 // Usa as funções e dados do app.js (data, money, saveData, recordMovement, getSales...).
@@ -173,9 +173,9 @@ const salePrice=(cost,ipiUn)=>r2((Number(cost||0)+Number(ipiUn||0))*(1+margin()/
 const rateioOn=()=>$('xmlRateio').checked;
 function xmlRow(ni,it,ii){
  const n=xmlNotes[ni],lp=linkedProduct(n,it),p=lp||matchProduct(it),cost=rateioOn()?it.costRateio:it.cost;
- const encIds=(window.ckrEncXmlProducts&&window.ckrEncXmlProducts())||[],optP=q=>`<option value="${esc(q.id)}"${p&&p.id===q.id?' selected':''}>${esc(q.name)} · ${esc(q.code||'sem código')}</option>`;
+ const encIds=(window.ckrEncXmlProducts&&window.ckrEncXmlProducts())||[],hint=window.ckr159XmlHints?.(it)||[],optP=q=>`<option value="${esc(q.id)}"${p&&p.id===q.id?' selected':''}>${esc(q.name)} · ${esc(q.code||'sem código')}</option>`;
  const opts='<option value="">Cadastrar como novo</option><option value="skip">Ignorar este item</option>'+(encIds.length?`<optgroup label="⧖ Produtos da encomenda">${data.products.filter(q=>encIds.includes(q.id)).sort(byName).map(optP).join('')}</optgroup><optgroup label="Demais produtos">${data.products.filter(q=>!encIds.includes(q.id)).sort(byName).map(optP).join('')}</optgroup>`:data.products.slice().sort(byName).map(optP).join(''));
- return `<tr data-xn="${ni}" data-xi="${ii}"><td>${esc(it.name)}<br><small>${esc(it.code||it.ean)}</small><br><small class="xml-share"></small></td><td>${it.qty} ${esc(it.un)}</td><td><select class="xml-act">${opts}</select>${lp?'<br><small class="xml-linked">✓ vínculo lembrado</small>':''}${encIds.length?'<br><small>Confira as encomendas pendentes no grupo acima. Se houver código oficial, preserve-o e vincule a encomenda após receber.</small>':''}</td><td><input class="xml-cost" inputmode="numeric" value="${brl(cost)}"></td><td><input class="xml-ipi" inputmode="numeric" value="${brl(it.ipiUn)}"></td><td><input class="xml-price" inputmode="numeric" value="${brl(p?p.price:salePrice(cost,it.ipiUn))}"${p?' disabled':''}></td></tr>`;
+ return `<tr data-xn="${ni}" data-xi="${ii}"><td>${esc(it.name)}<br><small>${esc(it.code||it.ean)}</small><br><small class="xml-share"></small></td><td>${it.qty} ${esc(it.un)}</td><td><select class="xml-act">${opts}</select>${lp?'<br><small class="xml-linked">✓ vínculo lembrado</small>':''}${hint.length?'<br><small><b>Encomendas com identidade equivalente:</b> '+hint.map(x=>esc(x)).join(' · ')+'</small>':''}${encIds.length?'<br><small>Confira as encomendas pendentes no grupo acima. Se houver código oficial, preserve-o e vincule a encomenda após receber.</small>':''}</td><td><input class="xml-cost" inputmode="numeric" value="${brl(cost)}"></td><td><input class="xml-ipi" inputmode="numeric" value="${brl(it.ipiUn)}"></td><td><input class="xml-price" inputmode="numeric" value="${brl(p?p.price:salePrice(cost,it.ipiUn))}"${p?' disabled':''}></td></tr>`;
 }
 function applyRateio(){
  const on=rateioOn();
@@ -240,7 +240,7 @@ $('xmlConfirmar').addEventListener('click',async()=>{
   else{p=productById(act);}
   saveLink(n,it,p);
   const lc=stockIn(p,it.qty,cost); // PEPS: novo lote com o custo da nota
-  recordMovement('entrada',p,it.qty,r2(lc*it.qty),`NF-e ${n.number}/${n.serie} · ${n.supplier}`,{xmlKey:n.key,supplier:n.supplier,supplierCnpj:n.cnpj,nfNumber:n.number,unitCost:lc});
+  recordMovement('entrada',p,it.qty,r2(lc*it.qty),`NF-e ${n.number}/${n.serie} · ${n.supplier}`,{xmlKey:n.key,supplier:n.supplier,supplierCnpj:n.cnpj,nfNumber:n.number,unitCost:lc,xmlItemCode:it.code,xmlLotId:p.layers.at(-1)?.id});
   done.add(n);
  });
  done.forEach(n=>imports().push({key:n.key,number:n.number,serie:n.serie,supplier:n.supplier,cnpj:n.cnpj,date:n.date,total:n.total,importedAt:new Date().toISOString(),importedBy:currentUserName(),items:rows.filter(x=>x.n===n).length}));
