@@ -1,4 +1,4 @@
-/* Conceito release 158.5 — MC-066: cadastro e consulta fiscal assistida, sem emissão. */
+/* Conceito release 159.0 — MC-066: cadastro e consulta fiscal assistida, sem emissão. */
 (()=>{'use strict';
 const W=window,$=x=>document.getElementById(x),E=x=>esc(String(x??'')),norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),digits=x=>String(x??'').replace(/[.\s-]/g,'');
 const CS={'101':'Tributada com permissão de crédito','102':'Tributada sem permissão de crédito','103':'Isenção por faixa de receita','201':'Com permissão de crédito e ST','202':'Sem permissão de crédito e ST','203':'Isenção por faixa e ST','300':'Imune','400':'Não tributada pelo Simples','500':'ICMS cobrado anteriormente por ST ou antecipação','900':'Outros'};
