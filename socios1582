@@ -1,4 +1,4 @@
-/* Conceito release 159.0 — MC-065: prestação de contas eventual. */
+/* Conceito release 159.0.1 — MC-065: prestação de contas eventual. */
 (()=>{'use strict';
 const W=window,$=s=>document.getElementById(s),E=s=>esc(String(s??'')),clone=x=>JSON.parse(JSON.stringify(x)),cent=n=>Math.round(Number(n)*100),val=n=>n/100, now=()=>new Date().toISOString();
 const accounts={dinheiro:'Dinheiro CAIXA',nubank:'Caixa NUBANK',blu:'Caixa BLU'},types={advance:'Adiantamento operacional',expense:'Despesa paga pelo sócio',settle:'Baixa de despesa existente',return:'Devolução de saldo',reimburse:'Reembolso ao sócio'};
@@ -7,7 +7,7 @@ const events=db=>db.partnerLedger1582===undefined?[]:db.partnerLedger1582;
 const active=db=>events(db).filter(x=>!x.reversedAt), impact=x=>['advance','reimburse'].includes(x.type)?x.cents:-x.cents;
 const balance=(db,k)=>active(db).filter(x=>x.ownerKey===k).reduce((s,x)=>s+impact(x),0);
 const cashSign=x=>['advance','reimburse'].includes(x.type)?-1:x.type==='return'?1:0;
-// v159.0: saldo patrimonial por titular e antiguidade estimada por compensação cronológica (FIFO).
+// v159.0.1: saldo patrimonial por titular e antiguidade estimada por compensação cronológica (FIFO).
 function aging1584(db,k){let debt=0,q=[];for(const e of active(db).filter(x=>x.ownerKey===k).slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.at).localeCompare(String(b.at)))){let n=impact(e);if(n>0){const t=Math.min(debt,n);debt-=t;n-=t;if(n>0)q.push({date:e.date,cents:n});}else{n=-n;while(n&&q.length){const t=Math.min(n,q[0].cents);n-=t;q[0].cents-=t;if(!q[0].cents)q.shift();}debt+=n;}}return q;}
 function position1584(db){const keys=[...new Set(active(db).map(e=>e.ownerKey))],b=keys.map(k=>balance(db,k));return {receivable:val(b.reduce((n,x)=>n+Math.max(x,0),0)),payable:val(b.reduce((n,x)=>n+Math.max(-x,0),0))};}
 W.ckr1584PartnerPosition=()=>position1584(data);
