@@ -1,4 +1,4 @@
-/* Conceito release 158.4 */
+/* Conceito release 158.5 */
 'use strict';
 // Conceito: recibos, histórico de sessões, importação de XML e exportação para o contador.
 // Usa as funções e dados do app.js (data, money, saveData, recordMovement, getSales...).
