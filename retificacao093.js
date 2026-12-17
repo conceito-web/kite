@@ -1,4 +1,4 @@
-/* Conceito release 159.0.2 */
+/* Conceito release 159.1 */
 (function(W){'use strict';
 const clone=x=>JSON.parse(JSON.stringify(x)), card=p=>[PM.CREDIT,PM.DEBIT,PM.BLU].includes(p?.method), cents=n=>Math.round(Number(n)*100), r=n=>cents(n)/100;
 const sig=p=>[p.method,Number(p.amount),p.responsible||'',Number(p.installments||1),p.responsible==='fabrica'?'':p.brand||'',p.method===PM.BLU&&p.responsible!=='fabrica'?p.extended!==false:null];
