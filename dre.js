@@ -236,7 +236,7 @@ function compute(s,e){
  R.dev=r2(L.devolucoes);R.simples=r2(L.simples);R.desc=r2(C.desc);R.ded=r2(R.dev+R.simples+R.desc);
  R.liq=r2(R.rec-R.ded);
  R.faturamento=r2(R.rec-R.desc-R.dev);
- R.cmv=r2(C.cmv);R.credFab=r2(C.credFab);
+ R.loanVariance15912=Number(window.ckrLoans15912?.variance(data,s,e)||0);R.cmv=r2(C.cmv+R.loanVariance15912);R.credFab=r2(C.credFab);
  R.bruto=r2(R.liq-R.cmv);
  R.taxa=r2(C.fee);
  R.vend=r2(L.comissao+L.salariosOp+L.frete+L.fgtsOp+R.taxa+exitVend);R.stockExits=stockExits;
@@ -308,7 +308,7 @@ function rows(R){
  head('(−) Deduções',R.ded);
  sub('Devoluções',R.dev);sub('Simples Nacional',R.simples);sub('Descontos e Abatimentos',R.desc);
  tot('(=) Receita Líquida',R.liq);
- head('(−) CMV',R.cmv);
+ head('(−) CMV',R.cmv);if(R.loanVariance15912){sub('CMV reconhecido nas vendas',r2(R.cmv-R.loanVariance15912));sub('Diferença gerencial de reposição de empréstimos',R.loanVariance15912);}
  tot('(=) Lucro Bruto',R.bruto);
  head('(−) Despesa de Vendas',R.vend);
  ['comissao','salariosOp','frete','fgtsOp'].forEach(k=>sub(LBL[k],L[k]));
