@@ -344,7 +344,8 @@ function renderGoalAndCompare(){
 function filtered(){
  const {s,e}=period(),cat=$('finFiltroCat').value,forma=$('finFiltroForma').value,st=$('finFiltroStatus').value,q=fold($('finBusca').value.trim()),today=todayISO();
  return list().filter(x=>{
-  if(!inR(x.date,s,e))return false;
+  const mode=$('finFiltroData')?.value||'lancamento',d=mode==='vencimento'?x.dueDate:mode==='pagamento'?x.paidDate:x.date;
+  if(!d||!inR(d,s,e))return false;
   if(cat&&x.category!==cat)return false;
   if(forma&&!payList(x).some(p=>p.method===forma))return false;
   const sit=statusOf(x,today);
@@ -353,7 +354,7 @@ function filtered(){
   if(st==='vencida'&&sit!=='vencida')return false;
   if(q&&!fold([x.description,x.category,payList(x).map(p=>p.method+' '+accLabel(p.account)).join(' '),x.note].join(' ')).includes(q))return false;
   return true;
- }).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+ }).sort((a,b)=>{const k=$('finFiltroData')?.value==='vencimento'?'dueDate':$('finFiltroData')?.value==='pagamento'?'paidDate':'date';return String(b[k]||'').localeCompare(String(a[k]||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''));});
 }
 function payCell(x){
  const ps=payList(x),multi=ps.length>1;
@@ -364,10 +365,10 @@ function renderList(){
  const rows=filtered(),today=todayISO(),total=r2(rows.reduce((n,x)=>n+Number(x.amount||0),0));
  $('finLista').innerHTML=rows.map(x=>{
   const sit=statusOf(x,today),pill=sit==='pago'?`<span class="pill pago">Pago${x.paidDate?' em '+dayText(x.paidDate):''}</span>`:sit==='vencida'?'<span class="pill vencida">Vencida</span>':'<span class="pill pendente">Pendente</span>';
-  return `<tr><td>${dayText(x.date)}</td><td><span class="fin-dot" style="background:${colorOf(x.category)}"></span>${esc(x.category||'Outras')}</td><td><span class="product-name">${esc(x.description)}</span>${x.recurring?' <small class="fin-muted">↻ recorrente</small>':''}${x.note?`<small class="fin-sub">${esc(x.note)}</small>`:''}${x.appropriation?`<small class="fin-sub">DRE: ${esc(x.appropriation.start)} · ${esc(x.appropriation.months)} meses (pagamento único)</small>`:''}</td><td>${payCell(x)}</td><td>${dayText(x.dueDate)}</td><td>${pill}</td><td><b>${money(x.amount)}</b></td><td class="fin-actions">${x.status==='pago'?'':`<button type="button" class="row-action" data-fin="pay" data-id="${esc(x.id)}">Pagar</button>`}<button type="button" class="row-action" data-fin="edit" data-id="${esc(x.id)}">Editar</button><button ${x.appropriation?'disabled title="Apropriação já programada"':''} type="button" class="row-action" data-fin="repeat" data-id="${esc(x.id)}" title="Lançar de novo no mês seguinte">Repetir</button><button type="button" class="row-action delete" data-fin="del" data-id="${esc(x.id)}">Excluir</button></td></tr>`;
+  return `<tr data-fin-row="${esc(x.id)}"><td>${dayText(x.date)}</td><td><span class="fin-dot" style="background:${colorOf(x.category)}"></span>${esc(x.category||'Outras')}</td><td><span class="product-name">${esc(x.description)}</span>${x.recurring?' <small class="fin-muted">↻ recorrente</small>':''}${x.note?`<small class="fin-sub">${esc(x.note)}</small>`:''}${x.appropriation?`<small class="fin-sub">DRE: ${esc(x.appropriation.start)} · ${esc(x.appropriation.months)} meses (pagamento único)</small>`:''}</td><td>${payCell(x)}</td><td>${dayText(x.dueDate)}</td><td>${pill}</td><td><b>${money(x.amount)}</b></td><td class="fin-actions">${x.status==='pago'?'':`<button type="button" class="row-action" data-fin="pay" data-id="${esc(x.id)}">Pagar</button>`}<button type="button" class="row-action" data-fin="edit" data-id="${esc(x.id)}">Editar</button><button ${x.appropriation?'disabled title="Apropriação já programada"':''} type="button" class="row-action" data-fin="repeat" data-id="${esc(x.id)}" title="Lançar de novo no mês seguinte">Repetir</button><button type="button" class="row-action delete" data-fin="del" data-id="${esc(x.id)}">Excluir</button></td></tr>`;
  }).join('');
  $('finVazio').style.display=rows.length?'none':'block';
- $('finListaTotal').textContent=`${rows.length} lançamento(s) · total ${money(total)}`;
+ $('finListaTotal').textContent=`${rows.length} lançamento(s) · total ${money(total)} · por ${$('finFiltroData')?.selectedOptions?.[0]?.textContent||'Lançamento'}`;
 }
 // contador no menu e alerta na Visão geral (rodam sempre)
 function updateBadges(){
@@ -567,11 +568,7 @@ function onListClick(ev){
  if(x.document153){window.ckr153OpenDocuments?.();return;}
  if(act==='edit'){fillForm(x);return;}
  if(act==='pay'){
-  const wasPending=x.status!=='pago',oldPaid=x.paidDate,oldStatus=x.status;x.status='pago';x.paidDate=todayISO();
-  if(saveData()){
-   const ps=payList(x);toast(ps.some(p=>p.account)?'Despesa marcada como paga.':'Despesa marcada como paga. Em Editar, escolha de qual conta saiu para descontar do caixa.');
-   if(wasPending&&x.dueDate&&x.paidDate>x.dueDate&&ps.some(p=>p.method==='Boleto')&&!x.lateFeeSource)window.ckrOferecerJurosBoleto({key:'expense:'+x.id,label:x.description,due:x.dueDate,date:x.paidDate,method:ps.length===1?ps[0].method:'Boleto',account:ps.length===1?ps[0].account:''});
-  }else{x.status=oldStatus;x.paidDate=oldPaid;}return;
+  openQuickPay15912(x.id);return;
  }
  if(act==='repeat'){
   if(x.lateFeeSource){toast('Juros vinculados a um boleto não devem ser repetidos. Registre novos encargos no pagamento correspondente.',true);return;}
@@ -585,6 +582,46 @@ function onListClick(ev){
   data.expenses=list().filter(i=>i.id!==x.id);if(saveData()){if(editId===x.id)closeForm();toast('Despesa excluída.');}
  }
 }
+
+function revealExpense15912(eid){
+ if(denied())return;const x=list().find(v=>v.id===eid);if(!x)return toast('Despesa não localizada.',true);
+ if(x.partner1582)return toast('Despesa vinculada: utilize Prestação de contas dos sócios.',true);
+ window.goTo('financeiro');
+ if(x.document153){window.ckr153OpenDocuments?.();return;}
+ $('finPreset').value='tudo';setPreset('tudo');$('finFiltroData').value='lancamento';$('finFiltroCat').value='';$('finFiltroForma').value='';$('finFiltroStatus').value='';$('finBusca').value='';render();
+ const row=[...$('finLista').querySelectorAll('[data-fin-row]')].find(r=>r.dataset.finRow===eid);
+ if(row){row.scrollIntoView({block:'nearest',behavior:'smooth'});row.classList.add('fin15912-highlight');setTimeout(()=>row.classList.remove('fin15912-highlight'),4000);}
+ fillForm(x);
+}
+function prepareQuickPayment15912(cur,day,method,account,snap){
+ if(!cur||cur.status==='pago'||cur.canceled||cur.forecast===true||cur.partner1582||cur.document153)throw Error('Obrigação indisponível ou já paga.');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>todayISO()||!METHODS.includes(method)||!CAIXA.some(([k])=>k===account)||!(Number(cur.amount)>0))throw Error('Confira a data efetiva e a conta.');
+ const comp=cur.compMonth||String(snap?.date||'').slice(0,7);
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(comp))throw Error('Competência original ausente. Use Editar e confira antes da baixa.');
+ return {...cur,status:'pago',paidDate:day,method,account,payments:[{method,account,amount:Number(cur.amount)}],compMonth:comp,updatedAt:new Date().toISOString()};
+}
+function openQuickPay15912(eid){
+ if(denied()||window.ckrSaveLocked)return;
+ const x=list().find(v=>v.id===eid);if(!x||x.status==='pago'||x.canceled||x.forecast===true)return toast('Obrigação indisponível ou já paga.',true);
+ if(x.partner1582)return toast('Despesa vinculada: utilize Prestação de contas dos sócios.',true);
+ if(x.document153||x.itemId===FORNECEDOR_ITEM||payList(x).length>1){revealExpense15912(eid);return;}
+ const old=JSON.stringify(x),dlg=document.createElement('dialog');dlg.className='loan15912-dialog';
+ dlg.innerHTML=`<form class="loan15912-form"><header><div><h2>Registrar pagamento</h2><p>${esc(x.description)} · ${money(x.amount)}</p><small>Vencimento: ${dayText(x.dueDate)} · lançamento: ${dayText(x.date)}</small></div><button type="button" data-close class="button button-light">Fechar</button></header><label class="field">Data efetiva<input name="paid" type="date" value="${todayISO()}" max="${todayISO()}" required></label><label class="field">Forma de pagamento<select name="method" required><option value="">Selecione</option>${METHODS.map(m=>'<option>'+esc(m)+'</option>').join('')}</select></label><label class="field">Conta de origem<select name="account" required><option value="">Selecione</option>${expenseAccountOptions()}</select></label><p class="loan15912-note">Somente após o pagamento real. A data da obrigação e a competência original serão preservadas. Nenhum novo boleto será criado.</p><p class="loan15912-error" role="alert"></p><div class="loan15912-actions"><button class="button button-primary" type="submit">Confirmar baixa</button></div></form>`;
+ document.body.append(dlg);const form=dlg.querySelector('form'),f=form.elements;f.method.value=METHODS.includes(x.method)?x.method:'';f.account.value=CAIXA.some(([k])=>k===x.account)?x.account:'';
+ dlg.querySelector('[data-close]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+ form.onsubmit=e=>{e.preventDefault();const b=form.querySelector('[type=submit]'),err=form.querySelector('[role=alert]');if(b.disabled)return;b.disabled=true;try{
+  const cur=list().find(v=>v.id===eid),day=f.paid.value,method=f.method.value,account=f.account.value;
+  if(!cur||JSON.stringify(cur)!==old||cur.status==='pago')throw Error('A obrigação mudou. Feche e confira novamente.');
+  const before=JSON.parse(JSON.stringify(data)),snap=window.ckr153Snapshot?.(cur);
+  Object.assign(cur,prepareQuickPayment15912(cur,day,method,account,snap));
+  if(!saveData()){if(!window.ckrSaveLocked)data=before;throw Error('Baixa não confirmada. Confira antes de tentar novamente.');}
+  dlg.close();toast('Pagamento registrado na conta selecionada.');
+  if(cur.dueDate&&day>cur.dueDate&&method==='Boleto'&&!cur.lateFeeSource)window.ckrOferecerJurosBoleto({key:'expense:'+cur.id,label:cur.description,due:cur.dueDate,date:day,method,account});
+ }catch(e){err.textContent=e.message;b.disabled=false;}};
+ dlg.showModal();
+}
+window.ckr15912Expense={view:revealExpense15912,pay:openQuickPay15912};
+
 function exportCsv(){
  const rows=filtered(),cell=v=>{const s=String(v??'');return /[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;},today=todayISO();
  const head=['Data','Categoria','Descrição','Forma de pagamento','Conta de origem','Vencimento','Pagamento','Situação','Valor (R$)','Recorrente','Observação'];
@@ -698,7 +735,7 @@ function init(){
  setPreset('mes');resetForm();
  $('finPreset').addEventListener('change',()=>{setPreset($('finPreset').value);render();});
  ['finDe','finAte'].forEach(k=>$(k).addEventListener('change',()=>{$('finPreset').value='custom';render();}));
- ['finFiltroCat','finFiltroForma','finFiltroStatus'].forEach(k=>$(k).addEventListener('change',renderList));
+ ['finFiltroData','finFiltroCat','finFiltroForma','finFiltroStatus'].forEach(k=>$(k).addEventListener('change',renderList));
  $('finBusca').addEventListener('input',renderList);
  $('finNovo').addEventListener('click',()=>{if(denied())return;resetForm();openForm();});
  $('finCancelar').addEventListener('click',closeForm);
