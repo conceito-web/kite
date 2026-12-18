@@ -1,4 +1,4 @@
-/* Conceito release 159.1.2 */
+/* Conceito release 159.1.3 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -34,6 +34,7 @@ function showSaveSafetyNotice(saved,error){
 function saveData(){
  if(window.ckrStorageCorrompido){toast('Gravação bloqueada: dados locais ilegíveis. Abra Backup e transferência e restaure uma cópia válida.',true);return false;}
  if(window.ckrSaveLocked){toast('Gravação bloqueada até recarregar e conferir o último registro.',true);return false;}
+ if(data.settings?.loans15912?.loans?.length&&!window.ckrLoans15912){toast('Gravação bloqueada: o controle de empréstimos não foi carregado. Reabra a versão atualizada sem apagar os dados.',true);return false;}
  if(window.ckrLoans15912){try{window.ckrLoans15912.validate(data);}catch(e){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)data=JSON.parse(raw);renderAll();}catch(_){}toast('Parcerias: '+e.message,true);return false;}}
  if(window.ckr1582BeforeSave&&!window.ckr1582BeforeSave())return false;
  if(window.ckr153BeforeSave&&!window.ckr153BeforeSave())return false;
@@ -1662,3 +1663,5 @@ setSaleDateToday();
  f.addEventListener('submit',e=>{e.preventDefault();if(!preview())return;const b=$('stockExitSave1581');if(b.disabled)return;const v={pid:$('stockExitProduct1581').value,qty:Number($('stockExitQty1581').value),reason:$('stockExitReason1581').value,note:$('stockExitNote1581').value,owner:$('stockExitOwner1581').value,observed:$('stockExitObserved1581').value};if(!confirm('Confirmar baixa não comercial? Não gera nota fiscal nem movimentação de caixa.'))return;b.disabled=true;try{if(stockExitCommit1581(v)){dlg.close();toast('Saída não comercial registrada. Estoque atualizado.');}}catch(e){toast(e.message,true);}finally{b.disabled=false;}});
  $('listaHistorico').addEventListener('click',e=>{const b=e.target.closest('[data-exit-reverse]');if(!b)return;const why=prompt('Justificativa para estornar a saída:','');if(!why?.trim())return;try{if(stockExitReverse1581(b.dataset.exitReverse,why))toast('Saída estornada; lote restaurado.');}catch(e){toast(e.message,true);}});
 })();
+
+window.ckrLoanCoreVersion='159.1.3';
