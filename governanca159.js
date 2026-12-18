@@ -1,4 +1,4 @@
-/* Conceito release 159.1.2 */
+/* Conceito release 159.1.3 */
 (function(W){'use strict';
 const $=x=>document.getElementById(x),clone=x=>JSON.parse(JSON.stringify(x)),fail=s=>{throw Error(s);},sum=(xs,f)=>xs.reduce((n,x)=>n+f(x),0),cents=n=>Math.round(Number(n)*100),code=p=>fold(p.code||'').replace(/[^a-z0-9]/g,''),identity=p=>commercialIdentity(p).key;
 function equalProduct(a,b){return !!a&&!!b&&a.id!==b.id&&identity(a).startsWith('g:')&&identity(a)===identity(b);}
