@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • v156</title>
-  <meta name="conceito-version" content="159.1.4">
+  <meta name="conceito-version" content="159.1.5">
   <link rel="stylesheet" href="style.css?v=159.1.3">
 <style id="conceito-alert-style-v112-2">
 
@@ -318,6 +318,8 @@
 .f15911-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 20px}.f15911-tabs button{flex:1;min-width:0;white-space:normal;line-height:1.3}.f15911-tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px;margin:12px 0}.f15911-table{border:1px solid #d8e1eb;border-radius:10px;padding:12px;min-width:0;overflow-wrap:anywhere}.f15911-table small,.f15911-path small{display:block;margin-top:5px;line-height:1.4}.f15911-path{margin:6px 0;padding:8px 10px;border-left:3px solid #7993b6;background:rgba(120,150,180,.08);border-radius:4px;overflow-wrap:anywhere;font-size:.86rem;line-height:1.4}.f15911-results{max-height:420px;overflow:auto}.f15911-suggest{display:grid;gap:4px;margin-top:4px;max-height:220px;overflow:auto}.f15911-suggest button{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:0;padding:8px;border:1px solid #d8e1eb;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}.f15911-hint{display:block;white-space:normal;overflow-wrap:anywhere;font-weight:400;line-height:1.4}.f15911-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#f1583Dialog .field{min-width:0}#f1583Dialog input{min-width:0;max-width:100%} @media(max-width:600px){.f15911-tabs button{flex:1 1 100%}.f15911-actions button{width:100%}.f15911-results{max-height:360px}#f1583Dialog .f1591-fields{grid-template-columns:minmax(0,1fr)}#f1583Panel .f1591-fields{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style id="loan15912Styles">
+.loan15915-term{border:1px solid #dce4ef;border-radius:10px;background:#f7f9fc;padding:12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}.loan15915-term p{margin:5px 0}.loan15915-term ul{margin:8px 0;padding-left:20px}.loan15915-term li small{display:block;color:#52657d}.loan15915-sign{display:grid;gap:8px;min-width:0}.loan15915-sign canvas{display:block;width:100%;height:auto;aspect-ratio:5/2;border:1px solid #aebed2;border-radius:8px;box-sizing:border-box;background:white}.loan15915-sign canvas[data-sign-pad]{touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}.loan15915-sign-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.loan15915-sign p{margin:0}.loan15915-sigstatus{font-size:13px;font-weight:600;padding:6px 9px;border-radius:8px;display:inline-block;overflow-wrap:anywhere}.loan15915-sigstatus.signed{background:#e8f5ed;color:#246746}.loan15915-sigstatus.pending{background:#fff5dd;color:#88631b}
+
 .loan15914-items{display:grid;gap:10px}.loan15914-item{border:1px solid #dce4ef;border-radius:12px;background:#f8fafc;padding:12px;display:grid;gap:9px;min-width:0}.loan15914-item-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.loan15914-item-head small{color:#52657d;font-size:12px}.loan15914-item [data-item-stock]{margin:0}.loan15914-item [data-item-remove]:disabled{opacity:.5;cursor:not-allowed}.loan15914-add{width:100%;justify-content:center}.loan15914-item select{width:100%}.loan15914-item input[type=number]{width:100%}
 
 .loan15912-load{color:var(--muted,#526476);font-size:.82rem;margin:12px 0 4px}.loan15912-load-error{border-left:3px solid #bf4537;background:#fff2ef;color:#902b20;padding:10px;border-radius:5px}.loan15912-toolbar button:disabled{opacity:.55;cursor:not-allowed}
@@ -3084,9 +3086,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })(typeof window!=="undefined"?window:globalThis);
 
 </script>
-<script id="ckrLoansInline15914">
+<script id="ckrLoansInline15915">
 try{
-/* Conceito release 159.1.4 */
+/* Conceito release 159.1.5 */
 (function(W){'use strict';
 if(W.ckrLoans15912)return;
 const S='loans15912',fail=m=>{throw Error(m)},round=n=>Math.round(n*100)/100,clone=x=>JSON.parse(JSON.stringify(x)),sum=(a,f)=>a.reduce((n,x)=>n+f(x),0),arr=a=>Array.isArray(a)?a:[],text=v=>String(v??'').trim(),dateOK=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d+'T12:00:00'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
@@ -3194,6 +3196,65 @@ function addDocument(db,k,eventId,key,by,at){const l=loan(db,k),e=l?.events.find
 const documentKey=(l,e)=>[...l.events].reverse().find(x=>x.type==='document'&&x.target===e.id)?.nfe||e.nfe||'';
 function variance(db,s,e){return round(sum(state(db).loans.flatMap(l=>l.events).filter(x=>x.type==='return'&&(!s||localDateKey(x.at)>=s)&&(!e||localDateKey(x.at)<=e)),x=>Number(x.variance||0)));}
 function saleLocked(db,movs){const ls=state(db).loans.filter(l=>sum(l.events,e=>Number(e.ownQty||0))>0);return movs.some(m=>arr(m.fifo).some(a=>ls.some(l=>l.layerId===a.lid)));}
+// Termo gerencial de confirmação: dados da operação congelados, traços normalizados
+// e identificação do signatário. Não é assinatura criptográfica nem certificação de identidade.
+const operationKey=l=>l.groupId?'group:'+l.groupId:'loan:'+l.id;
+const signatures=db=>state(db).signatures||[];
+function signatureFor(db,l){return signatures(db).find(s=>s.operationKey===operationKey(l))||null;}
+function operationItems(db,l){
+ const items=state(db).loans.filter(x=>operationKey(x)===operationKey(l)).sort((a,b)=>(a.groupIndex||1)-(b.groupIndex||1));
+ if(!items.length||items.some(x=>x.partnerId!==l.partnerId||x.direction!==l.direction||x.mode!==l.mode||x.day!==l.day||x.due!==l.due||x.by!==l.by))fail('Operação com dados divergentes; confira antes de assinar.');
+ if(l.groupId&&(items.length!==l.groupSize||items.some((x,i)=>x.groupSize!==items.length||x.groupIndex!==i+1||x.groupRef!==l.groupRef)))fail('Itens da operação incompletos; confira antes de assinar.');
+ return items;
+}
+function termText(l){
+ const entrega=l.direction==='granted'?'Confirmo, em nome do parceiro, o recebimento dos produtos relacionados da CKR Colchões.':'Confirmo, em nome do parceiro, a entrega dos produtos relacionados à CKR Colchões.';
+ const acordo=l.mode==='resale'?' As partes acordaram a possibilidade de revenda e a restituição de produtos equivalentes pelo recebedor, no prazo informado.':' Os bens destinam-se à exposição e deverão ser devolvidos na mesma unidade física, no prazo informado.';
+ return entrega+acordo+' Confirmo as quantidades e condições descritas neste termo gerencial.';
+}
+function snapshot(db,l){
+ const items=operationItems(db,l),p=partner(db,l.partnerId);
+ if(!p)fail('Parceiro não localizado.');
+ return {version:'159.1.5',operationKey:operationKey(l),ref:l.groupRef||l.ref,partnerId:p.id,partnerName:p.name,cnpj:p.cnpj||'',ie:p.ie||'',direction:l.direction,mode:l.mode,day:l.day,due:l.due,openedBy:l.by,openedAt:items[0].at,text:termText(l),items:items.map(x=>({id:x.id,ref:x.ref,pid:x.pid,name:x.productName,code:x.productCode||'',qty:x.qty,note:x.note||'',nfe:documentKey(x,x.events[0])||''}))};
+}
+function validStrokes(strokes){
+ if(!Array.isArray(strokes)||!strokes.length||strokes.length>100)return false;
+ let points=0,travel=0;
+ for(const stroke of strokes){
+  if(!Array.isArray(stroke)||stroke.length<2||stroke.length%2!==0)return false;
+  for(let i=0;i<stroke.length;i+=2){
+   const x=stroke[i],y=stroke[i+1];if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||x>1000||y<0||y>1000)return false;
+   if(i)travel+=Math.hypot(x-stroke[i-2],y-stroke[i-1]);
+   if(++points>6000)return false;
+  }
+ }
+ return points>=2&&travel>=20;
+}
+function signOperation(db,k,v,by,at){
+ const l=loan(db,k);if(!l||!by||!text(v.signer)||text(v.signer).length>120||!text(v.role)||text(v.role).length>100||v.confirmed!==true)fail('Informe nome, função e confirme a leitura do termo.');
+ if(signatureFor(db,l))fail('Esta operação já foi assinada. O termo original não pode ser substituído.');
+ if(!validStrokes(v.strokes))fail('Faça uma assinatura manuscrita no campo indicado.');
+ const snap=snapshot(db,l);
+ if(JSON.stringify(snap)!==JSON.stringify(v.snapshot))fail('Os dados da operação mudaram. Reabra o termo e confira antes de assinar.');
+ if(!Number.isFinite(Date.parse(at))||!Number.isFinite(Date.parse(snap.openedAt))||Date.parse(at)<Date.parse(snap.openedAt))fail('Data da assinatura inválida.');
+ const record={id:id(),operationKey:snap.operationKey,snapshot:clone(snap),name:text(v.signer),role:text(v.role),recordedBy:by,signedAt:at,strokes:clone(v.strokes)};
+ const st=init(db);st.signatures||=[];st.signatures.push(record);return record;
+}
+function validateSignatures(db,st){
+ if(st.signatures===undefined)return;
+ if(!Array.isArray(st.signatures))fail('Registro de assinaturas inválido.');
+ const keys=new Set(),ids=new Set();
+ for(const s of st.signatures){
+  if(!s||!s.id||ids.has(s.id)||!s.operationKey||keys.has(s.operationKey)||!text(s.name)||text(s.name).length>120||!text(s.role)||text(s.role).length>100||!text(s.recordedBy)||!Number.isFinite(Date.parse(s.signedAt))||!validStrokes(s.strokes))fail('Assinatura de empréstimo inválida.');
+  keys.add(s.operationKey);ids.add(s.id);const l=st.loans.find(x=>operationKey(x)===s.operationKey),d=s.snapshot;
+  if(!l||!d||d.operationKey!==s.operationKey||d.version!=='159.1.5'||!d.partnerName||!Number.isFinite(Date.parse(d.openedAt))||Date.parse(s.signedAt)<Date.parse(d.openedAt))fail('Termo assinado sem operação correspondente.');
+  const actual=snapshot(db,l);
+  // Dados fiscais podem ser complementados depois; nome/identificação do parceiro
+  // e chave fiscal do termo permanecem congelados na assinatura original.
+  const comparable=x=>({operationKey:x.operationKey,ref:x.ref,partnerId:x.partnerId,direction:x.direction,mode:x.mode,day:x.day,due:x.due,openedBy:x.openedBy,openedAt:x.openedAt,text:x.text,items:x.items.map(({nfe,...item})=>item)});
+  if(!Array.isArray(d.items)||JSON.stringify(comparable(d))!==JSON.stringify(comparable(actual)))fail('O conteúdo original do termo assinado não confere com a operação.');
+ }
+}
 function validate(db){
  const st=db.settings?.[S];if(!st)return true;
  if(!Array.isArray(st.partners)||!Array.isArray(st.loans))fail('Estrutura de parcerias inválida.');
@@ -3207,9 +3268,9 @@ function validate(db){
    if(phys+sold-paid!==rem)fail('Saldo físico e vendas do empréstimo '+l.ref+' não conferem. Revise o lote.');
    if(phys&&arr(p.layers).some(x=>x.id===l.layerId&&Math.abs(Number(x.cost)-Number(l.unit))>.00001))fail('Custo do lote recebido foi alterado.');
   }
- }return true;
+ }validateSignatures(db,st);return true;
 }
-W.ckrLoans15912={validate,state,remaining,active,reserved,borrowedQty,borrowedIds,protectProduct,lendable,addPartner,create,createBatch,settle,linkReserve,addAgreement,addDocument,documentKey,variance,saleLocked};
+W.ckrLoans15912={validate,state,remaining,active,reserved,borrowedQty,borrowedIds,protectProduct,lendable,addPartner,create,createBatch,operationKey,operationItems,signatureFor,snapshot,validStrokes,signOperation,settle,linkReserve,addAgreement,addDocument,documentKey,variance,saleLocked};
 })(window);
 (function(W){'use strict';
 const A=W.ckrLoans15912,$=id=>document.getElementById(id),escv=esc,button=(label,act,ref='')=>`<button type="button" class="button button-light button-small" data-lact="${act}" data-lref="${escv(ref)}">${label}</button>`;
@@ -3224,20 +3285,20 @@ const direction=l=>l.direction==='granted'?'A receber':'A devolver';
 const mode=l=>l.mode==='resale'?'Revenda / reposição':'Exposição / retorno físico';
 const dateNow=()=>new Date().toISOString(),find=k=>A.state(data).loans.find(l=>l.id===k);
 function ensure(){if(!hasFullAccess()||!currentUserName()||W.ckrSaveLocked||W.ckrStorageCorrompido)throw Error('Acesso ou gravação indisponível.');if(editingSale||saleCart.length||W.ckrEncomendaOn?.()||W.ckrEncomendaEntregaId?.())throw Error('Finalize a venda ou encomenda em edição antes de movimentar estoque.');}
-function transact(fn){ensure();const old=JSON.parse(JSON.stringify(data));try{fn();if(!saveData()){if(!W.ckrSaveLocked)data=old;throw Error('Gravação não confirmada. Confira o registro antes de repetir.');}}catch(e){if(!W.ckrSaveLocked)data=old;throw e;}}
+function transact(fn){ensure();const old=JSON.parse(JSON.stringify(data));try{const result=fn();if(!saveData()){if(!W.ckrSaveLocked)data=old;throw Error('Gravação não confirmada. Confira o registro antes de repetir.');}return result;}catch(e){if(!W.ckrSaveLocked)data=old;throw e;}}
 function auth(f){const pw=f.password?.value||'';if(f.password)f.password.value='';const a=W.ckr093VerifyPassword?.(pw);if(!a?.by)throw Error(a?.error||'Senha administrativa individual necessária.');return a.by;}
-function open(title,body,fn,init){
+function open(title,body,fn,init,afterSave){
  ensure();
  if(document.querySelector('dialog.loan15912-dialog[open]'))return;
  const dlg=document.createElement('dialog');dlg.className='loan15912-dialog';dlg.innerHTML=`<form class="loan15912-form"><header><h2>${escv(title)}</h2><button class="button button-light" type="button" data-close>Fechar</button></header>${body}<p class="loan15912-error" role="alert"></p><div class="loan15912-actions"><button class="button button-primary" type="submit">Confirmar registro</button></div></form>`;
  try{
   document.body.append(dlg);const form=dlg.querySelector('form');dlg.querySelector('[data-close]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove(),{once:true});if(init)init(form);
   form.onsubmit=e=>{e.preventDefault();const b=form.querySelector('[type=submit]');if(b.disabled)return;b.disabled=true;
-   try{const v=Object.fromEntries(new FormData(form));fn(v,form.elements,form);}catch(e){form.querySelector('[role=alert]').textContent=e.message;b.disabled=false;return;}
-   dlg.close();safeRender();toast('Registro salvo.');
+   let result;try{const v=Object.fromEntries(new FormData(form));result=fn(v,form.elements,form);}catch(e){form.querySelector('[role=alert]').textContent=e.message;b.disabled=false;return;}
+   dlg.close();safeRender();toast('Registro salvo.');if(afterSave){try{afterSave(result);}catch(e){feedback(e);}}
   };
   if(typeof dlg.showModal!=='function')throw Error('A janela de cadastro não está disponível neste navegador. Abra o Conceito em um navegador atualizado.');
-  dlg.showModal();uiStatus('Módulo ativo · v159.1.4');
+  dlg.showModal();uiStatus('Módulo ativo · v159.1.5');
  }catch(e){dlg.remove();throw e;}
 }
 const field=(label,name,type='text',v='',attrs='')=>`<label class="field">${label}<input name="${name}" type="${type}" value="${escv(v)}" ${attrs}></label>`;
@@ -3289,7 +3350,54 @@ function readBatchProducts(form){return Array.from(form.querySelectorAll('[data-
 function newLoan(){
  if(!A.state(data).partners.length){partnerForm();return;}
  open('Novo empréstimo',`<label class="field">Parceiro<select name="partnerId" required>${options(A.state(data).partners.map(p=>[p.id,p.name]))}</select></label><div class="loan15912-grid"><label class="field">Movimentação<select name="direction"><option value="granted">Emprestar (a receber)</option><option value="received">Receber (a devolver)</option></select></label><label class="field">Finalidade<select name="mode"><option value="resale">Revenda e devolução equivalente</option><option value="exposure">Exposição e retorno do mesmo bem</option></select></label></div><div class="loan15912-grid">${field('Data da ocorrência','day','date',todayISO(),'required max="'+todayISO()+'"')}${field('Prazo de restituição','due','date','','required')}</div><div class="loan15914-item-head"><b>Produtos do empréstimo</b><small data-loan-summary aria-live="polite"></small></div><p class="loan15912-note" data-loan-hint></p><div class="loan15914-items" data-loan-items></div><button class="button button-light loan15914-add" type="button" data-add-loan-item>+ Adicionar produto</button><label class="loan15912-check"><input type="checkbox" name="allowed"> Acordo para revenda e restituição equivalente confirmado</label>`+nf()+note()+`<p class="loan15912-note">Todos os produtos serão registrados de uma vez, com um saldo de devolução separado para cada item. Sem pagamento ou venda automática. Classificação fiscal permanece pendente.</p>`,
- (v,_,form)=>transact(()=>A.createBatch(data,{...v,items:readBatchProducts(form),allowed:v.allowed==='on'},currentUserName(),dateNow(),todayISO())),bindBatchProducts);
+ (v,_,form)=>transact(()=>A.createBatch(data,{...v,items:readBatchProducts(form),allowed:v.allowed==='on'},currentUserName(),dateNow(),todayISO())),bindBatchProducts,result=>{if(result?.[0]&&!W.ckrSaveLocked)signForm(result[0]);});
+}
+function signedTime(at){return new Date(at).toLocaleString('pt-BR',{timeZone:'America/Fortaleza'});}
+function paintSignature(canvas,strokes){
+ const c=canvas.getContext('2d');if(!c)throw Error('Campo de assinatura indisponível neste navegador.');
+ const w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.fillStyle='#fff';c.fillRect(0,0,w,h);
+ c.strokeStyle='#162c45';c.fillStyle='#162c45';c.lineCap='round';c.lineJoin='round';c.lineWidth=3.4;
+ for(const s of strokes){if(s.length===2){c.beginPath();c.arc(s[0]*w/1000,s[1]*h/1000,1.7,0,Math.PI*2);c.fill();continue;}c.beginPath();c.moveTo(s[0]*w/1000,s[1]*h/1000);for(let i=2;i<s.length;i+=2)c.lineTo(s[i]*w/1000,s[i+1]*h/1000);c.stroke();}
+}
+function bindSignature(form){
+ const canvas=form.querySelector('[data-sign-pad]'),msg=form.querySelector('[data-sign-status]'),clear=form.querySelector('[data-sign-clear]'),undo=form.querySelector('[data-sign-undo]');
+ if(typeof W.PointerEvent!=='function')throw Error('O navegador não suporta assinatura manuscrita. Abra em um navegador atualizado.');
+ let strokes=[],pointer=null,blocked=false,count=0;
+ function sync(){form.loanStrokes=strokes;msg.textContent=blocked?'Assinatura muito extensa. Limpe ou desfaça o último traço para continuar.':A.validStrokes(strokes)?'Assinatura desenhada. Confira antes de confirmar.':'Desenhe sua assinatura no quadro.';undo.disabled=!strokes.length;clear.disabled=!strokes.length;}
+ function repaint(){paintSignature(canvas,strokes);sync();}
+ function point(ev){const r=canvas.getBoundingClientRect();return [Math.round(Math.max(0,Math.min(1000,(ev.clientX-r.left)*1000/r.width))),Math.round(Math.max(0,Math.min(1000,(ev.clientY-r.top)*1000/r.height)))];}
+ function append(ev){const s=strokes[strokes.length-1],p=point(ev);if(!s||blocked)return;
+  if(Math.hypot(p[0]-s[s.length-2],p[1]-s[s.length-1])<2)return;
+  if(count>=6000){blocked=true;sync();return;}
+  s.push(...p);count++;const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.beginPath();c.moveTo(s[s.length-4]*w/1000,s[s.length-3]*h/1000);c.lineTo(p[0]*w/1000,p[1]*h/1000);c.stroke();
+ }
+ canvas.addEventListener('pointerdown',ev=>{if(pointer!==null||blocked||(ev.pointerType==='mouse'&&ev.button!==0))return;ev.preventDefault();if(strokes.length>=100||count>=6000){blocked=true;sync();return;}pointer=ev.pointerId;strokes.push(point(ev));count++;try{canvas.setPointerCapture(pointer);}catch(_){}repaint();});
+ canvas.addEventListener('pointermove',ev=>{if(ev.pointerId!==pointer)return;ev.preventDefault();append(ev);});
+ const end=ev=>{if(ev.pointerId!==pointer)return;if(ev.type==='pointerup')append(ev);pointer=null;sync();};
+ ['pointerup','pointercancel','lostpointercapture'].forEach(k=>canvas.addEventListener(k,end));
+ clear.onclick=()=>{strokes=[];count=0;pointer=null;blocked=false;repaint();};undo.onclick=()=>{if(pointer!==null)return;const s=strokes.pop();if(s)count-=s.length/2;blocked=false;repaint();};form.loanSignatureBlocked=()=>blocked;repaint();
+}
+function termSummary(s){return `<div class="loan15915-term"><b>${escv(s.partnerName)}</b> · ${escv(s.ref)}<p>${s.cnpj?'CNPJ: '+escv(s.cnpj):''}${s.ie?' · IE: '+escv(s.ie):''}</p><p>${s.direction==='granted'?'CKR empresta ao parceiro':'Parceiro empresta à CKR'} · ${s.mode==='resale'?'Revenda e restituição equivalente':'Exposição e retorno do mesmo bem'}</p><p>Ocorrência: ${dayText(s.day)} · Prazo: ${dayText(s.due)} · Registrado por: ${escv(s.openedBy)}</p><ul>${s.items.map(p=>`<li><b>${escv(p.name)}</b> · ${escv(p.code||'sem código')} · ${p.qty} un.${p.note?'<small>'+escv(p.note)+'</small>':''}${p.nfe?'<small>NF-e: '+escv(p.nfe)+'</small>':''}</li>`).join('')}</ul><p>${escv(s.text)}</p></div>`;}
+function signForm(l){
+ const existing=A.signatureFor(data,l);if(existing)return viewTerm(l);
+ const snap=A.snapshot(data,l);
+ open('Assinar termo de empréstimo',`<p class="loan15912-note">O empréstimo está registrado. O representante do parceiro pode assinar agora ou confirmar posteriormente.</p>${termSummary(snap)}`+field('Nome completo do representante do parceiro','signer','text','','required maxlength="120"')+field('Cargo / função na empresa parceira','role','text','','required maxlength="100"')+`<div class="loan15915-sign"><label class="field">Assinatura manuscrita</label><p class="loan15912-note">Use o dedo, uma caneta digital ou o mouse.</p><canvas data-sign-pad width="1000" height="400" aria-label="Campo para desenhar sua assinatura"></canvas><div class="loan15915-sign-actions"><button type="button" class="button button-light button-small" data-sign-undo>Desfazer</button><button type="button" class="button button-light button-small" data-sign-clear>Limpar</button></div><p data-sign-status aria-live="polite" class="loan15912-note"></p></div><label class="loan15912-check"><input type="checkbox" name="confirmed" required> Li o termo e confirmo pessoalmente o acordo descrito acima.</label><p class="loan15912-note">A assinatura será arquivada com os dados originais e a data real da confirmação. Não substitui a documentação fiscal nem comprova identidade por certificado digital.</p>`,
+ (v,_,form)=>{if(form.loanSignatureBlocked?.())throw Error('Reveja a assinatura antes de confirmar.');return transact(()=>A.signOperation(data,l.id,{...v,snapshot:snap,confirmed:v.confirmed==='on',strokes:form.loanStrokes},currentUserName(),dateNow()));},form=>{bindSignature(form);form.querySelector('[type=submit]').textContent='Confirmar assinatura';});
+}
+function viewTerm(l){
+ ensure();const s=A.signatureFor(data,l);if(!s)throw Error('A assinatura ainda não foi registrada.');
+ const dlg=document.createElement('dialog');dlg.className='loan15912-dialog';
+ dlg.innerHTML=`<div class="loan15912-form"><header><h2>Termo assinado</h2><button class="button button-light" type="button" data-close>Fechar</button></header>${termSummary(s.snapshot)}<div class="loan15915-sign"><canvas data-sign-preview width="1000" height="400" aria-label="Assinatura arquivada"></canvas><b>${escv(s.name)} · ${escv(s.role)}</b><p>Assinado em ${escv(signedTime(s.signedAt))} · Registrado por ${escv(s.recordedBy)}</p></div><button type="button" class="button button-primary" data-term-pdf>Baixar termo assinado (PDF)</button></div>`;
+ try{document.body.append(dlg);dlg.querySelector('[data-close]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove(),{once:true});paintSignature(dlg.querySelector('[data-sign-preview]'),s.strokes);dlg.querySelector('[data-term-pdf]').onclick=()=>termPDF(l);dlg.showModal();}catch(e){dlg.remove();throw e;}
+}
+function termPDF(l){
+ try{ensure();const s=A.signatureFor(data,l);if(!s)throw Error('Assine a operação para gerar o termo assinado.');const Js=W.jspdf?.jsPDF;if(!Js)throw Error('Gerador PDF não carregado. Confira sua conexão.');const d=new Js(),p=s.snapshot;let y=18;
+ function space(mm){if(y+mm>280){d.addPage();y=18;}}
+ function line(v,size=11){d.setFontSize(size);for(const a of d.splitTextToSize(String(v),174)){space(size===16?8:6);d.text(a,18,y);y+=size===16?8:6;}}
+ line('CKR COLCHÕES',16);line('Termo de empréstimo e recebimento · '+p.ref,14);line('Parceiro: '+p.partnerName);line('CNPJ: '+(p.cnpj||'Não informado')+' | IE: '+(p.ie||'Não informada'));line(p.direction==='granted'?'CKR empresta ao parceiro':'Parceiro empresta à CKR');line(p.mode==='resale'?'Revenda e restituição equivalente':'Exposição e retorno do mesmo bem');line('Ocorrência: '+dayText(p.day)+' | Prazo: '+dayText(p.due));line('Registrado por: '+p.openedBy);line('Produtos',14);
+ for(const x of p.items){line(x.qty+' un. · '+x.name+' · '+x.code+' ('+x.ref+')');if(x.note)line('Condições: '+x.note,10);if(x.nfe)line('NF-e informada na assinatura: '+x.nfe,9);}
+ line(p.text);space(76);const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=400;paintSignature(canvas,s.strokes);d.addImage(canvas.toDataURL('image/png'),'PNG',18,y,125,50);y+=55;line(s.name+' · '+s.role);line('Assinatura registrada em '+signedTime(s.signedAt)+' por '+s.recordedBy,10);line('Documento gerencial, assinatura manuscrita coletada no Conceito. Não substitui a documentação fiscal nem certificação digital.',10);d.save('Termo-'+p.ref+'.pdf');
+ }catch(e){feedback(e);}
 }
 function returnLoan(l){
  open('Registrar restituição · '+l.ref,`<p><b>${escv(l.productName)}</b> · ${A.remaining(l)} un. ${direction(l).toLowerCase()} de ${escv(pName(l.partnerId))}</p>`+productPicker(l.pid)+`<div class="loan15912-grid">${field('Quantidade','qty','number',String(A.remaining(l)),'required min="1" max="'+A.remaining(l)+'" step="1"')}${field('Data da ocorrência','day','date',todayISO(),'required max="'+todayISO()+'"')}</div>`+nf()+`<label class="field">Justificativa / acordo para substituição ou condição de retorno<textarea name="why" rows="3" maxlength="500"></textarea></label>`+pw()+`<p class="loan15912-note">A devolução parcial mantém o saldo. Recebimento concedido volta ao estoque pelo valor gerencial do direito; reposição de empréstimo recebido usa lotes próprios ou o lote ainda não vendido. Substituição exige justificativa.</p>`,
@@ -3314,12 +3422,12 @@ function render(){
  const filt=$('loan15912Partner'),old=filt.value;filt.innerHTML='<option value="">Todos os parceiros</option>'+s.partners.map(p=>`<option value="${escv(p.id)}">${escv(p.name)}</option>`).join('');filt.value=old;
  const status=$('loan15912Status').value,query=fold($('loan15912Search').value);
  const list=s.loans.filter(l=>(!filt.value||l.partnerId===filt.value)&&(status==='all'||(status==='open'?A.remaining(l)>0:status==='late'?A.remaining(l)>0&&l.due<now:A.remaining(l)===0))&&(!query||fold(l.productName+' '+l.productCode+' '+l.ref+' '+(l.groupRef||'')+' '+pName(l.partnerId)).includes(query))).slice().reverse();
- $('loan15912Rows').innerHTML=list.length?list.map(l=>{const rem=A.remaining(l),fiscal=l.events.filter(e=>['open','return'].includes(e.type)&&!A.documentKey(l,e)).length,borrowed=l.direction==='received'&&l.mode==='resale'?(productById(l.pid)?.layers||[]).find(a=>a.id===l.layerId)?.qty||0:0;
- return `<article class="loan15912-card"><div class="loan15912-card-head"><div><b>${escv(l.productName)}</b><small>${escv(l.ref)}${l.groupSize>1?' · Operação '+escv(l.groupRef)+' · '+l.groupIndex+'/'+l.groupSize:''} · ${escv(pName(l.partnerId))} · ${escv(l.productCode)}</small></div><span class="loan15912-tag ${rem&&l.due<now?'late':''}">${rem?direction(l):'Liquidado'}</span></div><div class="loan15912-grid"><div><small>Saldo</small><b>${rem} / ${l.qty} un.</b></div><div><small>Prazo</small><b>${dayText(l.due)}</b></div><div><small>Referência unitária</small><b>${money(l.unit)}</b></div><div><small>Modalidade</small><b>${mode(l)}</b></div></div>${l.direction==='received'&&l.mode==='resale'?`<p>No lote recebido: ${borrowed} un. · Reservado para devolução: ${l.reserve||0} un. ${l.orderId?'· Pedido vinculado':''}</p>`:''}<p class="loan15912-note">Fiscal: ${fiscal?fiscal+' movimentação(ões) sem chave · ':''}enquadramento a validar.</p><div class="loan15912-actions">${rem?button('Restituir','return',l.id):''}${rem&&l.direction==='received'&&l.mode==='resale'?button('Pedido / reserva','reserve',l.id):''}${rem?button('Negociação','agreement',l.id):''}${button('Vincular NF-e','doc',l.id)}${button('Comprovante PDF','pdf',l.id)}</div><details><summary>Histórico · ${l.events.length} registro(s)</summary>${l.events.map(e=>`<p class="loan15912-event"><b>${escv({open:'Abertura',return:'Restituição',reservation:'Reserva',agreement:'Negociação',document:'Documento'}[e.type]||e.type)}</b> · ${dayText(e.day)} · ${escv(e.by)} ${e.qty?'· '+e.qty+' un.':''} ${e.variance?'· diferença CMV '+money(e.variance):''}${e.note?' · '+escv(e.note):''}${A.documentKey(l,e)?'<small>NF-e: '+escv(A.documentKey(l,e))+'</small>':''}</p>`).join('')}</details></article>`;}).join(''):'<p class="loan15912-note">Nenhum empréstimo neste filtro.</p>';
+ $('loan15912Rows').innerHTML=list.length?list.map(l=>{const signature=A.signatureFor(data,l),rem=A.remaining(l),fiscal=l.events.filter(e=>['open','return'].includes(e.type)&&!A.documentKey(l,e)).length,borrowed=l.direction==='received'&&l.mode==='resale'?(productById(l.pid)?.layers||[]).find(a=>a.id===l.layerId)?.qty||0:0;
+ return `<article class="loan15912-card"><div class="loan15912-card-head"><div><b>${escv(l.productName)}</b><small>${escv(l.ref)}${l.groupSize>1?' · Operação '+escv(l.groupRef)+' · '+l.groupIndex+'/'+l.groupSize:''} · ${escv(pName(l.partnerId))} · ${escv(l.productCode)}</small></div><span class="loan15912-tag ${rem&&l.due<now?'late':''}">${rem?direction(l):'Liquidado'}</span></div><div class="loan15912-grid"><div><small>Saldo</small><b>${rem} / ${l.qty} un.</b></div><div><small>Prazo</small><b>${dayText(l.due)}</b></div><div><small>Referência unitária</small><b>${money(l.unit)}</b></div><div><small>Modalidade</small><b>${mode(l)}</b></div></div>${l.direction==='received'&&l.mode==='resale'?`<p>No lote recebido: ${borrowed} un. · Reservado para devolução: ${l.reserve||0} un. ${l.orderId?'· Pedido vinculado':''}</p>`:''}<p class="loan15915-sigstatus ${signature?'signed':'pending'}">${signature?'✓ Termo assinado · '+escv(signature.name):'Assinatura pendente'}</p><p class="loan15912-note">Fiscal: ${fiscal?fiscal+' movimentação(ões) sem chave · ':''}enquadramento a validar.</p><div class="loan15912-actions">${rem?button('Restituir','return',l.id):''}${rem&&l.direction==='received'&&l.mode==='resale'?button('Pedido / reserva','reserve',l.id):''}${rem?button('Negociação','agreement',l.id):''}${signature?button('Termo assinado','term',l.id):button('Assinar termo','sign',l.id)}${button('Vincular NF-e','doc',l.id)}${button('Comprovante PDF','pdf',l.id)}</div><details><summary>Histórico · ${l.events.length} registro(s)</summary>${l.events.map(e=>`<p class="loan15912-event"><b>${escv({open:'Abertura',return:'Restituição',reservation:'Reserva',agreement:'Negociação',document:'Documento'}[e.type]||e.type)}</b> · ${dayText(e.day)} · ${escv(e.by)} ${e.qty?'· '+e.qty+' un.':''} ${e.variance?'· diferença CMV '+money(e.variance):''}${e.note?' · '+escv(e.note):''}${A.documentKey(l,e)?'<small>NF-e: '+escv(A.documentKey(l,e))+'</small>':''}</p>`).join('')}</details></article>`;}).join(''):'<p class="loan15912-note">Nenhum empréstimo neste filtro.</p>';
  $('loan15912Partners').innerHTML=s.partners.map(p=>`<li>${escv(p.name)}${p.cnpj?' · '+escv(p.cnpj):''} · ${act.filter(l=>l.partnerId===p.id).length} pendência(s)</li>`).join('');
 }
-function safeRender(){try{if(!hasFullAccess()){actionButtons(false);uiStatus('Módulo carregado · acesso administrativo necessário.');return;}render();actionButtons(true);uiStatus('Módulo ativo · v159.1.4');}catch(e){actionButtons(false);feedback(e);console.error('Parcerias: falha de exibição',e);}}
-root.addEventListener('click',e=>{const b=e.target.closest('[data-lact]');if(!b||b.disabled)return;try{const l=find(b.dataset.lref),k=b.dataset.lact;if(k==='partner')return partnerForm();if(k==='new')return newLoan();if(!l)return;if(k==='return')return returnLoan(l);if(k==='reserve')return reserveLoan(l);if(k==='agreement')return agreement(l);if(k==='doc')return documentForm(l);if(k==='pdf')return pdf(l);}catch(error){feedback(error);console.error('Parcerias: ação não executada',error);}});
+function safeRender(){try{if(!hasFullAccess()){actionButtons(false);uiStatus('Módulo carregado · acesso administrativo necessário.');return;}render();actionButtons(true);uiStatus('Módulo ativo · v159.1.5');}catch(e){actionButtons(false);feedback(e);console.error('Parcerias: falha de exibição',e);}}
+root.addEventListener('click',e=>{const b=e.target.closest('[data-lact]');if(!b||b.disabled)return;try{const l=find(b.dataset.lref),k=b.dataset.lact;if(k==='partner')return partnerForm();if(k==='new')return newLoan();if(!l)return;if(k==='sign')return signForm(l);if(k==='term')return viewTerm(l);if(k==='return')return returnLoan(l);if(k==='reserve')return reserveLoan(l);if(k==='agreement')return agreement(l);if(k==='doc')return documentForm(l);if(k==='pdf')return pdf(l);}catch(error){feedback(error);console.error('Parcerias: ação não executada',error);}});
 ['loan15912Partner','loan15912Status','loan15912Search'].forEach(k=>$(k).addEventListener(k.endsWith('Search')?'input':'change',safeRender));
 const base=W.renderAll;W.renderAll=function(){base.apply(this,arguments);safeRender();};const go=W.goTo;W.goTo=function(n){go.apply(this,arguments);if(n==='produtos'||n==='parcerias'||n==='dashboard')safeRender();};
 $('loan15912Dashboard')?.querySelector('button')?.addEventListener('click',()=>{W.goTo('produtos');W.ckrUIReveal?.(root);root.scrollIntoView({block:'start',behavior:'smooth'});});
@@ -3328,7 +3436,7 @@ root.dataset.loanReady='true';W.ckrLoans15912Render=safeRender;safeRender();
 
 }catch(e){console.error("Empréstimos: inicialização",e);const s=document.getElementById("loan15912LoadStatus");if(s){s.textContent="Falha ao iniciar o controle de empréstimos. Confira a atualização; não apague os dados. "+(e.message||"");s.classList.add("loan15912-load-error");s.setAttribute("role","alert");}}
 </script>
-<script src="versao1556.js?v=159.1.4"></script>
+<script src="versao1556.js?v=159.1.5"></script>
 <script id="ckrLinks1574">(()=>{const $=id=>document.getElementById(id),d=$('g1574Links');if(!d)return;const links=()=>data.settings?.complementLinks1574||{};function render(){if(!hasFullAccess())return;const gs=commercialGroups(freeStock,true);for(const k of ['g1574Main','g1574Comp']){const el=$(k),old=el.value;el.replaceChildren(new Option('Selecione',''),...gs.map(g=>new Option(g.name,g.id)));el.value=old;}const list=$('g1574LinkList');list.replaceChildren();for(const [key,ids] of Object.entries(links()))for(const target of ids){const line=document.createElement('p'),b=document.createElement('button');line.textContent=(commercialFind(key)?.name||key)+' → '+(commercialFind(target)?.name||target)+' ';b.type='button';b.className='button button-light';b.textContent='Remover';b.onclick=()=>persist(key,target,false);line.append(b);list.append(line);}}function persist(key,target,add){if(!hasFullAccess()||!key||!target||key===target)return toast('Selecione dois produtos diferentes.',true);if(add&&(!commercialFind(key)||!commercialFind(target)))return toast('Produto indisponível.',true);if(add&&!confirm('Confirma que o complemento é adequado ao produto principal? Medidas incompatíveis continuarão excluídas.'))return;const old=data.settings,all={...links()},set=new Set(all[key]||[]);if(add)set.add(target);else set.delete(target);if(set.size)all[key]=[...set];else delete all[key];data.settings={...old,complementLinks1574:all};if(!saveData()){data.settings=old;return;}render();window.ckr1574RefreshComplements?.();toast(add?'Vínculo registrado.':'Vínculo removido.');}d.addEventListener('toggle',()=>{if(d.open)render();});$('g1574LinkSave').onclick=()=>persist($('g1574Main').value,$('g1574Comp').value,true);})();</script><dialog id="f1583Dialog" class="q154-preview" style="width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px"><form id="f1583Form" class="form-stack"><h2 id="f1583Title"></h2><p id="f1583History"></p><details><summary>Dados fiscais dos XMLs de compra</summary><p>Não copiar CFOP ou CST/CSOSN do fornecedor para a venda. Use identificação somente após conferência.</p><button type="button" class="button button-light" id="f1583Xml">Buscar XMLs</button><div id="f1583Evidence"></div></details><h3>01 · Identificação da mercadoria</h3><div class="f1591-fields"><label class="field">NCM (8 dígitos)<input id="f1583_ncm" autocomplete="off"></label><label class="field">CEST (se aplicável)<input id="f1583_cest" autocomplete="off"></label><label class="field">Origem da mercadoria (0 a 8)<input id="f1583_origin" autocomplete="off"></label><label class="field">Unidade comercial<input id="f1583_unit" autocomplete="off"></label></div><h3>02 · ICMS — operações de saída</h3><div class="f1591-fields"><label class="field">CFOP de saída interna<input id="f1583_cfop" autocomplete="off"></label><label class="field">CSOSN — saída interna<select id="f1583_csosn"></select></label><label class="field">CFOP de saída interestadual (opcional)<input id="f1583_cfopInter" autocomplete="off"></label><label class="field">CSOSN — saída interestadual (opcional)<select id="f1583_csosnInter"></select></label></div><h3>03 · PIS e COFINS</h3><div class="f1591-fields"><label class="field">CST PIS (opcional)<input id="f1583_pis" autocomplete="off"></label><label class="field">CST COFINS (opcional)<input id="f1583_cofins" autocomplete="off"></label></div><h3>04 · IBS e CBS</h3><div class="f1591-fields"><label class="field">CST IBS/CBS (opcional)<input id="f1583_cstIbs" autocomplete="off"></label><label class="field">cClassTrib (opcional)<input id="f1583_classTrib" autocomplete="off"></label></div><h3>05 · Evidências e revisão</h3><div class="f1591-fields"><label class="field">Fonte / fundamento da revisão<input id="f1583_basis" autocomplete="off"></label><label class="field">Observações<input id="f1583_note" autocomplete="off"></label></div><label><input type="checkbox" id="f1583Approve"> Marcar como revisado (confirmação manual da classificação e tributação)</label><div id="f1591Auth" hidden><label class="field">Senha individual do administrador<input type="password" id="f1591Password" autocomplete="off"></label></div><p>Se não marcado, salva como rascunho. O sistema verifica formatos, não a correção tributária. Regras interestaduais e reforma tributária exigem revisão específica.</p><div><button class="button button-light" type="button" id="f1583Close">Cancelar</button> <button class="button button-primary" type="submit">Salvar cadastro</button></div></form></dialog>
 <dialog id="f1591FamilyDialog" class="q154-preview f1591-dialog"><form id="f1591FamilyForm" class="form-stack"><h2>Revisão fiscal por família</h2><p>Selecione um produto revisado e variantes do mesmo modelo. Apenas NCM e CEST serão sugeridos; origem e unidade somente quando houver XML concordante. Não copia tributação de saída nem aprova cadastros.</p><label class="field">Cadastro de referência<select id="f1591FamilySource"></select></label><div id="f1591FamilyTargets"></div><label><input type="checkbox" id="f1591FamilyConfirm"> Conferi a equivalência material e fiscal das variantes selecionadas.</label><label class="field">Justificativa<textarea id="f1591FamilyWhy" rows="2" required></textarea></label><label class="field">Senha individual do administrador<input id="f1591FamilyPassword" type="password" autocomplete="off" required></label><div class="f1591-actions"><button type="button" id="f1591FamilyClose" class="button button-light">Cancelar</button><button type="submit" class="button button-primary">Criar rascunhos</button></div></form></dialog><style>.f1591-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f1591-fields>*{min-width:0}.f1591-fields input,.f1591-fields select{max-width:100%;min-width:0}.f1591-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.f1591-code{padding:8px 0;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-code small,.f1591-target small{display:block;color:#65748c}.f1591-dialog{width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px;box-sizing:border-box}.f1591-target{display:flex;align-items:flex-start;gap:10px;padding:9px;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-target input{width:auto;flex:0 0 auto}#f1583Dialog h3{font-size:15px;margin:8px 0 0;color:#173550}#f1583Dialog{box-sizing:border-box}#f1591FamilyTargets{max-height:320px;overflow:auto}@media(max-width:600px){.f1591-fields{grid-template-columns:minmax(0,1fr)}.f1591-actions>*{flex:1 1 auto}#f1583Dialog,.f1591-dialog{width:94vw;max-width:94vw;padding:12px}}</style><script src="fiscal1583.js?v=159.1.3"></script><script src="governanca159.js?v=159.1.3"></script></body>
 </html>
