@@ -1,4 +1,4 @@
-/* Conceito release 159.1 */
+/* Conceito release 159.1.2 */
 'use strict';
 // Conceito: ENCOMENDAS — venda de produto que ainda não chegou.
 // A encomenda guarda cliente + itens + desconto + o que o cliente já pagou (sinal ou valor total),
@@ -24,7 +24,7 @@ function ready(o){
  return Object.keys(need).every(pid=>{const p=productById(pid);return !!p&&freeStock(p,o.id)>=need[pid];});
 }
 
-// v159.1: reconciliação de identidade de encomenda sem reimportar ou movimentar estoque.
+// v159.1.2: reconciliação de identidade de encomenda sem reimportar ou movimentar estoque.
 function dims1584(p){const k=commercialIdentity(p).key;return k.startsWith('g:')?k.split(':').at(-1):'';}
 function compatible1584(a,b){return !!a&&!!b&&!!dims1584(a)&&dims1584(a)===dims1584(b);}
 function xmlEntries1584(db,pid){return (db.movements||[]).filter(m=>m.productId===pid&&m.type==='entrada'&&!m.canceled&&m.xmlKey&&(db.xmlImports||[]).some(n=>n.key===m.xmlKey));}
