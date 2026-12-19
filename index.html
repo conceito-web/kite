@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • v156</title>
-  <meta name="conceito-version" content="160.0">
+  <meta name="conceito-version" content="160.1">
   <link rel="stylesheet" href="style.css?v=159.1.3">
 <style id="conceito-alert-style-v112-2">
 
@@ -366,6 +366,22 @@
 @media(max-width:900px){#panel-analises160 .a160-filter{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px}#panel-analises160 .a160-filter label:first-child,#panel-analises160 .a160-filter button{grid-column:1/-1}#panel-analises160 .a160-grid{grid-template-columns:minmax(0,1fr)}#panel-analises160 .a160-tabs{gap:4px}#panel-analises160 .a160-tabs button{font-size:13px;padding:9px 10px}#panel-analises160 .a160-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#panel-analises160 .a160-kpi,#panel-analises160 .a160-chart{padding:13px}#panel-analises160 .a160-kpi strong{font-size:19px}}
 @media(max-width:350px){#panel-analises160 .a160-cards{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style id="ckrManagerStyle1601">
+.loan1601-receipts{background:#f1f6ff;border:1px solid #bad0ff;border-radius:15px;padding:16px;margin:14px 0;color:#203e70}
+.loan1601-receipts[hidden]{display:none!important}
+.loan1601-receipts h3{font-size:16px;margin:0 0 6px}.loan1601-receipts p{font-size:13px;margin:4px 0 12px}
+.loan1601-candidate{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #cfddf5}
+.loan1601-candidate small{display:block;font-size:12px;color:#516985;overflow-wrap:anywhere;margin-top:4px}
+#panel-analises160 .a160-opinions{margin-bottom:20px}
+#panel-analises160 .a160-opinion{min-width:0;background:#fff;border:1px solid #dce5ef;border-left:4px solid #a3afc1;border-radius:14px;padding:14px}
+#panel-analises160 .a160-opinion h3{margin:0 0 7px;font-size:15px}
+#panel-analises160 .a160-opinion p{font-size:13px;line-height:1.45;color:#52627a;margin:0}
+#panel-analises160 .a160-opinion.a160-ok{border-left-color:#12a594}
+#panel-analises160 .a160-opinion.a160-warn{border-left-color:#d89a30}
+#panel-analises160 .a160-opinion.a160-danger{border-left-color:#dc5c69}
+#panel-analises160 .a160-section-title{font-size:19px;margin:20px 0 12px}
+@media(max-width:600px){.loan1601-candidate{align-items:stretch;flex-direction:column}.loan1601-candidate button{width:100%}}
+</style>
 </head>
 <body>
   <section id="ckrAuthGate" class="auth-gate" aria-labelledby="authTitle">
@@ -716,7 +732,7 @@
               <div class="form-actions field-wide"><button class="button button-primary" id="salvarProdutoBtn" type="submit">Salvar produto</button><button class="button button-light" id="cancelarEdicao" type="button" hidden>Cancelar edição</button></div>
             </form>
           </section>
-          <section class="surface loan15912-panel" id="loan15912Panel"><div class="surface-heading"><div><h2>Empréstimos entre lojistas</h2><p>Saldo em mercadorias, devoluções e reposição por parceiro.</p></div></div><div class="loan15912-toolbar"><button type="button" class="button button-primary" data-lact="new" disabled>Novo empréstimo</button><button type="button" class="button button-light" data-lact="partner" disabled>Cadastrar parceiro</button></div><p id="loan15912LoadStatus" class="loan15912-load" role="status">Inicializando o módulo de empréstimos. Se esta mensagem permanecer, confira os arquivos da atualização.</p><div id="loan15912Stats" class="loan15912-stats"></div><div class="loan15912-filters"><label class="field">Parceiro<select id="loan15912Partner"><option value="">Todos</option></select></label><label class="field">Situação<select id="loan15912Status"><option value="open">Em aberto</option><option value="late">Vencidos</option><option value="closed">Liquidados</option><option value="all">Todos</option></select></label><label class="field">Buscar<input type="search" id="loan15912Search" placeholder="Produto, código ou parceiro"></label></div><div id="loan15912Rows" class="loan15912-rows"></div><details class="loan15912-partners"><summary>Parceiros cadastrados</summary><ul id="loan15912Partners"></ul></details></section>
+          <section class="surface loan15912-panel" id="loan15912Panel"><div class="surface-heading"><div><h2>Empréstimos entre lojistas</h2><p>Saldo em mercadorias, devoluções e reposição por parceiro.</p></div></div><div class="loan15912-toolbar"><button type="button" class="button button-primary" data-lact="new" disabled>Novo empréstimo</button><button type="button" class="button button-light" data-lact="partner" disabled>Cadastrar parceiro</button></div><p id="loan15912LoadStatus" class="loan15912-load" role="status">Inicializando o módulo de empréstimos. Se esta mensagem permanecer, confira os arquivos da atualização.</p><div id="loan15912Stats" class="loan15912-stats"></div><div class="loan15912-filters"><label class="field">Parceiro<select id="loan15912Partner"><option value="">Todos</option></select></label><label class="field">Situação<select id="loan15912Status"><option value="open">Em aberto</option><option value="late">Vencidos</option><option value="closed">Liquidados</option><option value="all">Todos</option></select></label><label class="field">Buscar<input type="search" id="loan15912Search" placeholder="Produto, código ou parceiro"></label></div><section class="loan1601-receipts" id="loan1601ReceiptPanel" hidden><h3>Reposição de empréstimo · entradas para conferência</h3><p>Confirme se a NF-e corresponde ao pedido vinculado antes de reservar. A entrada não liquida o empréstimo.</p><div data-receipt-list></div></section><div id="loan15912Rows" class="loan15912-rows"></div><details class="loan15912-partners"><summary>Parceiros cadastrados</summary><ul id="loan15912Partners"></ul></details></section>
 <section class="surface"><div class="surface-heading"><div><h2>Saídas não comerciais</h2><p>Retiradas, brindes, perdas e ajustes sem registrar venda.</p></div><button type="button" class="button button-light" id="stockExitOpen1581">Registrar saída</button></div></section>
 <section class="surface list-surface">
             <div class="surface-heading responsive-heading"><div><h2>Lista de produtos</h2><p id="produtoSubtitulo">Todos os itens cadastrados</p></div><div class="search-tools"><label class="check-filter"><input type="checkbox" id="filtroEstoquePositivo"><span>Só com estoque</span></label><label class="check-filter"><input type="checkbox" id="filtroHistoricos1591"><span>Incluir históricos vinculados</span></label><button type="button" class="button button-light" id="prodPdfBtn" hidden>Imprimir PDF</button><div class="search-box"><span>⌕</span><input id="buscaProduto" type="search" placeholder="Buscar produto..."></div></div></div>
@@ -1352,6 +1368,7 @@
     <button type="button" data-a160-tab="cash" aria-pressed="false">Financeiro</button>
     <button type="button" data-a160-tab="stock" aria-pressed="false">Estoque</button>
     <button type="button" data-a160-tab="compare" aria-pressed="false">Comparativos</button>
+    <button type="button" data-a160-tab="forecast" aria-pressed="false">Parecer e projeções</button>
   </div>
   <p class="a160-status" id="a160Status" role="status"></p>
   <div id="a160Body"></div>
@@ -1745,7 +1762,7 @@
             <div class="form-grid"><label class="field field-wide">Arquivos XML<input id="xmlArquivos" type="file" accept=".xml,text/xml,application/xml" multiple></label><label class="field">Margem para produtos novos (%)<input id="xmlMargem" type="text" inputmode="numeric" autocomplete="off" placeholder="0,00"></label><label class="check-filter"><input type="checkbox" id="xmlAtualizaCusto" checked disabled><span>Custo da nota entra como novo lote (PEPS)</span></label><label class="check-filter"><input type="checkbox" id="xmlRateio" checked><span>Ratear frete, seguro e outras despesas do total da nota entre os itens</span></label></div>
           </section>
           <div id="xmlEncAviso" class="sale-edit-banner" hidden><div><b id="xmlEncTitulo"></b><p id="xmlEncTexto"></p></div><button type="button" class="button button-light button-small" id="xmlEncCancelar">Desvincular</button></div>
-          <div id="xmlRevisao"></div><section class="surface" id="ckr159IdentityPanel"><div class="surface-heading"><div><h2>Governança de cadastros</h2><p>Conferência de possíveis duplicidades e correção de entradas ainda intactas.</p></div></div><div class="form-actions"><button type="button" class="button button-light" id="ckr159Duplicates">Conferir duplicidades</button><button type="button" class="button button-light" id="ckr159FixXml">Corrigir vínculo de entrada</button></div></section>
+          <div><div id="xmlRevisao"></div><section class="loan1601-receipts" id="loan1601XmlPanel" hidden><h3>Reposição de empréstimo · entradas para conferência</h3><p>Confirme se a NF-e corresponde ao pedido vinculado antes de reservar. A entrada não liquida o empréstimo.</p><div data-receipt-list></div></section></div><section class="surface" id="ckr159IdentityPanel"><div class="surface-heading"><div><h2>Governança de cadastros</h2><p>Conferência de possíveis duplicidades e correção de entradas ainda intactas.</p></div></div><div class="form-actions"><button type="button" class="button button-light" id="ckr159Duplicates">Conferir duplicidades</button><button type="button" class="button button-light" id="ckr159FixXml">Corrigir vínculo de entrada</button></div></section>
           <div id="xmlAcoes" class="form-actions" hidden style="margin-bottom:17px"><button class="button button-primary" id="xmlConfirmar" type="button">Confirmar entrada no estoque</button><button class="button button-light" id="xmlCancelar" type="button">Cancelar</button></div>
           <section class="surface list-surface" style="margin-bottom:17px">
             <div class="surface-heading"><div><h2>Vínculos salvos</h2><p>Itens de fornecedores que o sistema já reconhece e vincula sozinho nas próximas notas.</p></div></div>
@@ -3330,7 +3347,38 @@ function validate(db){
   }
  }validateSignatures(db,st);return true;
 }
-W.ckrLoans15912={validate,state,remaining,active,reserved,borrowedQty,borrowedIds,protectProduct,lendable,addPartner,create,createBatch,operationKey,operationItems,signatureFor,snapshot,validStrokes,signOperation,settle,linkReserve,addAgreement,addDocument,documentKey,variance,saleLocked};
+
+// v160.1: sugestões de reposição por entrada XML efetivamente registrada.
+// Uma correspondência de código e data é candidata, não prova do pedido.
+// O vínculo só se torna reserva após conferência e autorização individual.
+function receipt1601(db,l,m,today){
+ if(!l||l.direction!=='received'||l.mode!=='resale'||!l.orderId||remaining(l)<=0||!m?.id||m.type!=='entrada'||m.canceled||m.cancelled||!m.xmlKey||!m.xmlLotId||m.productId!==l.pid)return null;
+ const o=arr(db.factoryOrders).find(x=>x.id===l.orderId&&!x.canceled&&!x.cancelled&&!x.archived&&!x.legacyObligation&&x.status!=='cancelado');
+ if(!o)return null;
+ const day=localDateKey(m.date),created=localDateKey(l.at||l.day),orderDay=localDateKey(o.date);
+ if(!day||!created||!orderDay||day<created||day<orderDay||day>today)return null;
+ const p=product(db,l.pid),layer=arr(p?.layers).find(x=>x.id===m.xmlLotId),imported=arr(db.xmlImports).find(x=>x.key===m.xmlKey);
+ if(!p||!layer||!imported||!(Number(layer.cost)>0)||borrowedIds(db).has(layer.id))return null;
+ const claims=state(db).loans.flatMap(x=>arr(x.events).filter(e=>e.type==='reservation'&&e.receipt1601).map(e=>({...e,pid:x.pid})));
+ const used=sum(claims.filter(e=>e.receipt1601.movementId===m.id||e.receipt1601.lotId===m.xmlLotId),e=>Number(e.receipt1601.qty)||0);
+ const ordered=sum(arr(o.items).filter(i=>i.productId===l.pid),i=>Number(i.qty)||0),orderUsed=sum(claims.filter(e=>e.receipt1601.orderId===o.id&&e.pid===l.pid),e=>Number(e.receipt1601.qty)||0);
+ const physical=sum(arr(p.layers).filter(x=>x.id===l.layerId),x=>Number(x.qty)||0),own=sum(arr(p.layers).filter(x=>!borrowedIds(db).has(x.id)&&Number(x.cost)>0),x=>Number(x.qty)||0);
+ const r=Number(l.reserve)||0,other=reserved(db,p.id,l.id),pre=preorder(db,p.id);
+ // Protege somente unidades necessárias para substituir mercadoria já vendida.
+ const max=Math.floor(Math.min(remaining(l)-physical-r,Number(m.quantity)-used,Number(layer.qty),ordered-orderUsed,own-other-pre-r,Number(p.stock)-other-pre-r));
+ if(!(max>0))return null;
+ return {loanId:l.id,movementId:m.id,orderId:o.id,orderNum:o.num,productName:p.name,ref:l.ref,partner:partner(db,l.partnerId)?.name||'',nf:m.nfNumber||imported.number||'',supplier:m.supplier||imported.supplier||'',day,max};
+}
+function receipts1601(db,today){return active(db).filter(l=>l.direction==='received'&&l.mode==='resale'&&l.orderId).flatMap(l=>arr(db.movements).map(m=>receipt1601(db,l,m,today)).filter(Boolean));}
+function reserveReceipt1601(db,k,v,by,at,today){
+ const l=loan(db,k),m=arr(db.movements).find(x=>x.id===v.movementId),c=receipt1601(db,l,m,today),q=Number(v.qty);
+ if(!c||v.orderId!==c.orderId||!qtyOK(q)||q>c.max||!(v.confirmed===true||v.confirmed==='on'))fail('Entrada, vínculo ou quantidade não elegível. Atualize e confira novamente.');
+ linkReserve(db,k,{orderId:c.orderId,reserve:Number(l.reserve||0)+q,note:'Reposição conferida por XML NF '+c.nf+(text(v.note)?' · '+text(v.note):'')},by,at,today);
+ l.events.at(-1).receipt1601={movementId:m.id,xmlKey:m.xmlKey,lotId:m.xmlLotId,orderId:c.orderId,qty:q};
+ return l.events.at(-1);
+}
+
+W.ckrLoans15912={receipts1601,reserveReceipt1601,validate,state,remaining,active,reserved,borrowedQty,borrowedIds,protectProduct,lendable,addPartner,create,createBatch,operationKey,operationItems,signatureFor,snapshot,validStrokes,signOperation,settle,linkReserve,addAgreement,addDocument,documentKey,variance,saleLocked};
 })(window);
 (function(W){'use strict';
 const A=W.ckrLoans15912,$=id=>document.getElementById(id),escv=esc,button=(label,act,ref='')=>`<button type="button" class="button button-light button-small" data-lact="${act}" data-lref="${escv(ref)}">${label}</button>`;
@@ -3358,7 +3406,7 @@ function open(title,body,fn,init,afterSave){
    dlg.close();safeRender();toast('Registro salvo.');if(afterSave){try{afterSave(result);}catch(e){feedback(e);}}
   };
   if(typeof dlg.showModal!=='function')throw Error('A janela de cadastro não está disponível neste navegador. Abra o Conceito em um navegador atualizado.');
-  dlg.showModal();uiStatus('Módulo ativo · v159.1.5');
+  dlg.showModal();uiStatus('Módulo ativo · v160.1');
  }catch(e){dlg.remove();throw e;}
 }
 const field=(label,name,type='text',v='',attrs='')=>`<label class="field">${label}<input name="${name}" type="${type}" value="${escv(v)}" ${attrs}></label>`;
@@ -3478,25 +3526,42 @@ function pdf(l){
 function render(){
  if(!hasFullAccess())return;const s=A.state(data),now=todayISO(),act=A.active(data),receber=act.filter(l=>l.direction==='granted'),devolver=act.filter(l=>l.direction==='received'),n=a=>a.reduce((n,l)=>n+A.remaining(l),0);
  $('loan15912Stats').innerHTML=`<div><small>A receber</small><strong>${n(receber)} un.</strong><span>${money(receber.reduce((n,l)=>n+l.unit*A.remaining(l),0))} ref.</span></div><div><small>A devolver</small><strong>${n(devolver)} un.</strong><span>${money(devolver.reduce((n,l)=>n+l.unit*A.remaining(l),0))} ref.</span></div><div><small>Em atraso</small><strong>${act.filter(l=>l.due<now).length}</strong><span>${act.filter(l=>l.due===now).length} vencem hoje</span></div>`;
- const notice=$('loan15912Dashboard');if(notice){const d=new Date(now+'T12:00:00');d.setDate(d.getDate()+1);const tomorrow=localDateKey(d),due=act.filter(l=>l.due<=tomorrow);notice.hidden=!due.length;notice.querySelector('span').textContent=due.length+' obrigação(ões) em mercadorias vencida(s), para hoje ou amanhã.';}
+ const notice=$('loan15912Dashboard');if(notice){const d=new Date(now+'T12:00:00');d.setDate(d.getDate()+7);const limit=localDateKey(d),due=act.filter(l=>l.due<=limit),reps=A.receipts1601(data,now);notice.hidden=!due.length&&!reps.length;notice.querySelector('span').textContent=due.length+' obrigação(ões) vencida(s) ou a vencer em 7 dias · '+reps.length+' entrada(s) candidata(s) à reserva.';}
  const filt=$('loan15912Partner'),old=filt.value;filt.innerHTML='<option value="">Todos os parceiros</option>'+s.partners.map(p=>`<option value="${escv(p.id)}">${escv(p.name)}</option>`).join('');filt.value=old;
  const status=$('loan15912Status').value,query=fold($('loan15912Search').value);
  const list=s.loans.filter(l=>(!filt.value||l.partnerId===filt.value)&&(status==='all'||(status==='open'?A.remaining(l)>0:status==='late'?A.remaining(l)>0&&l.due<now:A.remaining(l)===0))&&(!query||fold(l.productName+' '+l.productCode+' '+l.ref+' '+(l.groupRef||'')+' '+pName(l.partnerId)).includes(query))).slice().reverse();
  $('loan15912Rows').innerHTML=list.length?list.map(l=>{const signature=A.signatureFor(data,l),rem=A.remaining(l),fiscal=l.events.filter(e=>['open','return'].includes(e.type)&&!A.documentKey(l,e)).length,borrowed=l.direction==='received'&&l.mode==='resale'?(productById(l.pid)?.layers||[]).find(a=>a.id===l.layerId)?.qty||0:0;
- return `<article class="loan15912-card"><div class="loan15912-card-head"><div><b>${escv(l.productName)}</b><small>${escv(l.ref)}${l.groupSize>1?' · Operação '+escv(l.groupRef)+' · '+l.groupIndex+'/'+l.groupSize:''} · ${escv(pName(l.partnerId))} · ${escv(l.productCode)}</small></div><span class="loan15912-tag ${rem&&l.due<now?'late':''}">${rem?direction(l):'Liquidado'}</span></div><div class="loan15912-grid"><div><small>Saldo</small><b>${rem} / ${l.qty} un.</b></div><div><small>Prazo</small><b>${dayText(l.due)}</b></div><div><small>Referência unitária</small><b>${money(l.unit)}</b></div><div><small>Modalidade</small><b>${mode(l)}</b></div></div>${l.direction==='received'&&l.mode==='resale'?`<p>No lote recebido: ${borrowed} un. · Reservado para devolução: ${l.reserve||0} un. ${l.orderId?'· Pedido vinculado':''}</p>`:''}<p class="loan15915-sigstatus ${signature?'signed':'pending'}">${signature?'✓ Termo assinado · '+escv(signature.name):'Assinatura pendente'}</p><p class="loan15912-note">Fiscal: ${fiscal?fiscal+' movimentação(ões) sem chave · ':''}enquadramento a validar.</p><div class="loan15912-actions">${rem?button('Restituir','return',l.id):''}${rem&&l.direction==='received'&&l.mode==='resale'?button('Pedido / reserva','reserve',l.id):''}${rem?button('Negociação','agreement',l.id):''}${signature?button('Termo assinado','term',l.id):button('Assinar termo','sign',l.id)}${button('Vincular NF-e','doc',l.id)}${button('Comprovante PDF','pdf',l.id)}</div><details><summary>Histórico · ${l.events.length} registro(s)</summary>${l.events.map(e=>`<p class="loan15912-event"><b>${escv({open:'Abertura',return:'Restituição',reservation:'Reserva',agreement:'Negociação',document:'Documento'}[e.type]||e.type)}</b> · ${dayText(e.day)} · ${escv(e.by)} ${e.qty?'· '+e.qty+' un.':''} ${e.variance?'· diferença CMV '+money(e.variance):''}${e.note?' · '+escv(e.note):''}${A.documentKey(l,e)?'<small>NF-e: '+escv(A.documentKey(l,e))+'</small>':''}</p>`).join('')}</details></article>`;}).join(''):'<p class="loan15912-note">Nenhum empréstimo neste filtro.</p>';
+ return `<article class="loan15912-card"><div class="loan15912-card-head"><div><b>${escv(l.productName)}</b><small>${escv(l.ref)}${l.groupSize>1?' · Operação '+escv(l.groupRef)+' · '+l.groupIndex+'/'+l.groupSize:''} · ${escv(pName(l.partnerId))} · ${escv(l.productCode)}</small></div><span class="loan15912-tag ${rem&&l.due<now?'late':''}">${rem?(l.direction==='received'&&l.mode==='resale'?(l.reserve>=rem?'Reservado para restituição':l.reserve?'Reserva parcial':borrowed>0?'Recebido · disponível':l.orderId?'Reposição solicitada':'Vendido · pedir reposição'):direction(l)):'Liquidado'}</span></div><div class="loan15912-grid"><div><small>Saldo</small><b>${rem} / ${l.qty} un.</b></div><div><small>Prazo</small><b>${dayText(l.due)}</b></div><div><small>Referência unitária</small><b>${money(l.unit)}</b></div><div><small>Modalidade</small><b>${mode(l)}</b></div></div>${l.direction==='received'&&l.mode==='resale'?`<p>No lote recebido: ${borrowed} un. · Reservado para devolução: ${l.reserve||0} un. ${l.orderId?'· Pedido vinculado':''}</p>`:''}<p class="loan15915-sigstatus ${signature?'signed':'pending'}">${signature?'✓ Termo assinado · '+escv(signature.name):'Assinatura pendente'}</p><p class="loan15912-note">Fiscal: ${fiscal?fiscal+' movimentação(ões) sem chave · ':''}enquadramento a validar.</p><div class="loan15912-actions">${rem?button('Restituir','return',l.id):''}${rem&&l.direction==='received'&&l.mode==='resale'?button('Pedido / reserva','reserve',l.id):''}${rem?button('Negociação','agreement',l.id):''}${signature?button('Termo assinado','term',l.id):button('Assinar termo','sign',l.id)}${button('Vincular NF-e','doc',l.id)}${button('Comprovante PDF','pdf',l.id)}</div><details><summary>Histórico · ${l.events.length} registro(s)</summary>${l.events.map(e=>`<p class="loan15912-event"><b>${escv({open:'Abertura',return:'Restituição',reservation:'Reserva',agreement:'Negociação',document:'Documento'}[e.type]||e.type)}</b> · ${dayText(e.day)} · ${escv(e.by)} ${e.qty?'· '+e.qty+' un.':''} ${e.variance?'· diferença CMV '+money(e.variance):''}${e.note?' · '+escv(e.note):''}${A.documentKey(l,e)?'<small>NF-e: '+escv(A.documentKey(l,e))+'</small>':''}</p>`).join('')}</details></article>`;}).join(''):'<p class="loan15912-note">Nenhum empréstimo neste filtro.</p>';
  $('loan15912Partners').innerHTML=s.partners.map(p=>`<li>${escv(p.name)}${p.cnpj?' · '+escv(p.cnpj):''} · ${act.filter(l=>l.partnerId===p.id).length} pendência(s)</li>`).join('');
 }
-function safeRender(){try{if(!hasFullAccess()){actionButtons(false);uiStatus('Módulo carregado · acesso administrativo necessário.');return;}render();actionButtons(true);uiStatus('Módulo ativo · v159.1.5');}catch(e){actionButtons(false);feedback(e);console.error('Parcerias: falha de exibição',e);}}
+
+function reserveReceiptUI1601(c){
+ open('Confirmar reposição · '+c.ref,
+  '<p><b>'+escv(c.productName)+'</b> · '+escv(c.partner)+'</p><p>Pedido nº '+escv(c.orderNum)+' · NF '+escv(c.nf)+' · '+escv(c.supplier)+' · '+escv(dayText(c.day))+'</p>'+
+  field('Unidades recebidas destinadas à devolução','qty','number',String(c.max),'required min="1" max="'+c.max+'" step="1"')+
+  '<label class="loan15912-check"><input type="checkbox" name="confirmed" required> Conferi que esta entrada corresponde ao pedido vinculado e que as unidades serão reservadas para restituição.</label>'+
+  note('Observação (opcional)')+pw()+'<p class="loan15912-note">A reserva reduz o estoque livre para novas vendas. A obrigação continua aberta até a efetiva restituição.</p>',
+  (v,f)=>{const by=auth(f);return transact(()=>A.reserveReceipt1601(data,c.loanId,{...v,movementId:c.movementId,orderId:c.orderId},by,dateNow(),todayISO()));});
+}
+function renderReceipts1601(){
+ const roots=[$('loan1601ReceiptPanel'),$('loan1601XmlPanel')].filter(Boolean);
+ if(!hasFullAccess()){roots.forEach(x=>{x.hidden=true;x.querySelector('[data-receipt-list]').replaceChildren();});return;}
+ const candidates=A.receipts1601(data,todayISO());
+ for(const box of roots){box.hidden=!candidates.length;box.querySelector('[data-receipt-list]').innerHTML=candidates.slice(0,30).map(c=>'<div class="loan1601-candidate"><div><b>'+escv(c.productName)+'</b><small>'+escv(c.ref)+' · '+escv(c.partner)+' · pedido '+escv(c.orderNum)+' · NF '+escv(c.nf)+' · '+escv(dayText(c.day))+' · até '+c.max+' un.</small></div><button type="button" class="button button-primary button-small" data-receipt-loan="'+escv(c.loanId)+'" data-receipt-mov="'+escv(c.movementId)+'">Conferir e reservar</button></div>').join('')+(candidates.length>30?'<p>Há mais sugestões. Confira os itens restantes após tratar estes.</p>':'');}
+}
+for(const box of [$('loan1601ReceiptPanel'),$('loan1601XmlPanel')].filter(Boolean))box.addEventListener('click',e=>{const b=e.target.closest('[data-receipt-loan]');if(!b)return;try{const c=A.receipts1601(data,todayISO()).find(x=>x.loanId===b.dataset.receiptLoan&&x.movementId===b.dataset.receiptMov);if(!c)throw Error('Entrada não está mais elegível. Atualize a consulta.');reserveReceiptUI1601(c);}catch(err){feedback(err);}});
+
+function safeRender(){try{renderReceipts1601();if(!hasFullAccess()){actionButtons(false);uiStatus('Módulo carregado · acesso administrativo necessário.');return;}render();actionButtons(true);uiStatus('Módulo ativo · v160.1');}catch(e){actionButtons(false);feedback(e);console.error('Parcerias: falha de exibição',e);}}
 root.addEventListener('click',e=>{const b=e.target.closest('[data-lact]');if(!b||b.disabled)return;try{const l=find(b.dataset.lref),k=b.dataset.lact;if(k==='partner')return partnerForm();if(k==='new')return newLoan();if(!l)return;if(k==='sign')return signForm(l);if(k==='term')return viewTerm(l);if(k==='return')return returnLoan(l);if(k==='reserve')return reserveLoan(l);if(k==='agreement')return agreement(l);if(k==='doc')return documentForm(l);if(k==='pdf')return pdf(l);}catch(error){feedback(error);console.error('Parcerias: ação não executada',error);}});
 ['loan15912Partner','loan15912Status','loan15912Search'].forEach(k=>$(k).addEventListener(k.endsWith('Search')?'input':'change',safeRender));
-const base=W.renderAll;W.renderAll=function(){base.apply(this,arguments);safeRender();};const go=W.goTo;W.goTo=function(n){go.apply(this,arguments);if(n==='produtos'||n==='parcerias'||n==='dashboard')safeRender();};
+const base=W.renderAll;W.renderAll=function(){base.apply(this,arguments);safeRender();};const go=W.goTo;W.goTo=function(n){go.apply(this,arguments);if(n==='produtos'||n==='parcerias'||n==='dashboard'||n==='xml')safeRender();};
 $('loan15912Dashboard')?.querySelector('button')?.addEventListener('click',()=>{W.goTo('produtos');W.ckrUIReveal?.(root);root.scrollIntoView({block:'start',behavior:'smooth'});});
 root.dataset.loanReady='true';W.ckrLoans15912Render=safeRender;safeRender();
 })(window);
 
 }catch(e){console.error("Empréstimos: inicialização",e);const s=document.getElementById("loan15912LoadStatus");if(s){s.textContent="Falha ao iniciar o controle de empréstimos. Confira a atualização; não apague os dados. "+(e.message||"");s.classList.add("loan15912-load-error");s.setAttribute("role","alert");}}
 </script>
-<script src="versao1556.js?v=160.0"></script>
+<script src="versao1556.js?v=160.1"></script>
 <script id="ckrLinks1574">(()=>{const $=id=>document.getElementById(id),d=$('g1574Links');if(!d)return;const links=()=>data.settings?.complementLinks1574||{};function render(){if(!hasFullAccess())return;const gs=commercialGroups(freeStock,true);for(const k of ['g1574Main','g1574Comp']){const el=$(k),old=el.value;el.replaceChildren(new Option('Selecione',''),...gs.map(g=>new Option(g.name,g.id)));el.value=old;}const list=$('g1574LinkList');list.replaceChildren();for(const [key,ids] of Object.entries(links()))for(const target of ids){const line=document.createElement('p'),b=document.createElement('button');line.textContent=(commercialFind(key)?.name||key)+' → '+(commercialFind(target)?.name||target)+' ';b.type='button';b.className='button button-light';b.textContent='Remover';b.onclick=()=>persist(key,target,false);line.append(b);list.append(line);}}function persist(key,target,add){if(!hasFullAccess()||!key||!target||key===target)return toast('Selecione dois produtos diferentes.',true);if(add&&(!commercialFind(key)||!commercialFind(target)))return toast('Produto indisponível.',true);if(add&&!confirm('Confirma que o complemento é adequado ao produto principal? Medidas incompatíveis continuarão excluídas.'))return;const old=data.settings,all={...links()},set=new Set(all[key]||[]);if(add)set.add(target);else set.delete(target);if(set.size)all[key]=[...set];else delete all[key];data.settings={...old,complementLinks1574:all};if(!saveData()){data.settings=old;return;}render();window.ckr1574RefreshComplements?.();toast(add?'Vínculo registrado.':'Vínculo removido.');}d.addEventListener('toggle',()=>{if(d.open)render();});$('g1574LinkSave').onclick=()=>persist($('g1574Main').value,$('g1574Comp').value,true);})();</script><dialog id="f1583Dialog" class="q154-preview" style="width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px"><form id="f1583Form" class="form-stack"><h2 id="f1583Title"></h2><p id="f1583History"></p><details><summary>Dados fiscais dos XMLs de compra</summary><p>Não copiar CFOP ou CST/CSOSN do fornecedor para a venda. Use identificação somente após conferência.</p><button type="button" class="button button-light" id="f1583Xml">Buscar XMLs</button><div id="f1583Evidence"></div></details><h3>01 · Identificação da mercadoria</h3><div class="f1591-fields"><label class="field">NCM (8 dígitos)<input id="f1583_ncm" autocomplete="off"></label><label class="field">CEST (se aplicável)<input id="f1583_cest" autocomplete="off"></label><label class="field">Origem da mercadoria (0 a 8)<input id="f1583_origin" autocomplete="off"></label><label class="field">Unidade comercial<input id="f1583_unit" autocomplete="off"></label></div><h3>02 · ICMS — operações de saída</h3><div class="f1591-fields"><label class="field">CFOP de saída interna<input id="f1583_cfop" autocomplete="off"></label><label class="field">CSOSN — saída interna<select id="f1583_csosn"></select></label><label class="field">CFOP de saída interestadual (opcional)<input id="f1583_cfopInter" autocomplete="off"></label><label class="field">CSOSN — saída interestadual (opcional)<select id="f1583_csosnInter"></select></label></div><h3>03 · PIS e COFINS</h3><div class="f1591-fields"><label class="field">CST PIS (opcional)<input id="f1583_pis" autocomplete="off"></label><label class="field">CST COFINS (opcional)<input id="f1583_cofins" autocomplete="off"></label></div><h3>04 · IBS e CBS</h3><div class="f1591-fields"><label class="field">CST IBS/CBS (opcional)<input id="f1583_cstIbs" autocomplete="off"></label><label class="field">cClassTrib (opcional)<input id="f1583_classTrib" autocomplete="off"></label></div><h3>05 · Evidências e revisão</h3><div class="f1591-fields"><label class="field">Fonte / fundamento da revisão<input id="f1583_basis" autocomplete="off"></label><label class="field">Observações<input id="f1583_note" autocomplete="off"></label></div><label><input type="checkbox" id="f1583Approve"> Marcar como revisado (confirmação manual da classificação e tributação)</label><div id="f1591Auth" hidden><label class="field">Senha individual do administrador<input type="password" id="f1591Password" autocomplete="off"></label></div><p>Se não marcado, salva como rascunho. O sistema verifica formatos, não a correção tributária. Regras interestaduais e reforma tributária exigem revisão específica.</p><div><button class="button button-light" type="button" id="f1583Close">Cancelar</button> <button class="button button-primary" type="submit">Salvar cadastro</button></div></form></dialog>
 <dialog id="f1591FamilyDialog" class="q154-preview f1591-dialog"><form id="f1591FamilyForm" class="form-stack"><h2>Revisão fiscal por família</h2><p>Selecione um produto revisado e variantes do mesmo modelo. Apenas NCM e CEST serão sugeridos; origem e unidade somente quando houver XML concordante. Não copia tributação de saída nem aprova cadastros.</p><label class="field">Cadastro de referência<select id="f1591FamilySource"></select></label><div id="f1591FamilyTargets"></div><label><input type="checkbox" id="f1591FamilyConfirm"> Conferi a equivalência material e fiscal das variantes selecionadas.</label><label class="field">Justificativa<textarea id="f1591FamilyWhy" rows="2" required></textarea></label><label class="field">Senha individual do administrador<input id="f1591FamilyPassword" type="password" autocomplete="off" required></label><div class="f1591-actions"><button type="button" id="f1591FamilyClose" class="button button-light">Cancelar</button><button type="submit" class="button button-primary">Criar rascunhos</button></div></form></dialog><style>.f1591-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f1591-fields>*{min-width:0}.f1591-fields input,.f1591-fields select{max-width:100%;min-width:0}.f1591-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.f1591-code{padding:8px 0;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-code small,.f1591-target small{display:block;color:#65748c}.f1591-dialog{width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px;box-sizing:border-box}.f1591-target{display:flex;align-items:flex-start;gap:10px;padding:9px;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-target input{width:auto;flex:0 0 auto}#f1583Dialog h3{font-size:15px;margin:8px 0 0;color:#173550}#f1583Dialog{box-sizing:border-box}#f1591FamilyTargets{max-height:320px;overflow:auto}@media(max-width:600px){.f1591-fields{grid-template-columns:minmax(0,1fr)}.f1591-actions>*{flex:1 1 auto}#f1583Dialog,.f1591-dialog{width:94vw;max-width:94vw;padding:12px}}</style><script src="fiscal1583.js?v=159.1.3"></script><script src="governanca159.js?v=159.1.3"></script>
 <script id="ckrAnalyticsInline160">
@@ -3624,6 +3689,75 @@ function compareView(a,b,ctx){
  chart('Margens comparadas','Margens calculadas em suas respectivas bases.',labels,[S('Contribuição',[old[4]??null,v[4]??null]),S('Gerencial DRE',[old[7]??null,v[7]??null])],'pct'),
  '<article class="a160-chart a160-wide"><h2>Comparação detalhada</h2><p>Variação percentual sobre base anterior positiva; margens em pontos percentuais. Se a base anterior for zero ou negativa, apresenta a diferença absoluta.</p>'+table(['Indicador','Anterior','Selecionado','Variação'],rows)+'</article>');
 }
+
+/* ckrGerencial1601 */
+// Conceito v160.1: projeções e diagnóstico, sem escrita financeira.
+const money1601=v=>fmt(v),p1601=v=>fmt(v,'pct'),round1601=v=>Math.round(v*100)/100;
+const arr1601=v=>Array.isArray(v)?v:[],real1601=x=>x&&!x.canceled&&!x.cancelled&&!x.archived&&x.status!=='cancelado'&&x.forecast!==true;
+function clock1601(t,clock){
+ const m=t.slice(0,7),start=m+'-01',last=end(m),cal=data.settings?.commercialCalendar||{},validHours=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=24,week=Array.isArray(cal.week)&&cal.week.length===7&&cal.week.every(validHours)?cal.week:[0,10,10,10,10,10,6];
+ let total=0,elapsed=0;for(let d=start;d<=last;d=add(d,1)){const ex=cal.exceptions?.[d],h=validHours(ex?.hours)?ex.hours:week[asDate(d).getDay()];total+=h;if(d<t)elapsed+=h;else if(d===t){const open=/^([01]\d|2[0-3]):[0-5]\d$/.test(ex?.opening||cal.opening||'')?(ex?.opening||cal.opening):'08:00',[hh,mm]=open.split(':').map(Number);elapsed+=Math.max(0,Math.min(h,clock-hh-mm/60));}}
+ return {start,last,total,elapsed,remaining:Math.max(0,total-elapsed)};
+}
+function closing1601(t,clock,ctx){
+ const h=clock1601(t,clock),g=goal(t.slice(0,7)),policy=source('ckrPoliticaMensal',t.slice(0,7)),c=commercial(ctx.rows,h.start,t),m=contribution(h.start,t,ctx.mc),d=dre(h.start,t);
+ const f=h.elapsed>0&&h.total>0?h.total/h.elapsed:null,projected=c&&f!==null?round1601(c.revenue*f):null,expected=g&&h.total>0?g.target*h.elapsed/h.total:null;
+ // Contratação não é receita reconhecida: usa faturamento realizado da DRE para estimar resultado futuro.
+ const recognized=num(d?.faturamento),fixed=num(d?.despesasFixas),fixedPlan=policy?.saved?num(policy.fixed):null;
+ const future=recognized!==null&&f!==null?Math.max(0,recognized*(f-1)):null;
+ const margin=m?.margin??null,eligible=margin!==null&&m.coverage>=90&&recognized>0&&fixed!==null&&fixedPlan!==null&&num(d?.lucro)!==null&&!d?.semCusto;
+ const profit=eligible&&future!==null?round1601(d.lucro+future*margin/100-Math.max(0,fixedPlan-fixed)):null;
+ return {h,g,c,m,d,expected,projected,needed:g&&c&&h.remaining>0?Math.max(0,g.target-c.revenue)/h.remaining:null,profit,recognizedProjection:recognized!==null&&future!==null?recognized+future:null,fixedPlan,remainingFixed:fixed!==null&&fixedPlan!==null?Math.max(0,fixedPlan-fixed):null};
+}
+function liquidity1601(t,scope,ctx){
+ const cx=ctx.cx,blu=ctx.blu,rs=ctx.reserve,cut=data.cashConfig?.start,minimum=rs?.basis?.ready&&!rs.basis.provisional?num(rs.minimum):null,held=num(cx?.reserva),reserveGap=minimum!==null&&held!==null?Math.max(0,minimum-held):null,available=cut&&t>=cut?num(cx?.disponivel):null;
+ const cutoff=add(t,scope),within=d=>valid(d)&&d<=cutoff;
+ const expenses=arr1601(data.expenses).filter(x=>real1601(x)&&x.status!=='pago'&&!x.paidDate),factory=arr1601(data.factoryOrders).filter(real1601).flatMap(o=>arr1601(o.installments).filter(p=>real1601(p)&&!p.paid));
+ const known=(xs)=>sum(xs.filter(x=>within(x.dueDate)&&num(x.amount)>=0),x=>x.amount),missing=[...expenses,...factory].filter(x=>!valid(x.dueDate)||num(x.amount)===null||Number(x.amount)<0).length;
+ // Reuse the planning module's nonduplicating remainder; 7/15-day views are subsets of its 30-day result.
+ let ob=null;try{ob=W.ckrReservaModelo?.obligations(data,t,scope<=30?30:scope)||null;}catch(e){console.warn('Projeção: planejamento indisponível',e);}
+ const planning=ob?sum(arr1601(ob.pendingPlans).filter(x=>within(x.date)),x=>x.amount):null;
+ const ex=known(expenses),fab=known(factory),total=planning===null?null:ex+fab+planning;
+ const scheduled=blu&&Array.isArray(blu.parcels)?sum(blu.parcels.filter(p=>p.date>t&&p.date<=cutoff&&num(p.amount)>0),p=>p.amount):null;
+ // Compromissos de Agenda não conciliados não podem ser contados como dinheiro livre.
+ const agendaDeduction=num(cx?.agendaComprometida),receipts=scheduled!==null&&agendaDeduction!==null?Math.max(0,scheduled-Math.max(0,agendaDeduction)):null;
+ const prom=arr1601(data.receivables).filter(r=>real1601(r)&&!r.paid&&valid(r.dueDate)&&r.dueDate>t&&r.dueDate<=cutoff),promValue=sum(prom,r=>Math.max(0,(num(r.amount)||0)-(num(r.received)||0)));
+ const lateProm=sum(arr1601(data.receivables).filter(r=>real1601(r)&&!r.paid&&valid(r.dueDate)&&r.dueDate<=t),r=>Math.max(0,(num(r.amount)||0)-(num(r.received)||0)));
+ const conservative=available!==null&&total!==null?available-total:null,withReceipts=conservative!==null&&receipts!==null?conservative+receipts:null;
+ return {scope,cutoff,available,ex,fab,planning,total,receipts,promValue,lateProm,conservative,withReceipts,reserveGap,afterReserve:withReceipts!==null&&reserveGap!==null?withReceipts-reserveGap:null,missing,uncertain:ob?.uncertain??null,credit:num(ctx.credit)};
+}
+function diagnosis1601(t,z,liq,st,plan){
+ const A=W.ckrLoans15912,loans=A?A.active(data):[],due=loans.filter(l=>l.due<=add(t,7)),overdue=loans.filter(l=>l.due<t),candidates=A?.receipts1601?.(data,t)||[],received=loans.filter(l=>l.direction==='received'),old=st?sum(st.list,x=>x.oldValue):null,capital=st?sum(st.list,x=>x.value):null;
+ const planOver=plan?.approved?arr1601(plan.rows).filter(r=>num(r.delta)>0.005):[];
+ const warn=(title,body,level='neutral')=>({title,body,level});
+ const out=[
+ warn('Desempenho comercial',z.expected===null||!z.c?'Meta ou vendas indisponíveis.':money1601(z.c.revenue)+' contratados; '+money1601(z.expected)+' esperados pelas horas comerciais. '+(z.c.revenue>=z.expected?'Ritmo dentro ou acima do planejado.':'Ritmo abaixo do planejado em '+money1601(z.expected-z.c.revenue)+'.'),z.expected!==null&&z.c?(z.c.revenue>=z.expected?'ok':'warn'):'neutral'),
+ warn('Rentabilidade',z.m?.margin==null||z.g?.ideal==null?'Margem ou política confirmada indisponível.':p1601(z.m.margin)+' realizada sobre '+p1601(z.m.coverage)+' da receita; alvo '+p1601(z.g.ideal)+'.'+(z.m.coverage<90?' Cobertura insuficiente para diagnóstico.':''),z.m?.margin!=null&&z.g?.ideal!=null&&z.m.coverage>=90?(z.m.margin>=z.g.ideal?'ok':'warn'):'neutral'),
+ warn('Caixa nos próximos 30 dias',liq.withReceipts===null?'Base de compromissos/recebíveis incompleta.':money1601(liq.withReceipts)+' antes da reserva e sem novas vendas; '+(liq.withReceipts<0?'risco de insuficiência.':'saldo projetado no cenário BLU.')+(liq.missing||liq.uncertain?' Há lacunas nos valores/datas.':''),liq.withReceipts===null?'neutral':liq.withReceipts<0?'danger':liq.missing||liq.uncertain?'warn':'ok'),
+ warn('Capital em estoque',old===null?'Dados de estoque indisponíveis.':money1601(old)+' de capital conhecido em lotes antigos, '+p1601(pct(old,capital))+' do capital conhecido.'+(st.missingCost?' Valorização parcial.':''),old>0?'warn':old===0?'ok':'neutral'),
+ warn('Empréstimos e reposições',loans.length+' obrigações abertas, '+received.length+' recebidas; '+due.length+' vencem em até 7 dias (inclui '+overdue.length+' vencidas). '+candidates.length+' correspondências de XML para conferir.',overdue.length?'danger':due.length||candidates.length?'warn':'ok'),
+ warn('Planejado × realizado',!plan?.approved?'Planejamento mensal não confirmado.':planOver.length?planOver.length+' itens com obrigações registradas acima do valor aprovado; excesso '+money1601(sum(planOver,r=>r.delta))+'.':'Nenhum item comparável acima do plano.'+(plan.unknown?' Há itens sem valor planejado.':''),!plan?.approved?'neutral':planOver.length?'warn':plan.unknown?'neutral':'ok')
+ ];
+ return out;
+}
+function forecastView1601(a,b,ctx){
+ const t=now(),clock=new Date().getHours()+new Date().getMinutes()/60,z=closing1601(t,clock,ctx);
+ const cashCtx={cx:source('ckrCaixaPainelResumo'),blu:source('ckrBLUAnalise'),reserve:source('ckrReservaResumo'),credit:source('ckrCreditoFabricaLivre')};
+ const hs=[7,15,30,60,90].map(n=>liquidity1601(t,n,cashCtx));
+ let st=null;try{const api=W.ckrEstoqueEstrategico;st=api?.model(data,api.cfg(data),t.slice(0,7),t,W.ckrRentabilidadeProdutoAnalise);}catch(e){console.warn('Parecer: estoque indisponível',e);}
+ const plan=source('ckrOrcadoRealizadoCalcular',t.slice(0,7),data),opinions=diagnosis1601(t,z,hs[2],st,plan);
+ const opinion=opinions.map(o=>'<article class="a160-opinion a160-'+o.level+'"><h3>'+esc(o.title)+'</h3><p>'+esc(o.body)+'</p></article>').join('');
+ return note('Parecer de '+br(t)+' · mês atual e compromissos futuros; independe do filtro de datas. Projeções são cenários, não lançamentos nem garantias.')
+ +'<div class="a160-grid a160-opinions">'+opinion+'</div><h2 class="a160-section-title">Projeção do mês</h2>'
+ +cards(card('Vendas contratadas',z.c?.revenue,'Realizado comercial até hoje'),card('Meta do mês',z.g?.target,'Política mensal confirmada'),card('Fechamento comercial projetado',z.projected,'Ritmo por hora comercial'),card('Necessário por hora restante',z.needed,'Para atingir a meta'),card('Margem de contribuição',z.m?.margin,'Realizada; cobertura '+p1601(z.m?.coverage),'pct'),card('Resultado DRE realizado',z.d?.lucro,'Até hoje, por competência'),card('Resultado projetado (cenário)',z.profit,'Estimativa, sem novas despesas imprevistas'))
+ +note('Horas comerciais: '+z.h.elapsed.toFixed(1)+' de '+z.h.total.toFixed(1)+' h previstas. Projeção comercial = vendas ÷ horas decorridas × horas totais. Resultado estimado: DRE realizado + contribuição de receita reconhecida futura ao ritmo observado − saldo da base fixa planejada ('+money1601(z.remainingFixed)+'). Exige política confirmada, CMV válido e cobertura de margem ≥90%; não prevê despesas variáveis/eventuais adicionais, devoluções futuras ou mudanças no mix. Não tratar como lucro distribuível.')
+ +'<h2 class="a160-section-title">Liquidez futura</h2>'
+ +cards(card('Caixa disponível hoje',hs[0].available,'Contas operacionais, líquido de bloqueios'),card('Crédito fábrica livre',hs[0].credit,'Não integrado ao caixa'),card('Agenda BLU prevista (30 dias)',hs[2].receipts,'Líquida de compromissos pendentes'),card('Reserva adicional necessária',hs[0].reserveGap,'Meta verificada menos reserva atual'),card('Promissórias em atraso',hs[0].lateProm,'Não consideradas como caixa'))
+ +grid(chart('Cenários de caixa','Saldo ao fim de cada horizonte, sem vendas novas. Valores negativos representam necessidade estimada de recursos.',hs.map(x=>x.scope+' dias'),[S('Sem novas entradas',hs.map(x=>x.conservative)),S('Com Agenda BLU prevista',hs.map(x=>x.withReceipts)),S('Após reforço de reserva',hs.map(x=>x.afterReserve))],'money','line',true))
+ +'<article class="a160-chart"><h2>Compromissos e recebíveis</h2>'+table(['Horizonte','Despesas em aberto','Fábrica (todas)','Planejamento adicional','Recebíveis BLU','Promissórias a vencer','Caixa após BLU','Após reserva'],hs.map(x=>[x.scope+' dias · '+br(x.cutoff),...['ex','fab','planning','receipts','promValue','withReceipts','afterReserve'].map(k=>money1601(x[k]))]))+'</article>'
+ +note('Inclui compromissos vencidos e a vencer; supõe pagamento integral dos boletos de fábrica em caixa (crédito fábrica não é antecipadamente utilizado). Promissórias são exibidas separadamente, sem presunção de recebimento. Agenda BLU usa parcelas não bloqueadas e desconta o comprometimento ainda não conciliado. Não projeta vendas novas, lançamentos não registrados ou transferências futuras. Reserva adicional só aparece quando a base estiver completa e confirmada. '+(hs.some(x=>x.missing||x.uncertain)?'Há obrigações sem datas/valores completos ou planos a reavaliar; saldos são parciais e devem ser conferidos.':''),hs.some(x=>x.missing||x.uncertain));
+}
+
 function draw(c){
  const canvas=$(c.id);if(!canvas)return;const rect=canvas.getBoundingClientRect();if(rect.width<10)return;
  const w=rect.width,h=245,dpr=Math.min(W.devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
@@ -3648,9 +3782,9 @@ function render(){
  if(!panel.classList.contains('active'))return;
  if(!applied)setPreset('month');
  const [a,b]=applied;charts=[];const ctx={rows:source('ckrVendasComerciais'),mc:new Map()};
- $('a160Status').textContent=(tab==='stock'?'Posição atual · '+br(now()):br(a)+' a '+br(b))+(tab!=='stock'&&a<'2026-12-01'?' · Histórico anterior a dezembro/2026: período preliminar de implantação.':'');
- if(tab!=='stock'&&((grouping()==='day'&&days(a,b)>62)||(grouping()==='week'&&days(a,b)>434)))$('a160Status').textContent+=' · Agrupamento automático em intervalo longo.';
- try{$('a160Body').innerHTML=({commercial:commercialView,profit:profitView,cash:cashView,stock:stockView,compare:compareView}[tab])(a,b,ctx);
+ $('a160Status').textContent=((tab==='stock'||tab==='forecast')?'Posição atual · '+br(now()):br(a)+' a '+br(b))+(tab!=='stock'&&tab!=='forecast'&&a<'2026-12-01'?' · Histórico anterior a dezembro/2026: período preliminar de implantação.':'');
+ if(tab!=='stock'&&tab!=='forecast'&&((grouping()==='day'&&days(a,b)>62)||(grouping()==='week'&&days(a,b)>434)))$('a160Status').textContent+=' · Agrupamento automático em intervalo longo.';
+ try{$('a160Body').innerHTML=({commercial:commercialView,profit:profitView,cash:cashView,stock:stockView,compare:compareView,forecast:forecastView1601}[tab])(a,b,ctx);
  W.requestAnimationFrame(()=>charts.forEach(draw));}catch(e){$('a160Body').innerHTML=note('Não foi possível calcular esta análise. Nenhum lançamento foi alterado.',true);console.error('Central de Análises',e);}
 }
 function setPreset(p){
@@ -3669,7 +3803,7 @@ if(typeof W.ResizeObserver==='function'){const ro=new W.ResizeObserver(()=>{if(p
 else W.addEventListener('resize',()=>{if(panel.classList.contains('active'))charts.forEach(draw);});
 const oldGo=W.goTo;W.goTo=function(n){const result=oldGo.apply(this,arguments);if(n==='analises160')render();return result;};
 const oldRender=W.renderAll;W.renderAll=function(){const result=oldRender.apply(this,arguments);render();return result;};
-W.ckrAnalytics160={commercial,contribution,goal,dfc,bins,previous};
+W.ckrAnalytics160={commercial,contribution,goal,dfc,bins,previous,closing1601,liquidity1601,diagnosis1601};
 })(window);
 </script>
 </body>
