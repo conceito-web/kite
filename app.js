@@ -1,4 +1,4 @@
-/* Conceito release 160.3 */
+/* Conceito release 160.3.1 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -426,7 +426,7 @@ function customerById(cid){return (data.customers||[]).find(c=>c.id===cid);}
 function digits(v){return String(v||'').replace(/\D/g,'');}
 function maskCpf(v){const d=digits(v).slice(0,11);return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4');}
 function maskPhone(v){const d=digits(v).slice(0,11);if(d.length<=10)return d.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{4})(\d{1,4})$/,'$1-$2');return d.replace(/^(\d{2})(\d{5})(\d{1,4})$/,'($1) $2-$3');}
-function resetCustomerForm(){window.ckrUIClearDraft?.('formCliente');document.getElementById('clienteCadastroSucesso').hidden=true;editingCustomerId=null;document.getElementById('formCliente').reset();resetDeliveryFields();document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
+function resetCustomerForm(){window.ckrUIClearDraft?.('formCliente');document.getElementById('clienteCadastroSucesso').hidden=true;editingCustomerId=null;document.getElementById('formCliente').reset();resetDeliveryFields();fillAdditionalCustomerPhones({});document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
 // v149: clientes com identidade individual; datas antigas não são preenchidas por inferência.
 function customerOrder(order='recent'){
  // O cadastro sempre acrescenta ao final; a sequência é mais confiável que datas antigas importadas.
@@ -439,8 +439,11 @@ function customerDateLabel(c){
  if(!c.createdAt)return /^\d{4}-\d{2}-\d{2}/.test(value)?String(value).slice(0,10).split('-').reverse().join('/'):d.toLocaleDateString('pt-BR');
  return d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 }
-function customerSearchMatch(c,q){const f=fold(q).trim(),n=digits(q);return [c.name,c.cpf,c.phone,c.city,c.state].some(v=>fold(v).includes(f))||!!(n&&[c.cpf,c.phone].some(v=>digits(v).includes(n)));}
-function customerIdentity(c){return [c.phone||'Sem telefone',c.cpf?'CPF final '+digits(c.cpf).slice(-4):'Sem CPF','ID '+String(c.id).slice(-8)].join(' · ');}
+function customerPhoneText(v){return typeof v==='string'||typeof v==='number'&&Number.isFinite(v)?String(v).trim():'';}
+function customerAdditionalPhones(c){return Array.isArray(c?.additionalPhones)?c.additionalPhones.map(customerPhoneText).filter(Boolean):[];}
+function customerContactPhones(c){return [customerPhoneText(c?.phone),...customerAdditionalPhones(c)].filter(Boolean);}
+function customerSearchMatch(c,q){const f=fold(q).trim(),n=digits(q),phones=customerContactPhones(c);return [c.name,c.cpf,...phones,c.city,c.state].some(v=>fold(v).includes(f))||!!(n&&[c.cpf,...phones].some(v=>digits(v).includes(n)));}
+function customerIdentity(c){return [customerContactPhones(c).join(' / ')||'Sem telefone',c.cpf?'CPF final '+digits(c.cpf).slice(-4):'Sem CPF','ID '+String(c.id).slice(-8)].join(' · ');}
 function exactCustomers(name){return (data.customers||[]).filter(c=>fold(c.name).trim()===fold(name).trim());}
 function renderSaleCustomerOptions(){
  const input=document.getElementById('vendaCliente'),box=document.getElementById('vendaClientesRecentes');if(!input||!box)return;
@@ -480,6 +483,7 @@ function showCustomerHistory(cid){
  const c=customerById(cid);if(!c)return;const {sales,total,returned}=customerPurchaseHistory(c),dialog=document.getElementById('clienteHistoricoDialog');
  document.getElementById('clienteHistoricoNome').textContent=c.name;
  document.getElementById('clienteHistoricoEntrega').textContent='Entrega (cadastro atual): '+formatCustomerDelivery(c);
+ document.getElementById('clienteHistoricoTelefones').textContent='Telefones (cadastro atual): '+(customerContactPhones(c).join(' / ')||'não informados');
  document.getElementById('clienteHistoricoResumo').textContent=`${sales.length} compra(s) · Vendas: ${money(total)} · Devoluções vinculadas: ${money(returned)} · Líquido: ${money(total-returned)}${sales.length?' · Última compra: '+localDateKey(sales[0].date).split('-').reverse().join('/'):''}`;
  document.getElementById('clienteHistoricoLinhas').innerHTML=sales.map(s=>`<tr><td>${esc(localDateKey(s.date).split('-').reverse().join('/'))}</td><td>${esc(s.id)}</td><td>${s.items.map(i=>esc(i.quantity+' × '+i.name)).join('<br>')}</td><td>${esc(money(s.total))}</td></tr>`).join('')||'<tr><td colspan="4">Nenhuma compra com vínculo individual encontrado.</td></tr>';
  const rs=(data.receivables||[]).filter(r=>!r.canceled&&!r.paid&&(r.customerId?r.customerId===c.id:sales.some(s=>s.id===r.saleId)));
@@ -489,13 +493,20 @@ function showCustomerHistory(cid){
 function renderCustomers(){
  const customers=data.customers||[],q=(document.getElementById('buscaCliente')?.value||'').trim(),order=document.getElementById('ordemCliente')?.value||'recent';
  const filtered=customerOrder(order).filter(c=>customerSearchMatch(c,q));
- document.getElementById('listaClientes').innerHTML=filtered.map(c=>`<tr><td><span class="product-name">${esc(c.name)}</span></td><td>${esc(customerDateLabel(c))}</td><td>${esc(c.cpf||'—')}</td><td>${esc(c.phone||'—')}</td><td>${esc(([c.city,c.state].filter(Boolean).join(' / ')||'—')+(c.deliverySameAddress===false?' · Entrega diferente':''))}</td><td><button type="button" class="row-action" data-customer-sale="${esc(c.id)}">Registrar venda</button><button type="button" class="row-action" data-customer-history="${esc(c.id)}">Histórico</button><button type="button" class="row-action" data-customer-edit="${esc(c.id)}">Editar</button><button type="button" class="row-action delete" data-customer-delete="${esc(c.id)}">Excluir</button></td></tr>`).join('');
+ document.getElementById('listaClientes').innerHTML=filtered.map(c=>`<tr><td><span class="product-name">${esc(c.name)}</span></td><td>${esc(customerDateLabel(c))}</td><td>${esc(c.cpf||'—')}</td><td>${esc(customerContactPhones(c).join(' / ')||'—')}</td><td>${esc(([c.city,c.state].filter(Boolean).join(' / ')||'—')+(c.deliverySameAddress===false?' · Entrega diferente':''))}</td><td><button type="button" class="row-action" data-customer-sale="${esc(c.id)}">Registrar venda</button><button type="button" class="row-action" data-customer-history="${esc(c.id)}">Histórico</button><button type="button" class="row-action" data-customer-edit="${esc(c.id)}">Editar</button><button type="button" class="row-action delete" data-customer-delete="${esc(c.id)}">Excluir</button></td></tr>`).join('');
  document.getElementById('semClientes').style.display=filtered.length?'none':'block';
  document.getElementById('clienteSubtitulo').textContent=`${filtered.length} ${filtered.length===1?'cliente encontrado':'clientes encontrados'}`;
  document.getElementById('clientesSugestoes').innerHTML=customers.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(c=>`<option value="${esc(c.name)}"></option>`).join('');
  renderSaleCustomerOptions();
 }
 const customerFields={name:'clienteNome',cep:'clienteCep',street:'clienteLogradouro',number:'clienteNumero',complement:'clienteComplemento',neighborhood:'clienteBairro',city:'clienteCidade',state:'clienteEstado',cpf:'clienteCpf',phone:'clienteTelefone'};
+function renumberAdditionalCustomerPhones(){const rows=document.getElementById('clienteTelefonesAdicionais').querySelectorAll('.ckr-client-phone-row');rows.forEach((row,i)=>{row.querySelector('span').textContent='Telefone adicional '+(i+1);row.querySelector('button').setAttribute('aria-label','Remover telefone adicional '+(i+1));});}
+function addAdditionalCustomerPhone(value='',focus=true){const box=document.getElementById('clienteTelefonesAdicionais'),row=document.createElement('div');row.className='ckr-client-phone-row';const label=document.createElement('label');label.className='field';const caption=document.createElement('span'),input=document.createElement('input');input.type='tel';input.inputMode='tel';input.maxLength=15;input.autocomplete='off';input.placeholder='(00) 00000-0000';input.value=value;input.dataset.customerAdditionalPhone='true';input.addEventListener('input',()=>input.value=maskPhone(input.value));label.append(caption,input);const remove=document.createElement('button');remove.type='button';remove.className='button button-light';remove.textContent='Remover';remove.addEventListener('click',()=>{row.remove();renumberAdditionalCustomerPhones();box.dispatchEvent(new Event('change',{bubbles:true}));});row.append(label,remove);box.append(row);renumberAdditionalCustomerPhones();if(focus){input.focus();box.dispatchEvent(new Event('change',{bubbles:true}));}return input;}
+function fillAdditionalCustomerPhones(c){const box=document.getElementById('clienteTelefonesAdicionais');box.replaceChildren();customerAdditionalPhones(c).forEach(p=>addAdditionalCustomerPhone(p,false));}
+function readAdditionalCustomerPhones(){return [...document.getElementById('clienteTelefonesAdicionais').querySelectorAll('[data-customer-additional-phone]')].map(x=>x.value.trim()).filter(Boolean);}
+function validateCustomerPhones(c){const phones=customerContactPhones(c),normalized=phones.map(digits);if(normalized.some(n=>n.length!==10&&n.length!==11))return 'Confira os telefones: informe o DDD e um número com 10 ou 11 dígitos.';if(new Set(normalized).size!==normalized.length)return 'O mesmo telefone foi informado mais de uma vez.';return '';}
+function customerPhoneOverlap(a,b){const known=new Set(customerContactPhones(a).map(digits).filter(n=>n.length===10||n.length===11));return customerContactPhones(b).some(p=>known.has(digits(p)));}
+document.getElementById('clienteAdicionarTelefone').addEventListener('click',()=>addAdditionalCustomerPhone());
 const deliveryFields={cep:'clienteEntregaCep',street:'clienteEntregaLogradouro',number:'clienteEntregaNumero',complement:'clienteEntregaComplemento',neighborhood:'clienteEntregaBairro',city:'clienteEntregaCidade',state:'clienteEntregaEstado',reference:'clienteEntregaReferencia'};
 let deliveryLookupSeq=0;
 function customerDeliveryAddress(c){return c.deliverySameAddress===false?(c.deliveryAddress&&typeof c.deliveryAddress==='object'?c.deliveryAddress:{}):c;}
@@ -503,14 +514,14 @@ function formatCustomerDelivery(c){const d=customerDeliveryAddress(c);const addr
 function syncDeliveryFields(){deliveryLookupSeq++;const same=document.getElementById('clienteEntregaIgual').checked,fields=document.getElementById('clienteEntregaCampos'),btn=document.getElementById('buscarEntregaCep');fields.hidden=same;fields.disabled=same;btn.disabled=false;btn.textContent='Buscar CEP';}
 function resetDeliveryFields(){document.getElementById('clienteEntregaIgual').checked=true;for(const field of Object.values(deliveryFields))document.getElementById(field).value='';syncDeliveryFields();}
 function fillDeliveryFields(c){document.getElementById('clienteEntregaIgual').checked=c.deliverySameAddress!==false;const d=c.deliverySameAddress===false?customerDeliveryAddress(c):{};for(const [key,field] of Object.entries(deliveryFields))document.getElementById(field).value=d[key]||'';syncDeliveryFields();}
-function readCustomerForm(){const c={};for(const [key,field] of Object.entries(customerFields))c[key]=document.getElementById(field).value.trim();c.state=c.state.toUpperCase();c.deliverySameAddress=document.getElementById('clienteEntregaIgual').checked;c.deliveryAddress=null;if(!c.deliverySameAddress){const d={};for(const [key,field] of Object.entries(deliveryFields))d[key]=document.getElementById(field).value.trim();d.state=d.state.toUpperCase();c.deliveryAddress=d;}return c;}
+function readCustomerForm(){const c={};for(const [key,field] of Object.entries(customerFields))c[key]=document.getElementById(field).value.trim();c.state=c.state.toUpperCase();c.additionalPhones=readAdditionalCustomerPhones();if(!c.phone&&c.additionalPhones.length)c.phone=c.additionalPhones.shift();c.deliverySameAddress=document.getElementById('clienteEntregaIgual').checked;c.deliveryAddress=null;if(!c.deliverySameAddress){const d={};for(const [key,field] of Object.entries(deliveryFields))d[key]=document.getElementById(field).value.trim();d.state=d.state.toUpperCase();c.deliveryAddress=d;}return c;}
 function validateDeliveryAddress(c){if(c.deliverySameAddress)return '';const d=c.deliveryAddress||{};if(!d.street||!d.number||!d.city||!['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].includes(d.state))return 'Informe logradouro, número (ou S/N), cidade e uma UF válida para a entrega.';if(d.cep&&digits(d.cep).length!==8)return 'Confira o CEP do endereço de entrega.';return '';}
 async function buscarEntregaCep(){const field=document.getElementById('clienteEntregaCep'),btn=document.getElementById('buscarEntregaCep'),cep=digits(field.value);if(document.getElementById('clienteEntregaIgual').checked)return;if(cep.length!==8){toast('Informe um CEP de entrega válido com 8 números.',true);return;}const seq=++deliveryLookupSeq;btn.disabled=true;btn.textContent='Buscando...';const current=()=>seq===deliveryLookupSeq&&!document.getElementById('clienteEntregaIgual').checked&&digits(field.value)===cep;try{const response=await fetch('https://viacep.com.br/ws/'+cep+'/json/');if(!response.ok)throw Error('Falha na consulta');const d=await response.json();if(!current())return;if(d.erro){toast('CEP de entrega não encontrado.',true);return;}for(const [key,value] of Object.entries({street:d.logradouro,neighborhood:d.bairro,city:d.localidade,state:d.uf}))if(value)document.getElementById(deliveryFields[key]).value=value;document.getElementById('clienteEntregaNumero').focus();toast('Endereço de entrega preenchido pelo CEP.');}catch(e){if(current())toast('Não foi possível consultar o CEP de entrega. Preencha manualmente.',true);}finally{if(seq===deliveryLookupSeq){btn.disabled=false;btn.textContent='Buscar CEP';}}}
 document.getElementById('clienteEntregaIgual').addEventListener('change',syncDeliveryFields);
 document.getElementById('clienteEntregaCep').addEventListener('input',e=>{const d=digits(e.target.value).slice(0,8);e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;deliveryLookupSeq++;const btn=document.getElementById('buscarEntregaCep');btn.disabled=false;btn.textContent='Buscar CEP';});
 document.getElementById('buscarEntregaCep').addEventListener('click',buscarEntregaCep);
 document.getElementById('clienteEntregaCep').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscarEntregaCep();}});
-function fillCustomerForm(c){window.ckrUIReveal?.("formCliente");document.getElementById('clienteCadastroSucesso').hidden=true;for(const [key,field] of Object.entries(customerFields))document.getElementById(field).value=c[key]||'';fillDeliveryFields(c);document.getElementById('formClienteTitulo').textContent='Editar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar alterações';document.getElementById('cancelarClienteEdicao').hidden=false;document.getElementById('formCliente').scrollIntoView({behavior:'smooth',block:'start'});}
+function fillCustomerForm(c){window.ckrUIReveal?.("formCliente");document.getElementById('clienteCadastroSucesso').hidden=true;for(const [key,field] of Object.entries(customerFields))document.getElementById(field).value=c[key]||'';fillDeliveryFields(c);fillAdditionalCustomerPhones(c);document.getElementById('formClienteTitulo').textContent='Editar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar alterações';document.getElementById('cancelarClienteEdicao').hidden=false;document.getElementById('formCliente').scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('clienteCpf').addEventListener('input',e=>e.target.value=maskCpf(e.target.value));
 document.getElementById('clienteTelefone').addEventListener('input',e=>e.target.value=maskPhone(e.target.value));
 document.getElementById('clienteCep').addEventListener('input',e=>{const d=digits(e.target.value).slice(0,8);e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;});
@@ -536,11 +547,11 @@ document.getElementById('formCliente').addEventListener('submit',e=>{
  e.preventDefault();const c=readCustomerForm();
  if(!c.name){toast('Informe o nome do cliente.',true);return;}
  const deliveryError=validateDeliveryAddress(c);if(deliveryError){toast(deliveryError,true);return;}
- const cpfDigits=digits(c.cpf),phoneDigits=digits(c.phone);
+ const cpfDigits=digits(c.cpf);
  if(c.cpf&&cpfDigits.length!==11){toast('O CPF deve conter 11 números.',true);return;}
- if(c.phone&&phoneDigits.length<10){toast('Confira o telefone informado.',true);return;}
+ const phoneError=validateCustomerPhones(c);if(phoneError){toast(phoneError,true);return;}
  if(c.cpf&&(data.customers||[]).some(x=>x.id!==editingCustomerId&&digits(x.cpf)===cpfDigits)){toast('Já existe um cliente cadastrado com este CPF.',true);return;}
- const possible=(data.customers||[]).filter(x=>x.id!==editingCustomerId&&(fold(x.name).trim()===fold(c.name).trim()||(phoneDigits.length>=10&&digits(x.phone)===phoneDigits)));
+ const possible=(data.customers||[]).filter(x=>x.id!==editingCustomerId&&(fold(x.name).trim()===fold(c.name).trim()||customerPhoneOverlap(x,c)));
  if(possible.length){const dialog=document.getElementById('clienteDuplicadoDialog');document.getElementById('clienteDuplicadoLinhas').innerHTML=possible.slice(0,10).map(x=>`<li><b>${esc(x.name)}</b><br><small>${esc(customerIdentity(x))}</small></li>`).join('');pendingCustomerDuplicate={record:c,editId:editingCustomerId};dialog.showModal();return;}
  saveCustomerRecord(c);
 });
@@ -922,8 +933,8 @@ function receiptWhatsappText(receipt){
 function sendReceiptWhatsapp(receipt){
  if(!receipt)return;
  const cid=receipt.customerId||(data.movements||[]).find(m=>m.type==='venda'&&(m.saleId||m.id)===receipt.id)?.customerId;
- const cust=cid?customerById(cid):null,suggested=cust?digits(cust.phone):'';
- const phone=prompt('Digite o WhatsApp do cliente com DDD (somente números), ou deixe vazio para escolher uma conversa:',suggested);
+ const cust=cid?customerById(cid):null,contacts=cust?customerContactPhones(cust):[],suggested=digits(contacts[0]||'');
+ const phone=prompt('Digite o WhatsApp do cliente com DDD (somente números), ou deixe vazio para escolher uma conversa:'+(contacts.length>1?'\nTelefones cadastrados: '+contacts.join(' / '):''),suggested);
  if(phone===null)return;
  let number=phone.replace(/\D/g,'');
  if(number&&number.length<10){toast('Informe um número com DDD válido.',true);return;}
