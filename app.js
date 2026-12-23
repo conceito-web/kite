@@ -1,4 +1,4 @@
-/* Conceito release 160.3.1 */
+/* Conceito release 160.3.2 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -1346,6 +1346,85 @@ renderAll();
 addPaymentRow();
 
 
+// MC — alerta de contas a pagar na entrada (consulta, sem alterar os registros).
+function dueAlertDay16032(now=new Date()){
+ const p=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Fortaleza',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const find=t=>p.find(x=>x.type===t).value;
+ return find('year')+'-'+find('month')+'-'+find('day');
+}
+function dueAlertRows16032(db,today){
+ const arr=v=>Array.isArray(v)?v:[], status=x=>String(x.status||'').toLowerCase();
+ const real=x=>x&&!x.canceled&&!x.cancelled&&!x.archived&&x.forecast!==true&&!['cancelado','cancelada','arquivado','arquivada','pago','paga','quitado','quitada'].includes(status(x));
+ const valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+ const rows=[];
+ function add(x,origin,title,detail,estimated=false){
+  if(!real(x)||x.paid||x.paidDate||x.paidAt||!valid(x.dueDate)||x.dueDate>today)return;
+  const amount=Number(x.amount);
+  if(!Number.isFinite(amount)||amount<=0)return;
+  rows.push({origin,title,detail,due:x.dueDate,cents:Math.round(amount*100),estimated});
+ }
+ for(const x of arr(db.expenses)){
+  if(!real(x))continue;
+  add(x,'financeiro',x.description||x.category||'Despesa', [x.category,x.method].filter(Boolean).join(' · '));
+ }
+ for(const o of arr(db.factoryOrders)){
+  if(!real(o))continue;
+  for(const p of arr(o.installments)){
+   if(!p)continue;
+   const ref=p.reference||[o.invoiceNumber?'NF '+o.invoiceNumber:'',o.orderReference||'',o.num?'Pedido '+o.num:'',p.n&&p.of?'Parcela '+p.n+'/'+p.of:''].filter(Boolean).join(' · ');
+   const method=p.method||o.payMethod||'Parcela';
+   add(p,'pedidos',[method,o.supplier||''].filter(Boolean).join(' · '),ref||'Parcela de fornecedor',p.documentStatus==='previsto');
+  }
+ }
+ return rows.sort((a,b)=>a.due.localeCompare(b.due)||a.title.localeCompare(b.title,'pt-BR')||a.detail.localeCompare(b.detail,'pt-BR'));
+}
+let dueAlertEntryToken16032=0;
+function dueAlertClose16032(){
+ ++dueAlertEntryToken16032;
+ const d=document.getElementById('dueEntry16032');
+ if(!d)return;
+ if(d.open)d.close();
+ document.getElementById('dueEntryGroups16032').replaceChildren();
+ document.getElementById('dueEntrySummary16032').replaceChildren();
+}
+function dueAlertOnEntry16032(){
+ dueAlertClose16032();
+ if(!hasFullAccess())return;
+ const token=dueAlertEntryToken16032;
+ const show=()=>{
+  if(token!==dueAlertEntryToken16032||!hasFullAccess())return;
+  try{
+   const today=dueAlertDay16032(),rows=dueAlertRows16032(data,today),dialog=document.getElementById('dueEntry16032');
+   if(!dialog||!rows.length||window.ckrStorageCorrompido)return;
+   const $=id=>document.getElementById(id),late=rows.filter(x=>x.due<today),due=rows.filter(x=>x.due===today);
+   const total=xs=>money(xs.reduce((a,x)=>a+x.cents,0)/100);
+   $('dueEntryDate16032').textContent='Posição de '+dayText(today)+' · Fortaleza';
+   $('dueEntrySummary16032').innerHTML='<div><small>Vencidos · '+late.length+'</small><strong>'+esc(total(late))+'</strong></div><div><small>Vencem hoje · '+due.length+'</small><strong>'+esc(total(due))+'</strong></div><div><small>Total em aberto</small><strong>'+esc(total(rows))+'</strong></div>';
+   const group=(xs,title,cls)=>'<section class="due-entry-group '+cls+'"><h3>'+title+' <span>'+xs.length+'</span></h3>'+(xs.length?xs.map(x=>'<article class="due-entry-row"><div><strong>'+esc(x.title)+'</strong><span>'+esc(x.detail)+'</span><small>Vencimento: '+esc(dayText(x.due))+(x.estimated?' · <b>Previsto — confira o boleto</b>':'')+'</small></div><b>'+esc(money(x.cents/100))+'</b></article>').join(''):'<p class="due-entry-empty">Nenhuma pendência.</p>')+'</section>';
+   $('dueEntryGroups16032').innerHTML=group(late,'Em atraso','is-late')+group(due,'Vencem hoje','is-today');
+   $('dueEntryForecast16032').hidden=!rows.some(x=>x.estimated);
+   $('dueEntryOrders16032').hidden=!rows.some(x=>x.origin==='pedidos');
+   $('dueEntryExpenses16032').hidden=!rows.some(x=>x.origin==='financeiro');
+   if(!dialog.open)dialog.showModal();
+  }catch(e){console.warn('Conceito: alerta de vencimentos indisponível',e);toast('Não foi possível consultar os vencimentos. Confira Pedidos à fábrica e Gestão de Despesas.',true);}
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+}
+(function bindDueAlert16032(){
+ const $=id=>document.getElementById(id),dialog=$('dueEntry16032');
+ if(!dialog)return;
+ $('dueEntryContinue16032').addEventListener('click',dueAlertClose16032);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();dueAlertClose16032();});
+ function openPanel(name,target){
+  dueAlertClose16032();
+  if(!hasFullAccess())return;
+  goTo(name);
+  requestAnimationFrame(()=>$(target)?.closest('section.surface')?.scrollIntoView({block:'start',behavior:'smooth'}));
+ }
+ $('dueEntryOrders16032').addEventListener('click',()=>openPanel('pedidos','pedAgenda'));
+ $('dueEntryExpenses16032').addEventListener('click',()=>openPanel('financeiro','finLista'));
+})();
+
 // Login local com perfil ADMIN e usuários temporários. Não substitui autenticação no servidor.
 (function setupLocalLogin(){
  const AUTH_KEY='ckr_web_local_admin_v1', SESSION_KEY='ckr_web_local_session_v1', USERS_KEY='ckr_web_local_users_v1';
@@ -1416,11 +1495,11 @@ addPaymentRow();
  }catch(e){}
  const saveUsers=()=>localStorage.setItem(USERS_KEY,JSON.stringify(users));
  const normalized=s=>String(s||'').trim().toLowerCase();
- function showLogin(){gate.hidden=false;shell.hidden=true;loginForm.hidden=false;setupForm.hidden=true;showSetupButton.hidden=!!(admin&&admin.username&&admin.password);desc.textContent='Informe seu usuário e senha para continuar.';error.textContent='';userInput.focus();}
- function showSetup(){gate.hidden=false;shell.hidden=true;loginForm.hidden=true;setupForm.hidden=false;showSetupButton.hidden=true;desc.textContent='Crie o usuário ADMIN e uma senha para este navegador.';setupError.textContent='';document.getElementById('ckrSetupUser').focus();}
+ function showLogin(){dueAlertClose16032();gate.hidden=false;shell.hidden=true;loginForm.hidden=false;setupForm.hidden=true;showSetupButton.hidden=!!(admin&&admin.username&&admin.password);desc.textContent='Informe seu usuário e senha para continuar.';error.textContent='';userInput.focus();}
+ function showSetup(){dueAlertClose16032();gate.hidden=false;shell.hidden=true;loginForm.hidden=true;setupForm.hidden=false;showSetupButton.hidden=true;desc.textContent='Crie o usuário ADMIN e uma senha para este navegador.';setupError.textContent='';document.getElementById('ckrSetupUser').focus();}
  showSetupButton.addEventListener('click',()=>{showSetup();});
  function updateExpiryStatus(){const el=document.getElementById('ckrExpiryStatus');if(!el)return;if(!currentUser||currentUser.role==='admin'){el.hidden=true;el.textContent='';return;}const found=users.find(u=>normalized(u.username)===normalized(currentUser.username));if(!found||!found.expiresAt){el.hidden=true;el.textContent='';return;}const remaining=new Date(found.expiresAt).getTime()-Date.now();if(remaining<=0){el.textContent='◷ Acesso expirado';el.hidden=false;el.classList.add('expired');return;}const days=Math.ceil(remaining/(24*60*60*1000));el.textContent='◷ '+days+' '+(days===1?'dia':'dias');el.hidden=false;el.classList.remove('expired');}
- function enter(user){currentUser=user;document.body.dataset.ckrRole=user.role;document.body.dataset.ckrUser=user.username;sessionStorage.setItem(SESSION_KEY,JSON.stringify({username:user.username,role:user.role}));gate.hidden=true;shell.hidden=false;document.getElementById('ckrUserAvatar').textContent=(user.username||'AD').trim().slice(0,2).toUpperCase();manageButton.hidden=user.role!=='admin';if(manageSidebar)manageSidebar.hidden=user.role!=='admin';document.querySelectorAll('[data-panel],[data-go]').forEach(el=>{const target=el.dataset.panel||el.dataset.go;el.hidden=!canAccessPanel(target);});updateExpiryStatus();['cardRestaurar','zonaApagar','avisoRestaurar'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=user.role!=='admin';});{const act=document.querySelector('.panel.active');if(!act||!canAccessPanel(act.id.replace('panel-','')))goTo(hasFullAccess()?'dashboard':USER_PANELS[0]);}}
+ function enter(user){currentUser=user;document.body.dataset.ckrRole=user.role;document.body.dataset.ckrUser=user.username;sessionStorage.setItem(SESSION_KEY,JSON.stringify({username:user.username,role:user.role}));gate.hidden=true;shell.hidden=false;document.getElementById('ckrUserAvatar').textContent=(user.username||'AD').trim().slice(0,2).toUpperCase();manageButton.hidden=user.role!=='admin';if(manageSidebar)manageSidebar.hidden=user.role!=='admin';document.querySelectorAll('[data-panel],[data-go]').forEach(el=>{const target=el.dataset.panel||el.dataset.go;el.hidden=!canAccessPanel(target);});updateExpiryStatus();['cardRestaurar','zonaApagar','avisoRestaurar'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=user.role!=='admin';});{const act=document.querySelector('.panel.active');if(!act||!canAccessPanel(act.id.replace('panel-','')))goTo(hasFullAccess()?'dashboard':USER_PANELS[0]);}dueAlertOnEntry16032();}
  function getValidUser(username,password){
    if(admin&&normalized(username)===normalized(admin.username)&&passOk(admin.password,password)){
      if(!String(admin.password).startsWith('sha256:')){admin={...admin,password:hashPw(password)};try{localStorage.setItem(AUTH_KEY,JSON.stringify(admin));}catch(e){}}
