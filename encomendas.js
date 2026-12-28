@@ -1,4 +1,4 @@
-/* Conceito release 159.1.3 */
+/* Conceito release 160.3.5 */
 'use strict';
 // Conceito: ENCOMENDAS — venda de produto que ainda não chegou.
 // A encomenda guarda cliente + itens + desconto + o que o cliente já pagou (sinal ou valor total),
@@ -67,6 +67,10 @@ function sync(skipSummary){
  if(so){if(on&&so.checked){so.checked=false;so.dispatchEvent(new Event('change'));}so.disabled=on;}
  const lbl=$('confirmarVendaTexto');
  if(lbl){if(on)lbl.textContent=pending?'Salvar alterações da encomenda':'Salvar encomenda (não baixa estoque)';else if(!editingSale)lbl.textContent='Confirmar venda e baixar estoque';}
+ // v160.3.4: rótulo contextual; não modifica o valor nem a regra de competência.
+ const dateLabel=$('vendaDataRotulo16034');
+ const deliveredEdit=!!editingSale&&list().some(x=>x.status==='entregue'&&x.saleId===editingSale.saleId);
+ if(dateLabel)dateLabel.textContent=on?'Data da contratação':((o&&!on)||deliveredEdit)?'Data da entrega':'Data da venda';
  const ban=$('vendaEncAviso');
  ban.hidden=!o;
  if(o){
