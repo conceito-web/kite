@@ -1,4 +1,4 @@
-/* Conceito release 160.3.2 */
+/* Conceito release 160.3.5 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -1122,6 +1122,89 @@ function saleMatches(s,tokens){
  return tokens.every(t=>hay.includes(t)||(t.length>=4&&idFold.includes(t))||(/^[\d.\-]+$/.test(t)&&digits(t).length>=3&&cpfDigits.includes(digits(t))));
 }
 function noteDateBR(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?`${m[3]}/${m[2]}/${m[1]}`:'—';}
+// v160.3.5: dados de emissão em uma única consulta; nenhuma gravação fiscal.
+const fiscalEl16035=id=>document.getElementById(id);
+function fiscalCustomer16035(s){
+ const cpf=digits(s.clientCpf||s.cpf);
+ if(s.customerId){
+  const c=customerById(s.customerId);
+  if(!c)return null;
+  if(cpf&&digits(c.cpf)&&cpf!==digits(c.cpf))return null;
+  return c;
+ }
+ if(cpf.length===11){const list=(data.customers||[]).filter(c=>digits(c.cpf)===cpf);if(list.length===1)return list[0];}
+ return null;
+}
+function fiscalSaleRows16035(s){
+ const c=fiscalCustomer16035(s),value=v=>String(v??'').trim()||'Não informado';
+ const cep=value(c?.cep),cpf=value(s.clientCpf||s.cpf||c?.cpf);
+ const items=(s.items||[]).map(i=>`${i.quantity}× ${i.name||'Produto sem descrição'} — ${money(i.lineTotal)}`).join('\n');
+ const pays=(s.payments||[]).filter(x=>x&&x.method).map(payLabel).join('\n');
+ return [
+  ['Nome',value(s.client||c?.name)],['CPF',cpf],
+  ['CEP',cep],['Número do endereço',value(c?.number)],
+  ['Produto(s)',value(items)],['Valor da venda',money(s.total)],
+  ['Modo de pagamento',value(pays)]
+ ];
+}
+function openFiscalSale16035(saleId){
+ if(!hasFullAccess()){toast('Seu perfil não tem permissão para consultar dados fiscais.',true);return;}
+ const s=getSales().find(x=>String(x.id)===String(saleId));
+ if(!s||s.canceled){toast('Venda ativa não encontrada.',true);return;}
+ const rows=fiscalSaleRows16035(s);
+ fiscalEl16035('fiscalSaleMeta16035').textContent='Venda de '+dateText(s.date)+' · '+String(s.id);
+ const box=fiscalEl16035('fiscalSaleRows16035');box.replaceChildren();
+ rows.forEach(([key,value])=>{
+  const dt=document.createElement('dt'),dd=document.createElement('dd');
+  dt.textContent=key;dd.textContent=value;
+  if(value==='Não informado')dd.className='ckr-fiscal-missing16035';
+  box.append(dt,dd);
+ });
+ fiscalEl16035('fiscalSaleNotice16035').textContent=(rows.some(r=>r[1]==='Não informado')?'Há dados não informados. Confira o cadastro e a venda antes de emitir. ':'')+'Endereço cadastral atual do cliente (não o endereço alternativo de entrega).';
+ fiscalEl16035('fiscalSaleText16035').value=rows.map(([k,v])=>k+': '+v).join('\n');
+ fiscalEl16035('fiscalSaleText16035').hidden=true;
+ fiscalEl16035('fiscalSaleDialog16035').showModal();
+}
+fiscalEl16035('fiscalSaleClose16035').addEventListener('click',()=>fiscalEl16035('fiscalSaleDialog16035').close());
+fiscalEl16035('fiscalSaleDialog16035').addEventListener('close',()=>{
+ fiscalEl16035('fiscalSaleRows16035').replaceChildren();fiscalEl16035('fiscalSaleText16035').value='';fiscalEl16035('fiscalSaleMeta16035').textContent='';fiscalEl16035('fiscalSaleNotice16035').textContent='';
+});
+fiscalEl16035('fiscalSaleCopy16035').addEventListener('click',async()=>{
+ if(!hasFullAccess())return;
+ const field=fiscalEl16035('fiscalSaleText16035'),value=field.value;
+ if(!value)return;
+ try{await navigator.clipboard.writeText(value);toast('Dados fiscais copiados.');return;}catch(_){}
+ field.hidden=false;field.focus();field.select();
+ try{if(document.execCommand('copy')){field.hidden=true;toast('Dados fiscais copiados.');return;}}catch(_){}
+ toast('Selecione e copie os dados exibidos.');
+});
+// Reaproveita o fluxo de vinculação de notas já existente; não cria nem vincula notas automaticamente.
+let fiscalLinkSale16035=null;
+function suggestNoteValue16035(s){
+ if(!s||s.canceled||!hasFullAccess()||fiscalEl16035('impostoModal').hidden)return;
+ if(!Number.isFinite(s.total)||s.total<=0)return;
+ fiscalEl16035('impValor').value=s.total.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const hint=fiscalEl16035('impSugestao16035');hint.textContent='Valor sugerido da venda: '+money(s.total)+'. Edite se o valor da nota for diferente.';hint.hidden=false;
+ if(!fiscalEl16035('impData').value)fiscalEl16035('impData').value=localDateKey(new Date());
+ if(!fiscalEl16035('impNumero').value)fiscalEl16035('impNumero').focus();
+}
+function openLinkNote16035(saleId){
+ fiscalLinkSale16035=getSales().find(s=>String(s.id)===String(saleId)&&!s.canceled)||null;
+ if(!fiscalLinkSale16035||typeof window.ckrVincularNota!=='function')return;
+ const s=fiscalLinkSale16035;fiscalEl16035('impSugestao16035').hidden=true;
+ window.ckrVincularNota(saleId);
+ // Algumas versões abrem diretamente o formulário de uma nota nova.
+ if(!s.taxNote&&!s.taxNoteId&&!fiscalEl16035('impostoModal').hidden)suggestNoteValue16035(s);
+}
+// O módulo de impostos é carregado depois de app.js. Captura a ação explícita
+// antes do manipulador nativo, e só sugere o valor depois que ele abre o formulário.
+fiscalEl16035('vincNova').addEventListener('click',()=>{
+ const s=fiscalLinkSale16035;
+ if(!s||fiscalEl16035('vincNotaModal').hidden||!hasFullAccess())return;
+ queueMicrotask(()=>{suggestNoteValue16035(s);fiscalLinkSale16035=null;});
+},true);
+new MutationObserver(()=>{if(fiscalEl16035('impostoModal').hidden)fiscalEl16035('impSugestao16035').hidden=true;}).observe(fiscalEl16035('impostoModal'),{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{if(fiscalEl16035('vincNotaModal').hidden)fiscalLinkSale16035=null;}).observe(fiscalEl16035('vincNotaModal'),{attributes:true,attributeFilter:['hidden']});
 function renderSaleSearch(){
  const body=document.getElementById('listaVendasBusca');if(!body)return;
  const tokens=fold(document.getElementById('buscaVenda').value).split(/\s+/).filter(Boolean);
@@ -1157,7 +1240,7 @@ function renderSaleSearch(){
   +`<td class="${s.canceled?'sale-money-canceled':''}">${esc(money(s.total))}</td>`
   +`<td>${s.canceled||!s.profitKnown?'—':esc(money(s.profit))}</td>`
   +`<td class="sale-status">${s.canceled?`<span class="pill cancelada">Cancelada</span>${s.canceledAt?`<br><small>${esc(dateText(s.canceledAt))}</small>`:''}`:'<span class="pill ativa">Ativa</span>'}${s.canceled?(s.taxNote?`<br><small>NF ${esc(s.taxNote.number)} · ${s.taxNote.fiscalStatus==='cancelada'?'cancelada fiscalmente':'vigente na apuração fiscal'}</small>`:''):(s.taxNote?`<br><button type="button" class="nota-badge com" data-sale-nota="${esc(s.id)}" title="Clique para trocar ou remover a nota desta venda">✓ Com nota</button><br><small>Nota ${esc(s.taxNote.number)} · emitida em ${esc(noteDateBR(s.taxNote.date))}</small>`:`<br><button type="button" class="nota-badge sem" data-sale-nota="${esc(s.id)}" title="Clique para vincular uma nota a esta venda">✕ Sem nota</button>`)}${s.edited?'<br><small>editada</small>':''}</td>`
-  +`<td>${s.canceled?'—':`<button type="button" class="row-action" data-sale-receipt="${esc(s.id)}">Recibo PDF</button><button type="button" class="row-action" data-sale-whatsapp="${esc(s.id)}">WhatsApp</button><button type="button" class="row-action" data-sale-service="${esc(s.id)}">Serviço</button><button type="button" class="row-action" data-sale-edit="${esc(s.id)}">Editar</button><button type="button" class="row-action" data-sale-retify093="${esc(s.id)}">Retificar pagamento</button>${s.movements.some(m=>m.paymentCorrection093)?'<br><small>Pagamento retificado · histórico disponível</small>':''}<button type="button" class="row-action delete" data-sale-cancel="${esc(s.id)}">Cancelar venda</button>`}</td></tr>`)).join('');
+  +`<td>${s.canceled?'—':`${hasFullAccess()?`<button type="button" class="row-action" data-sale-fiscal16035="${esc(s.id)}">Dados para NF</button>`:''}<button type="button" class="row-action" data-sale-receipt="${esc(s.id)}">Recibo PDF</button><button type="button" class="row-action" data-sale-whatsapp="${esc(s.id)}">WhatsApp</button><button type="button" class="row-action" data-sale-service="${esc(s.id)}">Serviço</button><button type="button" class="row-action" data-sale-edit="${esc(s.id)}">Editar</button><button type="button" class="row-action" data-sale-retify093="${esc(s.id)}">Retificar pagamento</button>${s.movements.some(m=>m.paymentCorrection093)?'<br><small>Pagamento retificado · histórico disponível</small>':''}<button type="button" class="row-action delete" data-sale-cancel="${esc(s.id)}">Cancelar venda</button>`}</td></tr>`)).join('');
  document.getElementById('semVendasBusca').style.display=all.length?'none':'block';
 }
 function exitSaleEdit(){
@@ -1284,13 +1367,14 @@ async function cancelSale(saleId){
  toast((missing.length?`Venda cancelada. Estoque não atualizado para: ${missing.join(', ')}. `:'Venda comercial cancelada. Estoque atualizado. ')+fiscal,missing.length>0);
 }
 document.getElementById('listaVendasBusca').addEventListener('click',e=>{
+ const fiscal=e.target.closest('[data-sale-fiscal16035]');if(fiscal){openFiscalSale16035(fiscal.dataset.saleFiscal16035);return;}
  const fix=e.target.closest('[data-sale-retify093]');if(fix){window.ckr093Open('sale',fix.dataset.saleRetify093);return;}
  const sc=e.target.closest('[data-sale-service]');
  if(sc){window.ckrServicoNovaVenda?.(sc.dataset.saleService);return;}
  const se=e.target.closest('[data-svc-edit]'),sd=e.target.closest('[data-svc-delete]');
  if(se){if(window.ckrServicoEdit)window.ckrServicoEdit(se.dataset.svcEdit);return;}
  if(sd){if(window.ckrServicoDelete)window.ckrServicoDelete(sd.dataset.svcDelete);return;}
- const nota=e.target.closest('[data-sale-nota]');if(nota){if(!hasFullAccess()){toast('Seu perfil não tem permissão para vincular notas.',true);return;}if(window.ckrVincularNota)window.ckrVincularNota(nota.dataset.saleNota);return;}
+ const nota=e.target.closest('[data-sale-nota]');if(nota){if(!hasFullAccess()){toast('Seu perfil não tem permissão para vincular notas.',true);return;}openLinkNote16035(nota.dataset.saleNota);return;}
  const edit=e.target.closest('[data-sale-edit]'),cancel=e.target.closest('[data-sale-cancel]'),pdf=e.target.closest('[data-sale-receipt]'),wa=e.target.closest('[data-sale-whatsapp]');
  if(pdf||wa){
   const s=getSales().find(x=>x.id===(pdf||wa).dataset[pdf?'saleReceipt':'saleWhatsapp']);
@@ -1499,7 +1583,7 @@ function dueAlertOnEntry16032(){
  function showSetup(){dueAlertClose16032();gate.hidden=false;shell.hidden=true;loginForm.hidden=true;setupForm.hidden=false;showSetupButton.hidden=true;desc.textContent='Crie o usuário ADMIN e uma senha para este navegador.';setupError.textContent='';document.getElementById('ckrSetupUser').focus();}
  showSetupButton.addEventListener('click',()=>{showSetup();});
  function updateExpiryStatus(){const el=document.getElementById('ckrExpiryStatus');if(!el)return;if(!currentUser||currentUser.role==='admin'){el.hidden=true;el.textContent='';return;}const found=users.find(u=>normalized(u.username)===normalized(currentUser.username));if(!found||!found.expiresAt){el.hidden=true;el.textContent='';return;}const remaining=new Date(found.expiresAt).getTime()-Date.now();if(remaining<=0){el.textContent='◷ Acesso expirado';el.hidden=false;el.classList.add('expired');return;}const days=Math.ceil(remaining/(24*60*60*1000));el.textContent='◷ '+days+' '+(days===1?'dia':'dias');el.hidden=false;el.classList.remove('expired');}
- function enter(user){currentUser=user;document.body.dataset.ckrRole=user.role;document.body.dataset.ckrUser=user.username;sessionStorage.setItem(SESSION_KEY,JSON.stringify({username:user.username,role:user.role}));gate.hidden=true;shell.hidden=false;document.getElementById('ckrUserAvatar').textContent=(user.username||'AD').trim().slice(0,2).toUpperCase();manageButton.hidden=user.role!=='admin';if(manageSidebar)manageSidebar.hidden=user.role!=='admin';document.querySelectorAll('[data-panel],[data-go]').forEach(el=>{const target=el.dataset.panel||el.dataset.go;el.hidden=!canAccessPanel(target);});updateExpiryStatus();['cardRestaurar','zonaApagar','avisoRestaurar'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=user.role!=='admin';});{const act=document.querySelector('.panel.active');if(!act||!canAccessPanel(act.id.replace('panel-','')))goTo(hasFullAccess()?'dashboard':USER_PANELS[0]);}dueAlertOnEntry16032();}
+ function enter(user){currentUser=user;document.body.dataset.ckrRole=user.role;document.body.dataset.ckrUser=user.username;sessionStorage.setItem(SESSION_KEY,JSON.stringify({username:user.username,role:user.role}));gate.hidden=true;shell.hidden=false;document.getElementById('ckrUserAvatar').textContent=(user.username||'AD').trim().slice(0,2).toUpperCase();manageButton.hidden=user.role!=='admin';if(manageSidebar)manageSidebar.hidden=user.role!=='admin';document.querySelectorAll('[data-panel],[data-go]').forEach(el=>{const target=el.dataset.panel||el.dataset.go;el.hidden=!canAccessPanel(target);});updateExpiryStatus();['cardRestaurar','zonaApagar','avisoRestaurar'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=user.role!=='admin';});{const act=document.querySelector('.panel.active');if(!act||!canAccessPanel(act.id.replace('panel-','')))goTo(hasFullAccess()?'dashboard':USER_PANELS[0]);}renderSaleSearch();dueAlertOnEntry16032();}
  function getValidUser(username,password){
    if(admin&&normalized(username)===normalized(admin.username)&&passOk(admin.password,password)){
      if(!String(admin.password).startsWith('sha256:')){admin={...admin,password:hashPw(password)};try{localStorage.setItem(AUTH_KEY,JSON.stringify(admin));}catch(e){}}
@@ -1754,7 +1838,7 @@ function dueAlertOnEntry16032(){
    passInput.value='';if(n>=MAX_FAILS){captchaCode='';}syncCaptcha();passInput.focus();
   }
  });
- function doLogout(){if(editingSale||saleCart.length)cancelSaleEdit();sessionStorage.removeItem(SESSION_KEY);currentUser=null;updateExpiryStatus();delete document.body.dataset.ckrRole;delete document.body.dataset.ckrUser;closeUsers();showLogin();passInput.value='';}
+ function doLogout(){if(fiscalEl16035('fiscalSaleDialog16035').open)fiscalEl16035('fiscalSaleDialog16035').close();fiscalLinkSale16035=null;if(editingSale||saleCart.length)cancelSaleEdit();sessionStorage.removeItem(SESSION_KEY);currentUser=null;updateExpiryStatus();delete document.body.dataset.ckrRole;delete document.body.dataset.ckrUser;closeUsers();showLogin();passInput.value='';}
  // Master e Usuário perdem o acesso assim que o prazo termina, mesmo com o sistema aberto. O ADMIN nunca expira.
  function checkExpiry(){if(!currentUser||currentUser.role==='admin')return;const f=users.find(u=>normalized(u.username)===normalized(currentUser.username));if(!f||(f.expiresAt&&Date.now()>=new Date(f.expiresAt).getTime())){const removed=!f;doLogout();error.textContent=removed?'Este usuário não existe mais. Solicite acesso ao ADMIN.':'O prazo de uso deste usuário terminou. Solicite ao ADMIN um novo acesso.';}}
  setInterval(()=>{checkExpiry();updateExpiryStatus();},60000);
