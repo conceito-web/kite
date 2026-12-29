@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • v156</title>
-  <meta name="conceito-version" content="160.3.5">
+  <meta name="conceito-version" content="160.4.2">
   <link rel="stylesheet" href="style.css?v=159.1.3">
 <style id="conceito-alert-style-v112-2">
 
@@ -422,7 +422,7 @@
 .ckr-delivery-choice input[type=checkbox]{width:18px;height:18px;min-width:18px;accent-color:#2458cc;margin:0}
 .ckr-delivery-fields{border:1px solid #dce5f0;border-radius:12px;min-width:0;margin:0;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .ckr-delivery-fields legend{font-weight:700;padding:0 6px}
-.ckr-delivery-fields[hidden],#vendaClienteEntrega[hidden]{display:none!important}
+.ckr-delivery-fields[hidden],#vendaClienteEntrega[hidden],#clienteFantasiaField[hidden],#clienteIEField[hidden]{display:none!important}
 #vendaClienteEntrega{padding:8px 10px;border-radius:8px;background:#f0f5fb;white-space:normal;overflow-wrap:anywhere}
 #panel-pessoal1603 .p163-card{background:#fff;border:1px solid #dfe7f1;border-radius:15px;padding:16px;margin:0 0 14px;min-width:0}
 #panel-pessoal1603 .p163-card h2{font-size:17px;margin:0 0 10px}
@@ -439,7 +439,61 @@
 #panel-pessoal1603 label.field{min-width:0;display:grid;gap:5px}
 #panel-pessoal1603 input,#panel-pessoal1603 select{width:100%;box-sizing:border-box}
 @media(max-width:520px){.ckr-delivery-fields{grid-template-columns:minmax(0,1fr)}#panel-pessoal1603 .p163-grid{grid-template-columns:minmax(0,1fr)}}
-</style></head>
+</style><style id="ckrLogisticaStyle1604">
+#panel-logistica1604,#log1604Dialog{--log-ink:#192d45;--log-muted:#63748a;--log-line:#dce5ee;--log-soft:#f5f8fc;color:var(--log-ink)}
+#panel-logistica1604 .log1604-body{display:grid;gap:15px}
+#panel-logistica1604 h2,#log1604Dialog h2{margin:0;font-size:1.12rem;line-height:1.25;color:inherit}
+#panel-logistica1604 h3{margin:16px 0 7px;font-size:.99rem}
+#panel-logistica1604 p,#log1604Dialog p{margin:6px 0;line-height:1.5;overflow-wrap:anywhere}
+.log-toolbar,.log-actions,.log-tabs,.log-flex{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.log-toolbar{justify-content:space-between}
+.log-toolbar .field{flex:1;max-width:500px;min-width:220px}
+.log-tabs{overflow-x:auto;flex-wrap:nowrap;padding:3px 0 7px}
+.log-tabs button{white-space:nowrap;min-height:40px;flex:0 0 auto}
+.log-actions{margin-top:12px}
+.log-actions .button{min-height:40px;white-space:normal}
+.log-flex{justify-content:space-between;align-items:flex-start}
+.log-flex>div:first-child{min-width:0;flex:1;overflow-wrap:anywhere}
+.log-flex small,.log-record small,.log-sale-option small{display:block;color:var(--log-muted);font-size:.78rem;margin-top:5px;line-height:1.4;overflow-wrap:anywhere}
+.log-card{padding:20px;border-radius:14px;min-width:0}
+.log-card-head{display:grid;gap:3px;margin-bottom:14px}
+.log-card-head p{font-size:.84rem;color:var(--log-muted)}
+.log-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.log-kpi{background:var(--log-soft);border:1px solid var(--log-line);border-radius:12px;padding:13px;min-width:0;display:grid;gap:7px}
+.log-kpi strong{font-size:1.2rem;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.log-kpi small,.log-kpi span{font-size:.78rem;line-height:1.35;color:var(--log-muted);overflow-wrap:anywhere}
+.log-mini-grid,.log-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.log-line{display:grid;gap:4px;min-width:0;border-bottom:1px solid var(--log-line);padding:8px 0;overflow-wrap:anywhere}
+.log-line span{color:var(--log-muted);font-size:.79rem}
+.log-line b{font-size:.91rem;line-height:1.4;font-variant-numeric:tabular-nums}
+.log-note{font-size:.83rem;color:var(--log-muted);line-height:1.5;padding:9px 0}
+.log-warn{border:1px solid #efcf91;background:#fff8e8;color:#8b520c;border-radius:9px;padding:10px;line-height:1.4;font-size:.85rem}
+.log-pill{border-radius:24px;background:#e9eef4;color:#36506b;font-size:.72rem;font-weight:650;padding:6px 10px;white-space:nowrap;max-width:100%}
+.log-pill.ok{color:#176e5b;background:#e4f3ed}.log-pill.warn{color:#9a5b10;background:#fff1d7}
+.log-banner{display:flex;gap:11px;align-items:center;flex-wrap:wrap;background:#fff6df;border:1px solid #efd28e;border-radius:12px;padding:13px}
+.log-banner>div{flex:1;min-width:160px}
+.log-record,.log-stop{border:1px solid var(--log-line);background:#fff;border-radius:11px;padding:14px;margin:10px 0;min-width:0;overflow-wrap:anywhere}
+.log-record>p,.log-stop>p{font-size:.85rem}
+.log-stop{background:var(--log-soft)}
+.log-details summary{cursor:pointer;font-weight:650;padding:8px 0;color:#2a527c;font-size:.9rem;line-height:1.35}
+.log-usage{display:flex;height:10px;border-radius:10px;overflow:hidden;background:#e4edf5;margin:12px 0}
+.log-sales-list{max-height:320px;overflow-y:auto;border:1px solid var(--log-line);border-radius:10px;margin:8px 0;background:white;padding:5px}
+.log-sale-option{display:flex;gap:10px;padding:10px;border-bottom:1px solid var(--log-line);align-items:flex-start;overflow-wrap:anywhere}
+.log-sale-option>span,.log-sale-option>div{flex:1;min-width:0;font-size:.84rem}
+.log-sale-option input[type=checkbox]{width:18px;height:18px;flex:0 0 18px}
+.log-sale-option[hidden]{display:none!important}
+.log-audit{white-space:pre-wrap;font-size:.75rem;max-height:300px;overflow-y:auto;overflow-wrap:anywhere;background:#f5f8fc;padding:10px;border-radius:8px}
+.log-field input,.log-field select,.log-field textarea,#logQueueSearch,#logSaleSearch{width:100%;min-width:0;box-sizing:border-box;min-height:42px;padding:9px;border:1px solid #cbd6e2;border-radius:8px;background:#fff;color:#192d45;font:inherit;font-size:16px}
+.log-month{max-width:240px}
+.log-table{min-width:670px;width:100%;font-size:.85rem}
+#log1604Dialog{width:min(92vw,680px);max-height:88dvh;box-sizing:border-box;overflow:auto;padding:20px;border:1px solid var(--log-line);border-radius:16px;box-shadow:0 20px 70px #12213c40;background:white}
+#log1604Dialog::backdrop{background:#192d4588}
+#log1604DialogForm>.log-actions{position:sticky;bottom:-20px;padding:12px 0;background:#fff;border-top:1px solid var(--log-line);z-index:1;justify-content:flex-end}
+@media(max-width:760px){.log-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.log-card{padding:14px}.log-record,.log-stop{padding:11px}.log-toolbar .field{min-width:0}.log-form-grid{gap:9px}}
+@media(max-width:480px){.log-kpi{padding:10px}.log-kpi strong{font-size:1rem}.log-form-grid{grid-template-columns:1fr}.log-mini-grid{gap:8px}.log-toolbar{align-items:end}.log-toolbar .field{min-width:0;max-width:100%}.log-toolbar>.button{flex:1}.log-actions .button{flex:1 1 auto}.log-sale-option{flex-wrap:wrap}#log1604Dialog{padding:14px;max-width:96vw;width:96vw}#log1604DialogForm>.log-actions{bottom:-14px}}
+@media print{body:has(#panel-logistica1604.active) .sidebar,body:has(#panel-logistica1604.active) .topbar,#panel-logistica1604.active .log-actions,#panel-logistica1604.active .log-tabs,#panel-logistica1604.active .log-toolbar{display:none!important}body:has(#panel-logistica1604.active) .main-content{margin:0!important;padding:0!important}#panel-logistica1604.active .log-card{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
 <body>
   <section id="ckrAuthGate" class="auth-gate" aria-labelledby="authTitle">
     <div class="auth-card">
@@ -599,7 +653,7 @@
         <label for="ckrNewPassword">Senha (mínimo 6 caracteres)</label><input id="ckrNewPassword" type="password" required minlength="6" maxlength="120" autocomplete="new-password" placeholder="Crie uma senha">
         <label for="ckrNewPasswordConfirm">Confirmar senha</label><input id="ckrNewPasswordConfirm" type="password" required minlength="6" maxlength="120" autocomplete="new-password" placeholder="Repita a senha">
         <label for="ckrNewRole">Perfil de acesso</label>
-        <select id="ckrNewRole"><option value="usuario" selected>Usuário — Clientes e Registrar venda</option><option value="master">Master — todas as funções, exceto Gerenciar usuários</option><option value="approver093">Master + administrador autorizador de pagamentos</option></select>
+        <select id="ckrNewRole"><option value="usuario" selected>Usuário — Clientes e Registrar venda</option><option value="master">Master — todas as funções, exceto Gerenciar usuários</option><option value="approver093">Master + administrador autorizador de pagamentos</option><option value="motorista">Motorista — operação logística, sem gestão financeira</option></select>
         <label for="ckrNewValidity">Tempo de uso do usuário</label>
         <select id="ckrNewValidity"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option><option value="182.5" selected>6 meses (182,5 dias)</option><option value="365">1 ano</option></select>
         <div class="users-expiry-note">O ADMIN tem acesso permanente e ilimitado. Os perfis Master e Usuário perdem o acesso quando o prazo termina e o ADMIN pode renovar em "Editar".</div>
@@ -611,7 +665,7 @@
         <label for="ckrEditUsername">Nome de usuário</label>
         <input id="ckrEditUsername" required minlength="3" maxlength="60">
         <label for="ckrEditRole">Perfil de acesso</label>
-        <select id="ckrEditRole"><option value="usuario">Usuário — Clientes e Registrar venda</option><option value="master">Master — todas as funções, exceto Gerenciar usuários</option><option value="approver093">Master + administrador autorizador de pagamentos</option></select>
+        <select id="ckrEditRole"><option value="usuario">Usuário — Clientes e Registrar venda</option><option value="master">Master — todas as funções, exceto Gerenciar usuários</option><option value="approver093">Master + administrador autorizador de pagamentos</option><option value="motorista">Motorista — operação logística, sem gestão financeira</option></select>
         <label for="ckrEditExpiry">Acesso válido até</label>
         <input id="ckrEditExpiry" type="datetime-local" required>
         <div class="users-renew"><span>Renovar a partir de hoje:</span><button type="button" class="button" data-renew-days="30">+30 dias</button><button type="button" class="button" data-renew-days="90">+90 dias</button><button type="button" class="button" data-renew-days="365">+1 ano</button></div>
@@ -682,6 +736,7 @@
           <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="navGroupItems5"><span class="nav-group-emblem" aria-hidden="true">◈</span><span class="nav-group-name">Controladoria</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
           <div class="nav-group-items" id="navGroupItems5" hidden>
             <button type="button" class="nav-link" data-panel="analises160"><span class="nav-icon" aria-hidden="true">▥</span> Central de Análises</button>
+            <button type="button" class="nav-link" data-panel="logistica1604"><span class="nav-icon" aria-hidden="true">↝</span> Gestão logística</button>
             <button type="button" class="nav-link" data-panel="pessoal1603"><span class="nav-icon" aria-hidden="true">◈</span> Gestão de pessoas</button>
             <button type="button" class="nav-link" data-panel="anual1602"><span class="nav-icon" aria-hidden="true">▤</span> Obrigações anuais</button>
             <button type="button" class="nav-link" data-panel="contribuicao"><span class="nav-icon" aria-hidden="true">◈</span> Margem de contribuição</button>
@@ -859,7 +914,10 @@
           <section class="surface form-surface">
             <div class="surface-heading"><div><h2 id="formClienteTitulo">Cadastrar cliente</h2><p>Informe os dados e use a busca por CEP para preencher o endereço.</p></div><button type="button" class="form-badge form-badge-btn" id="limparClienteBtn" title="Limpar os campos e a busca">CLIENTE · LIMPAR</button></div>
             <form id="formCliente" class="form-grid">
-              <label class="field field-wide">Nome completo<input id="clienteNome" required maxlength="150" autocomplete="name" placeholder="Nome completo do cliente"></label>
+              <label class="field">Tipo de pessoa<select id="clienteTipoPessoa"><option value="PF">Pessoa física</option><option value="PJ">Pessoa jurídica</option></select></label>
+              <label class="field field-wide"><span id="clienteNomeLabel">Nome completo</span><input id="clienteNome" required maxlength="150" autocomplete="name" placeholder="Nome completo do cliente"></label>
+              <label class="field field-wide" id="clienteFantasiaField" hidden>Nome fantasia (opcional)<input id="clienteFantasia" maxlength="150" disabled placeholder="Nome comercial"></label>
+              <label class="field" id="clienteIEField" hidden>Inscrição estadual (se houver)<input id="clienteIE" maxlength="30" disabled placeholder="IE ou ISENTO, se confirmado"></label>
               <label class="field">CEP<div class="cep-row"><input id="clienteCep" inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="00000-000"><button class="button button-light" id="buscarCep" type="button">Buscar CEP</button></div></label>
               <label class="field field-wide">Logradouro<input id="clienteLogradouro" maxlength="180" autocomplete="street-address" placeholder="Rua, avenida..."></label>
               <label class="field">Número<input id="clienteNumero" maxlength="20" placeholder="Número"></label>
@@ -880,7 +938,7 @@
 <label class="field">Cidade<input id="clienteEntregaCidade" maxlength="100" autocomplete="shipping address-level2" required></label>
 <label class="field">Estado (UF)<input id="clienteEntregaEstado" maxlength="2" autocomplete="shipping address-level1" placeholder="CE" pattern="[A-Za-z]{2}" required></label>
 <label class="field field-wide">Ponto de referência<input id="clienteEntregaReferencia" maxlength="180" placeholder="Opcional"></label></fieldset>
-<label class="field">CPF<input id="clienteCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
+<label class="field"><span id="clienteDocLabel">CPF</span><input id="clienteCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
               <label class="field">Telefone principal<input id="clienteTelefone" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="(00) 00000-0000"></label>
               <div class="field-wide ckr-client-phones">
                 <div id="clienteTelefonesAdicionais"></div>
@@ -892,9 +950,9 @@
             <div id="clienteCadastroSucesso" class="ckr-client-success" hidden><b>Cliente cadastrado: <span id="clienteCadastroSucessoNome"></span></b><div class="form-actions"><button type="button" class="button button-primary" id="clienteCadastroVenda">Registrar venda</button><button type="button" class="button button-light" id="clienteCadastroFechar">Novo cliente</button></div></div>
           </section>
           <section class="surface list-surface">
-            <div class="surface-heading responsive-heading"><div><h2>Clientes cadastrados</h2><p id="clienteSubtitulo">Todos os clientes</p></div><div class="search-box"><span>⌕</span><input id="buscaCliente" type="search" placeholder="Buscar nome, CPF ou telefone..."></div></div>
+            <div class="surface-heading responsive-heading"><div><h2>Clientes cadastrados</h2><p id="clienteSubtitulo">Todos os clientes</p></div><div class="search-box"><span>⌕</span><input id="buscaCliente" type="search" placeholder="Buscar nome, CPF/CNPJ ou telefone..."></div></div>
             <div class="ckr-client-sort"><label class="field">Ordenar por<select id="ordemCliente"><option value="recent">Mais recentes</option><option value="az">Nome (A–Z)</option><option value="old">Mais antigos</option></select></label><small class="pay-hint">A ordem de cadastro usa a sequência de armazenamento; datas antigas são exibidas quando registradas.</small></div>
-            <div class="table-wrap"><table><thead><tr><th>NOME</th><th>DATA DE CADASTRO</th><th>CPF</th><th>TELEFONES</th><th>CIDADE / UF</th><th>AÇÕES</th></tr></thead><tbody id="listaClientes"></tbody></table></div>
+            <div class="table-wrap"><table><thead><tr><th>NOME</th><th>DATA DE CADASTRO</th><th>CPF/CNPJ</th><th>TELEFONES</th><th>CIDADE / UF</th><th>AÇÕES</th></tr></thead><tbody id="listaClientes"></tbody></table></div>
             <dialog id="clienteDuplicadoDialog" class="ckr-client-dialog"><h2>Possível cadastro duplicado</h2><p>Já existem clientes com nome ou telefone semelhante. Confira os dados antes de prosseguir.</p><ul id="clienteDuplicadoLinhas"></ul><div class="form-actions"><form method="dialog"><button class="button button-light" type="submit">Voltar e conferir</button></form><button id="clienteDuplicadoContinuar" class="button button-primary" type="button">Continuar cadastro</button></div></dialog><dialog id="clienteHistoricoDialog" class="ckr-client-dialog"><div class="surface-heading"><div><h2 id="clienteHistoricoNome">Histórico de compras</h2><p id="clienteHistoricoResumo"></p><p id="clienteHistoricoReceber"></p><p id="clienteHistoricoEntrega"></p><p id="clienteHistoricoTelefones"></p></div><form method="dialog"><button class="button button-light" type="submit">Fechar</button></form></div><p class="pay-hint">Somente vendas com identificação individual (ID ou CPF inequívoco); vendas antigas sem vínculo e devoluções sem vínculo não são atribuídas pelo nome.</p><div class="table-wrap"><table><thead><tr><th>DATA</th><th>VENDA</th><th>PRODUTOS</th><th>VALOR</th></tr></thead><tbody id="clienteHistoricoLinhas"></tbody></table></div></dialog>
             <div id="semClientes" class="empty-state"><div class="empty-symbol">♙</div><b>Nenhum cliente cadastrado</b><p>Use o formulário acima para cadastrar seu primeiro cliente.</p></div>
           </section>
@@ -932,7 +990,7 @@
                 <div class="table-wrap"><table class="cart-table"><thead><tr><th>PRODUTO</th><th>QTD.</th><th>UNITÁRIO</th><th>TOTAL</th><th></th></tr></thead><tbody id="carrinhoLinhas"><tr><td colspan="5" class="cart-empty">O carrinho está vazio.</td></tr></tbody></table></div>
               </section>
               <label class="field"><span id="vendaDataRotulo16034">Data da venda</span><input id="vendaData" type="date"></label>
-              <label class="field">Cliente (obrigatório)<input id="vendaCliente" required maxlength="150" autocomplete="off" placeholder="Pesquisar nome, CPF ou telefone"><datalist id="clientesSugestoes"></datalist></label>
+              <label class="field">Cliente (obrigatório)<input id="vendaCliente" required maxlength="150" autocomplete="off" placeholder="Pesquisar nome, CPF/CNPJ ou telefone"><datalist id="clientesSugestoes"></datalist></label>
               <div class="ckr-client-suggestions"><p class="pay-hint" id="vendaClienteStatus">Últimos cinco clientes cadastrados</p><p class="pay-hint" id="vendaClienteEntrega" hidden></p><div id="vendaClientesRecentes" class="ckr-client-picks"></div></div>
               <div class="sale-discounts venda-discounts">
                 <label class="field">Desconto em reais (R$)<input id="vendaDescontoReais" type="text" inputmode="numeric" autocomplete="off" value="" placeholder="0,00"></label>
@@ -976,9 +1034,9 @@
         <section class="panel" id="panel-historico">
           <div class="page-heading"><div><p class="eyebrow">AUDITORIA</p><h1>Movimentações</h1><p class="subtitle">Busque vendas, edite ou cancele, e consulte o histórico de entradas e vendas deste dispositivo.</p></div></div>
           <section class="surface list-surface sales-search-surface">
-            <div class="surface-heading"><div><h2>Buscar vendas</h2><p>Pesquise por cliente, CPF, produto, data ou número da nota fiscal. Ao buscar um cliente, aparecem todas as vendas dele.</p></div></div>
+            <div class="surface-heading"><div><h2>Buscar vendas</h2><p>Pesquise por cliente, CPF/CNPJ, produto, data ou número da nota fiscal. Ao buscar um cliente, aparecem todas as vendas dele.</p></div></div>
             <div class="sales-search-filters">
-              <label class="field">Cliente, CPF, produto ou data<input id="buscaVenda" type="search" autocomplete="off" placeholder="Ex.: Maria, 123.456.789-00, colchão, 15/10/2026, nota 1234"></label>
+              <label class="field">Cliente, CPF/CNPJ, produto ou data<input id="buscaVenda" type="search" autocomplete="off" placeholder="Ex.: Maria, 123.456.789-00, colchão, 15/10/2026, nota 1234"></label>
               <label class="field">Data inicial<input type="date" id="buscaVendaInicio"></label>
               <label class="field">Data final<input type="date" id="buscaVendaFim"></label>
               <label class="field">Situação<select id="buscaVendaStatus"><option value="todas">Todas</option><option value="ativas">Ativas</option><option value="canceladas">Canceladas</option></select></label>
@@ -1668,6 +1726,10 @@
           </section>
         </section>
 
+        <section class="panel" id="panel-logistica1604">
+          <div class="page-heading"><div><p class="eyebrow">CONTROLADORIA · OPERAÇÃO</p><h1>Gestão logística</h1><p class="subtitle">Frota, deslocamentos, abastecimentos e custos reais da CKR.</p></div></div>
+          <div id="log1604Body" class="log1604-body"></div>
+        </section>
         <section class="panel" id="panel-backup">
           <div class="page-heading"><div><p class="eyebrow">SEGURANÇA DOS DADOS</p><h1>Backup e transferência</h1><p class="subtitle">Faça uma cópia e transfira seus dados manualmente entre dispositivos.</p></div></div>
           <p class="backup-local-note"><span aria-hidden="true">ⓘ</span> Os dados ficam armazenados neste dispositivo. Para usar o Conceito em outro aparelho, exporte e restaure um backup completo.</p>
@@ -1900,7 +1962,7 @@
           </section>
         </section>
 
-        <footer class="footer"><span>© Conceito Gestão • v160.3.5</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
+        <footer class="footer"><span>© Conceito Gestão • v160.4.2</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
       </div>
     </main>
   </div>
@@ -1951,7 +2013,7 @@
   <button type="button" class="button button-primary" id="dueEntryContinue16032" autofocus>Continuar</button>
  </div>
 </dialog>
-<script src="app.js?v=160.3.5"></script>
+<script src="app.js?v=160.4.2"></script>
 <script src="retificacao093.js?v=159.1.3"></script>
 <script id="ckrSociosInline15831">
 /* Conceito release 159.1.3 — MC-065: prestação de contas eventual. */
@@ -2005,7 +2067,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 </script>
   <script src="modulos.js?v=159.1.3"></script>
-  <script src="encomendas.js?v=160.3.5"></script>
+  <script src="encomendas.js?v=160.4.2"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -2818,7 +2880,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
   </script>
 
-<script src="backup_seguro.js?v=159.1.3"></script>
+<script src="backup_seguro.js?v=160.4.2"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -3713,7 +3775,7 @@ root.dataset.loanReady='true';W.ckrLoans15912Render=safeRender;safeRender();
 
 }catch(e){console.error("Empréstimos: inicialização",e);const s=document.getElementById("loan15912LoadStatus");if(s){s.textContent="Falha ao iniciar o controle de empréstimos. Confira a atualização; não apague os dados. "+(e.message||"");s.classList.add("loan15912-load-error");s.setAttribute("role","alert");}}
 </script>
-<script src="versao1556.js?v=160.3.5"></script>
+<script src="versao1556.js?v=160.4.2"></script>
 <script id="ckrLinks1574">(()=>{const $=id=>document.getElementById(id),d=$('g1574Links');if(!d)return;const links=()=>data.settings?.complementLinks1574||{};function render(){if(!hasFullAccess())return;const gs=commercialGroups(freeStock,true);for(const k of ['g1574Main','g1574Comp']){const el=$(k),old=el.value;el.replaceChildren(new Option('Selecione',''),...gs.map(g=>new Option(g.name,g.id)));el.value=old;}const list=$('g1574LinkList');list.replaceChildren();for(const [key,ids] of Object.entries(links()))for(const target of ids){const line=document.createElement('p'),b=document.createElement('button');line.textContent=(commercialFind(key)?.name||key)+' → '+(commercialFind(target)?.name||target)+' ';b.type='button';b.className='button button-light';b.textContent='Remover';b.onclick=()=>persist(key,target,false);line.append(b);list.append(line);}}function persist(key,target,add){if(!hasFullAccess()||!key||!target||key===target)return toast('Selecione dois produtos diferentes.',true);if(add&&(!commercialFind(key)||!commercialFind(target)))return toast('Produto indisponível.',true);if(add&&!confirm('Confirma que o complemento é adequado ao produto principal? Medidas incompatíveis continuarão excluídas.'))return;const old=data.settings,all={...links()},set=new Set(all[key]||[]);if(add)set.add(target);else set.delete(target);if(set.size)all[key]=[...set];else delete all[key];data.settings={...old,complementLinks1574:all};if(!saveData()){data.settings=old;return;}render();window.ckr1574RefreshComplements?.();toast(add?'Vínculo registrado.':'Vínculo removido.');}d.addEventListener('toggle',()=>{if(d.open)render();});$('g1574LinkSave').onclick=()=>persist($('g1574Main').value,$('g1574Comp').value,true);})();</script><dialog id="f1583Dialog" class="q154-preview" style="width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px"><form id="f1583Form" class="form-stack"><h2 id="f1583Title"></h2><p id="f1583History"></p><details><summary>Dados fiscais dos XMLs de compra</summary><p>Não copiar CFOP ou CST/CSOSN do fornecedor para a venda. Use identificação somente após conferência.</p><button type="button" class="button button-light" id="f1583Xml">Buscar XMLs</button><div id="f1583Evidence"></div></details><h3>01 · Identificação da mercadoria</h3><div class="f1591-fields"><label class="field">NCM (8 dígitos)<input id="f1583_ncm" autocomplete="off"></label><label class="field">CEST (se aplicável)<input id="f1583_cest" autocomplete="off"></label><label class="field">Origem da mercadoria (0 a 8)<input id="f1583_origin" autocomplete="off"></label><label class="field">Unidade comercial<input id="f1583_unit" autocomplete="off"></label></div><h3>02 · ICMS — operações de saída</h3><div class="f1591-fields"><label class="field">CFOP de saída interna<input id="f1583_cfop" autocomplete="off"></label><label class="field">CSOSN — saída interna<select id="f1583_csosn"></select></label><label class="field">CFOP de saída interestadual (opcional)<input id="f1583_cfopInter" autocomplete="off"></label><label class="field">CSOSN — saída interestadual (opcional)<select id="f1583_csosnInter"></select></label></div><h3>03 · PIS e COFINS</h3><div class="f1591-fields"><label class="field">CST PIS (opcional)<input id="f1583_pis" autocomplete="off"></label><label class="field">CST COFINS (opcional)<input id="f1583_cofins" autocomplete="off"></label></div><h3>04 · IBS e CBS</h3><div class="f1591-fields"><label class="field">CST IBS/CBS (opcional)<input id="f1583_cstIbs" autocomplete="off"></label><label class="field">cClassTrib (opcional)<input id="f1583_classTrib" autocomplete="off"></label></div><h3>05 · Evidências e revisão</h3><div class="f1591-fields"><label class="field">Fonte / fundamento da revisão<input id="f1583_basis" autocomplete="off"></label><label class="field">Observações<input id="f1583_note" autocomplete="off"></label></div><label><input type="checkbox" id="f1583Approve"> Marcar como revisado (confirmação manual da classificação e tributação)</label><div id="f1591Auth" hidden><label class="field">Senha individual do administrador<input type="password" id="f1591Password" autocomplete="off"></label></div><p>Se não marcado, salva como rascunho. O sistema verifica formatos, não a correção tributária. Regras interestaduais e reforma tributária exigem revisão específica.</p><div><button class="button button-light" type="button" id="f1583Close">Cancelar</button> <button class="button button-primary" type="submit">Salvar cadastro</button></div></form></dialog>
 <dialog id="f1591FamilyDialog" class="q154-preview f1591-dialog"><form id="f1591FamilyForm" class="form-stack"><h2>Revisão fiscal por família</h2><p>Selecione um produto revisado e variantes do mesmo modelo. Apenas NCM e CEST serão sugeridos; origem e unidade somente quando houver XML concordante. Não copia tributação de saída nem aprova cadastros.</p><label class="field">Cadastro de referência<select id="f1591FamilySource"></select></label><div id="f1591FamilyTargets"></div><label><input type="checkbox" id="f1591FamilyConfirm"> Conferi a equivalência material e fiscal das variantes selecionadas.</label><label class="field">Justificativa<textarea id="f1591FamilyWhy" rows="2" required></textarea></label><label class="field">Senha individual do administrador<input id="f1591FamilyPassword" type="password" autocomplete="off" required></label><div class="f1591-actions"><button type="button" id="f1591FamilyClose" class="button button-light">Cancelar</button><button type="submit" class="button button-primary">Criar rascunhos</button></div></form></dialog><style>.f1591-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f1591-fields>*{min-width:0}.f1591-fields input,.f1591-fields select{max-width:100%;min-width:0}.f1591-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.f1591-code{padding:8px 0;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-code small,.f1591-target small{display:block;color:#65748c}.f1591-dialog{width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px;box-sizing:border-box}.f1591-target{display:flex;align-items:flex-start;gap:10px;padding:9px;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-target input{width:auto;flex:0 0 auto}#f1583Dialog h3{font-size:15px;margin:8px 0 0;color:#173550}#f1583Dialog{box-sizing:border-box}#f1591FamilyTargets{max-height:320px;overflow:auto}@media(max-width:600px){.f1591-fields{grid-template-columns:minmax(0,1fr)}.f1591-actions>*{flex:1 1 auto}#f1583Dialog,.f1591-dialog{width:94vw;max-width:94vw;padding:12px}}</style><script src="fiscal1583.js?v=159.1.3"></script><script src="governanca159.js?v=159.1.3"></script>
 <script id="ckrAnalyticsInline160">
@@ -4140,5 +4202,10 @@ W.ckrPeople1603={calcBonus,calcDistribution,cost};if(document.readyState==='load
 })(window);
 
 </script>
+<dialog id="log1604Dialog" aria-labelledby="log1604DialogTitle">
+ <div class="log-flex"><h2 id="log1604DialogTitle"></h2><button type="button" class="button button-light" data-log="close" aria-label="Fechar">×</button></div>
+ <form id="log1604DialogForm" autocomplete="off"></form>
+</dialog>
+<script src="logistica.js?v=160.4.2"></script>
 </body>
 </html>
