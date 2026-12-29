@@ -1,4 +1,4 @@
-/* Conceito release 160.3.5 */
+/* Conceito release 160.4.2 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -204,9 +204,9 @@ const USER_PANELS=['clientes','venda','orcamentos','encomendas','promissorias','
 // Perfis: admin (tudo + usuários, sem prazo) | master (tudo, menos usuários, com prazo) | usuario (só USER_PANELS, com prazo)
 function isAdminRole(){return document.body.dataset.ckrRole==='admin';}
 function hasFullAccess(){const r=document.body.dataset.ckrRole;return r==='admin'||r==='master';}
-function canAccessPanel(name){return hasFullAccess()||USER_PANELS.includes(name);}
+function canAccessPanel(name){if(document.body.dataset.ckrRole==='motorista')return name==='logistica1604';return hasFullAccess()||USER_PANELS.includes(name);}
 function currentUserName(){return document.body.dataset.ckrUser||'';}
-function goTo(name){if(name==='pdv')name='venda';if(!canAccessPanel(name)){toast('Seu acesso permite apenas Clientes, Registrar venda, Orçamentos, Encomendas, Promissórias e Backup.',true);return;}if(name==='simulador'&&window.ckrPrecosOpen?.(name)===false)return;const target=name==='simulador'?'precos':name==='precos'?'estrategia155':name;document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${target}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.panel===name));const selected=document.querySelector(`.nav-link[data-panel="${name}"]`);document.getElementById('pageBreadcrumb').textContent=selected?selected.textContent.trim().replace(/\d+$/,'').trim():'Visão geral';document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'instant'});if(name==='precos')window.ckr155Open?.();}
+function goTo(name){if(name==='pdv')name='venda';if(!canAccessPanel(name)){toast(document.body.dataset.ckrRole==='motorista'?'Seu acesso é restrito à operação logística.':'Seu acesso permite apenas Clientes, Registrar venda, Orçamentos, Encomendas, Promissórias e Backup.',true);return;}if(name==='simulador'&&window.ckrPrecosOpen?.(name)===false)return;const target=name==='simulador'?'precos':name==='precos'?'estrategia155':name;document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${target}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.panel===name));const selected=document.querySelector(`.nav-link[data-panel="${name}"]`);document.getElementById('pageBreadcrumb').textContent=selected?selected.textContent.trim().replace(/\d+$/,'').trim():'Visão geral';document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'instant'});if(name==='precos')window.ckr155Open?.();if(name==='logistica1604')window.ckrLogistica1604?.render?.();}
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.panel)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.go)));
 document.getElementById('mobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
@@ -425,8 +425,15 @@ let editingCustomerId = null;
 function customerById(cid){return (data.customers||[]).find(c=>c.id===cid);}
 function digits(v){return String(v||'').replace(/\D/g,'');}
 function maskCpf(v){const d=digits(v).slice(0,11);return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4');}
+// v160.4.2: documento fiscal genérico, preservando os campos históricos cpf/clientCpf.
+function fiscalDocKey(v){return String(v??'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function validFiscalDoc(v,type){const d=fiscalDocKey(v);return type==='PJ'?/^[A-Z0-9]{12}[0-9]{2}$/.test(d):/^\d{11}$/.test(d);}
+function fiscalDocType(v){return validFiscalDoc(v,'PJ')?'PJ':'PF';}
+function customerPersonType(c){return c?.personType==='PJ'||validFiscalDoc(c?.cpf,'PJ')?'PJ':'PF';}
+function maskCnpj(v){const d=fiscalDocKey(v).slice(0,14);return d.slice(0,2)+(d.length>2?'.'+d.slice(2,5):'')+(d.length>5?'.'+d.slice(5,8):'')+(d.length>8?'/'+d.slice(8,12):'')+(d.length>12?'-'+d.slice(12):'');}
+function syncCustomerPersonType(){const pj=document.getElementById('clienteTipoPessoa').value==='PJ',doc=document.getElementById('clienteCpf'),name=document.getElementById('clienteNome');document.getElementById('clienteNomeLabel').textContent=pj?'Razão social':'Nome completo';document.getElementById('clienteDocLabel').textContent=pj?'CNPJ':'CPF';doc.inputMode=pj?'text':'numeric';doc.maxLength=pj?18:14;doc.placeholder=pj?'00.000.000/0000-00':'000.000.000-00';doc.required=pj;name.placeholder=pj?'Razão social da empresa':'Nome completo do cliente';for(const [field,input] of [['clienteFantasiaField','clienteFantasia'],['clienteIEField','clienteIE']]){document.getElementById(field).hidden=!pj;document.getElementById(input).disabled=!pj;}}
 function maskPhone(v){const d=digits(v).slice(0,11);if(d.length<=10)return d.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{4})(\d{1,4})$/,'$1-$2');return d.replace(/^(\d{2})(\d{5})(\d{1,4})$/,'($1) $2-$3');}
-function resetCustomerForm(){window.ckrUIClearDraft?.('formCliente');document.getElementById('clienteCadastroSucesso').hidden=true;editingCustomerId=null;document.getElementById('formCliente').reset();resetDeliveryFields();fillAdditionalCustomerPhones({});document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
+function resetCustomerForm(){window.ckrUIClearDraft?.('formCliente');document.getElementById('clienteCadastroSucesso').hidden=true;editingCustomerId=null;document.getElementById('formCliente').reset();syncCustomerPersonType();resetDeliveryFields();fillAdditionalCustomerPhones({});document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
 // v149: clientes com identidade individual; datas antigas não são preenchidas por inferência.
 function customerOrder(order='recent'){
  // O cadastro sempre acrescenta ao final; a sequência é mais confiável que datas antigas importadas.
@@ -442,8 +449,8 @@ function customerDateLabel(c){
 function customerPhoneText(v){return typeof v==='string'||typeof v==='number'&&Number.isFinite(v)?String(v).trim():'';}
 function customerAdditionalPhones(c){return Array.isArray(c?.additionalPhones)?c.additionalPhones.map(customerPhoneText).filter(Boolean):[];}
 function customerContactPhones(c){return [customerPhoneText(c?.phone),...customerAdditionalPhones(c)].filter(Boolean);}
-function customerSearchMatch(c,q){const f=fold(q).trim(),n=digits(q),phones=customerContactPhones(c);return [c.name,c.cpf,...phones,c.city,c.state].some(v=>fold(v).includes(f))||!!(n&&[c.cpf,...phones].some(v=>digits(v).includes(n)));}
-function customerIdentity(c){return [customerContactPhones(c).join(' / ')||'Sem telefone',c.cpf?'CPF final '+digits(c.cpf).slice(-4):'Sem CPF','ID '+String(c.id).slice(-8)].join(' · ');}
+function customerSearchMatch(c,q){const f=fold(q).trim(),n=digits(q),d=fiscalDocKey(q),phones=customerContactPhones(c);return [c.name,c.tradeName,c.cpf,...phones,c.city,c.state].some(v=>fold(v).includes(f))||!!(d&&fiscalDocKey(c.cpf).includes(d))||!!(n&&/^[+().\d\s-]+$/.test(q)&&phones.some(v=>digits(v).includes(n)));}
+function customerIdentity(c){return [customerContactPhones(c).join(' / ')||'Sem telefone',c.cpf?(customerPersonType(c)==='PJ'?'CNPJ':'CPF')+' final '+fiscalDocKey(c.cpf).slice(-4):'Sem documento','ID '+String(c.id).slice(-8)].join(' · ');}
 function exactCustomers(name){return (data.customers||[]).filter(c=>fold(c.name).trim()===fold(name).trim());}
 function renderSaleCustomerOptions(){
  const input=document.getElementById('vendaCliente'),box=document.getElementById('vendaClientesRecentes');if(!input||!box)return;
@@ -463,7 +470,7 @@ function resolveSaleCustomer(){
  const el=document.getElementById('vendaCliente'),name=el.value.trim(),saved=el.dataset.customerId;
  if(saved&&name===el.dataset.selectedName){const c=customerById(saved);if(c)return c;toast('O cadastro selecionado não existe mais. Selecione outro cliente.',true);return undefined;}
  if(editingSale&&name===editingSale.client&&!editingSale.customerId)return null;
- if(name&&/^[-+().\d\s]+$/.test(name)&&digits(name).length>=3){toast('Selecione o cliente encontrado pelo CPF ou telefone; não grave o número como nome.',true);return undefined;}
+ if(name&&((/^[-+().\d\s]+$/.test(name)&&digits(name).length>=3)||validFiscalDoc(name,'PJ')&&(data.customers||[]).some(x=>fiscalDocKey(x.cpf)===fiscalDocKey(name)))){toast('Selecione o cliente encontrado pelo CPF/CNPJ ou telefone; não grave o número como nome.',true);return undefined;}
  const matches=exactCustomers(name);if(matches.length>1){toast('Há mais de um cliente com este nome. Selecione o cadastro correto abaixo do campo Cliente.',true);renderSaleCustomerOptions();el.focus();return undefined;}
  return matches[0]||null;
 }
@@ -473,8 +480,8 @@ function openCustomerSale(cid){
  chooseSaleCustomer(cid);goTo('venda');window.ckrUIReveal?.('formVenda');
 }
 function customerPurchaseHistory(c){
- const cpf=digits(c.cpf),cpfUnique=cpf.length===11&&(data.customers||[]).filter(x=>digits(x.cpf)===cpf).length===1;
- const sales=getSales().filter(s=>!s.canceled&&s.movements.every(m=>!m.canceled&&(m.customerId?m.customerId===c.id:cpfUnique&&digits(m.clientCpf)===cpf)));
+ const cpf=fiscalDocKey(c.cpf),cpfUnique=validFiscalDoc(cpf,customerPersonType(c))&&(data.customers||[]).filter(x=>fiscalDocKey(x.cpf)===cpf).length===1;
+ const sales=getSales().filter(s=>!s.canceled&&s.movements.every(m=>!m.canceled&&(m.customerId?m.customerId===c.id:cpfUnique&&fiscalDocKey(m.clientCpf)===cpf)));
  const saleIds=new Set(sales.map(s=>s.id)),returns=(data.movements||[]).filter(m=>m.type==='devolucao'&&!m.canceled&&!m.cancelled&&saleIds.has(m.saleId));
  const total=sales.reduce((n,s)=>n+s.total,0),returned=returns.reduce((n,m)=>n+Math.abs(Number(m.total||0)),0);
  return {sales,total,returned};
@@ -499,7 +506,7 @@ function renderCustomers(){
  document.getElementById('clientesSugestoes').innerHTML=customers.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(c=>`<option value="${esc(c.name)}"></option>`).join('');
  renderSaleCustomerOptions();
 }
-const customerFields={name:'clienteNome',cep:'clienteCep',street:'clienteLogradouro',number:'clienteNumero',complement:'clienteComplemento',neighborhood:'clienteBairro',city:'clienteCidade',state:'clienteEstado',cpf:'clienteCpf',phone:'clienteTelefone'};
+const customerFields={name:'clienteNome',tradeName:'clienteFantasia',stateRegistration:'clienteIE',cep:'clienteCep',street:'clienteLogradouro',number:'clienteNumero',complement:'clienteComplemento',neighborhood:'clienteBairro',city:'clienteCidade',state:'clienteEstado',cpf:'clienteCpf',phone:'clienteTelefone'};
 function renumberAdditionalCustomerPhones(){const rows=document.getElementById('clienteTelefonesAdicionais').querySelectorAll('.ckr-client-phone-row');rows.forEach((row,i)=>{row.querySelector('span').textContent='Telefone adicional '+(i+1);row.querySelector('button').setAttribute('aria-label','Remover telefone adicional '+(i+1));});}
 function addAdditionalCustomerPhone(value='',focus=true){const box=document.getElementById('clienteTelefonesAdicionais'),row=document.createElement('div');row.className='ckr-client-phone-row';const label=document.createElement('label');label.className='field';const caption=document.createElement('span'),input=document.createElement('input');input.type='tel';input.inputMode='tel';input.maxLength=15;input.autocomplete='off';input.placeholder='(00) 00000-0000';input.value=value;input.dataset.customerAdditionalPhone='true';input.addEventListener('input',()=>input.value=maskPhone(input.value));label.append(caption,input);const remove=document.createElement('button');remove.type='button';remove.className='button button-light';remove.textContent='Remover';remove.addEventListener('click',()=>{row.remove();renumberAdditionalCustomerPhones();box.dispatchEvent(new Event('change',{bubbles:true}));});row.append(label,remove);box.append(row);renumberAdditionalCustomerPhones();if(focus){input.focus();box.dispatchEvent(new Event('change',{bubbles:true}));}return input;}
 function fillAdditionalCustomerPhones(c){const box=document.getElementById('clienteTelefonesAdicionais');box.replaceChildren();customerAdditionalPhones(c).forEach(p=>addAdditionalCustomerPhone(p,false));}
@@ -514,15 +521,17 @@ function formatCustomerDelivery(c){const d=customerDeliveryAddress(c);const addr
 function syncDeliveryFields(){deliveryLookupSeq++;const same=document.getElementById('clienteEntregaIgual').checked,fields=document.getElementById('clienteEntregaCampos'),btn=document.getElementById('buscarEntregaCep');fields.hidden=same;fields.disabled=same;btn.disabled=false;btn.textContent='Buscar CEP';}
 function resetDeliveryFields(){document.getElementById('clienteEntregaIgual').checked=true;for(const field of Object.values(deliveryFields))document.getElementById(field).value='';syncDeliveryFields();}
 function fillDeliveryFields(c){document.getElementById('clienteEntregaIgual').checked=c.deliverySameAddress!==false;const d=c.deliverySameAddress===false?customerDeliveryAddress(c):{};for(const [key,field] of Object.entries(deliveryFields))document.getElementById(field).value=d[key]||'';syncDeliveryFields();}
-function readCustomerForm(){const c={};for(const [key,field] of Object.entries(customerFields))c[key]=document.getElementById(field).value.trim();c.state=c.state.toUpperCase();c.additionalPhones=readAdditionalCustomerPhones();if(!c.phone&&c.additionalPhones.length)c.phone=c.additionalPhones.shift();c.deliverySameAddress=document.getElementById('clienteEntregaIgual').checked;c.deliveryAddress=null;if(!c.deliverySameAddress){const d={};for(const [key,field] of Object.entries(deliveryFields))d[key]=document.getElementById(field).value.trim();d.state=d.state.toUpperCase();c.deliveryAddress=d;}return c;}
+function readCustomerForm(){const c={personType:document.getElementById('clienteTipoPessoa').value};for(const [key,field] of Object.entries(customerFields))c[key]=document.getElementById(field).value.trim();c.state=c.state.toUpperCase();if(c.personType!=='PJ'){c.tradeName='';c.stateRegistration='';}if(c.cpf&&validFiscalDoc(c.cpf,c.personType))c.cpf=c.personType==='PJ'?maskCnpj(c.cpf):maskCpf(c.cpf);c.additionalPhones=readAdditionalCustomerPhones();if(!c.phone&&c.additionalPhones.length)c.phone=c.additionalPhones.shift();c.deliverySameAddress=document.getElementById('clienteEntregaIgual').checked;c.deliveryAddress=null;if(!c.deliverySameAddress){const d={};for(const [key,field] of Object.entries(deliveryFields))d[key]=document.getElementById(field).value.trim();d.state=d.state.toUpperCase();c.deliveryAddress=d;}return c;}
 function validateDeliveryAddress(c){if(c.deliverySameAddress)return '';const d=c.deliveryAddress||{};if(!d.street||!d.number||!d.city||!['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].includes(d.state))return 'Informe logradouro, número (ou S/N), cidade e uma UF válida para a entrega.';if(d.cep&&digits(d.cep).length!==8)return 'Confira o CEP do endereço de entrega.';return '';}
 async function buscarEntregaCep(){const field=document.getElementById('clienteEntregaCep'),btn=document.getElementById('buscarEntregaCep'),cep=digits(field.value);if(document.getElementById('clienteEntregaIgual').checked)return;if(cep.length!==8){toast('Informe um CEP de entrega válido com 8 números.',true);return;}const seq=++deliveryLookupSeq;btn.disabled=true;btn.textContent='Buscando...';const current=()=>seq===deliveryLookupSeq&&!document.getElementById('clienteEntregaIgual').checked&&digits(field.value)===cep;try{const response=await fetch('https://viacep.com.br/ws/'+cep+'/json/');if(!response.ok)throw Error('Falha na consulta');const d=await response.json();if(!current())return;if(d.erro){toast('CEP de entrega não encontrado.',true);return;}for(const [key,value] of Object.entries({street:d.logradouro,neighborhood:d.bairro,city:d.localidade,state:d.uf}))if(value)document.getElementById(deliveryFields[key]).value=value;document.getElementById('clienteEntregaNumero').focus();toast('Endereço de entrega preenchido pelo CEP.');}catch(e){if(current())toast('Não foi possível consultar o CEP de entrega. Preencha manualmente.',true);}finally{if(seq===deliveryLookupSeq){btn.disabled=false;btn.textContent='Buscar CEP';}}}
 document.getElementById('clienteEntregaIgual').addEventListener('change',syncDeliveryFields);
 document.getElementById('clienteEntregaCep').addEventListener('input',e=>{const d=digits(e.target.value).slice(0,8);e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;deliveryLookupSeq++;const btn=document.getElementById('buscarEntregaCep');btn.disabled=false;btn.textContent='Buscar CEP';});
 document.getElementById('buscarEntregaCep').addEventListener('click',buscarEntregaCep);
 document.getElementById('clienteEntregaCep').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscarEntregaCep();}});
-function fillCustomerForm(c){window.ckrUIReveal?.("formCliente");document.getElementById('clienteCadastroSucesso').hidden=true;for(const [key,field] of Object.entries(customerFields))document.getElementById(field).value=c[key]||'';fillDeliveryFields(c);fillAdditionalCustomerPhones(c);document.getElementById('formClienteTitulo').textContent='Editar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar alterações';document.getElementById('cancelarClienteEdicao').hidden=false;document.getElementById('formCliente').scrollIntoView({behavior:'smooth',block:'start'});}
-document.getElementById('clienteCpf').addEventListener('input',e=>e.target.value=maskCpf(e.target.value));
+function fillCustomerForm(c){window.ckrUIReveal?.("formCliente");document.getElementById('clienteCadastroSucesso').hidden=true;document.getElementById('clienteTipoPessoa').value=customerPersonType(c);syncCustomerPersonType();for(const [key,field] of Object.entries(customerFields))document.getElementById(field).value=c[key]||'';fillDeliveryFields(c);fillAdditionalCustomerPhones(c);document.getElementById('formClienteTitulo').textContent='Editar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar alterações';document.getElementById('cancelarClienteEdicao').hidden=false;document.getElementById('formCliente').scrollIntoView({behavior:'smooth',block:'start'});}
+document.getElementById('clienteTipoPessoa').addEventListener('change',syncCustomerPersonType);
+document.getElementById('clienteCpf').addEventListener('input',e=>e.target.value=document.getElementById('clienteTipoPessoa').value==='PJ'?maskCnpj(e.target.value):maskCpf(e.target.value));
+syncCustomerPersonType();
 document.getElementById('clienteTelefone').addEventListener('input',e=>e.target.value=maskPhone(e.target.value));
 document.getElementById('clienteCep').addEventListener('input',e=>{const d=digits(e.target.value).slice(0,8);e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;});
 async function buscarEnderecoCep(){
@@ -547,10 +556,10 @@ document.getElementById('formCliente').addEventListener('submit',e=>{
  e.preventDefault();const c=readCustomerForm();
  if(!c.name){toast('Informe o nome do cliente.',true);return;}
  const deliveryError=validateDeliveryAddress(c);if(deliveryError){toast(deliveryError,true);return;}
- const cpfDigits=digits(c.cpf);
- if(c.cpf&&cpfDigits.length!==11){toast('O CPF deve conter 11 números.',true);return;}
+ const cpfDigits=fiscalDocKey(c.cpf);
+ if((c.personType==='PJ'||c.cpf)&&!validFiscalDoc(c.cpf,c.personType)){toast(c.personType==='PJ'?'Informe um CNPJ de 14 caracteres, com os dois últimos numéricos.':'O CPF deve conter 11 números.',true);return;}
  const phoneError=validateCustomerPhones(c);if(phoneError){toast(phoneError,true);return;}
- if(c.cpf&&(data.customers||[]).some(x=>x.id!==editingCustomerId&&digits(x.cpf)===cpfDigits)){toast('Já existe um cliente cadastrado com este CPF.',true);return;}
+ if(c.cpf&&(data.customers||[]).some(x=>x.id!==editingCustomerId&&fiscalDocKey(x.cpf)===cpfDigits)){toast('Já existe um cliente cadastrado com este CPF/CNPJ.',true);return;}
  const possible=(data.customers||[]).filter(x=>x.id!==editingCustomerId&&(fold(x.name).trim()===fold(c.name).trim()||customerPhoneOverlap(x,c)));
  if(possible.length){const dialog=document.getElementById('clienteDuplicadoDialog');document.getElementById('clienteDuplicadoLinhas').innerHTML=possible.slice(0,10).map(x=>`<li><b>${esc(x.name)}</b><br><small>${esc(customerIdentity(x))}</small></li>`).join('');pendingCustomerDuplicate={record:c,editId:editingCustomerId};dialog.showModal();return;}
  saveCustomerRecord(c);
@@ -1118,31 +1127,34 @@ function getSales(){
 function saleMatches(s,tokens){
  if(!tokens.length)return true;
  const hay=fold([s.client,s.cpf,new Date(s.date).toLocaleDateString('pt-BR'),localDateKey(s.date),s.items.map(i=>`${i.name} ${i.code}`).join(' '),s.taxNote?`nota nf ${s.taxNote.number}`:''].join(' '));
- const cpfDigits=digits(s.cpf),idFold=fold(s.id);
- return tokens.every(t=>hay.includes(t)||(t.length>=4&&idFold.includes(t))||(/^[\d.\-]+$/.test(t)&&digits(t).length>=3&&cpfDigits.includes(digits(t))));
+ const cpfDigits=fiscalDocKey(s.cpf),idFold=fold(s.id);
+ return tokens.every(t=>hay.includes(t)||(t.length>=4&&idFold.includes(t))||(fiscalDocKey(t).length>=3&&cpfDigits.includes(fiscalDocKey(t))));
 }
 function noteDateBR(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?`${m[3]}/${m[2]}/${m[1]}`:'—';}
 // v160.3.5: dados de emissão em uma única consulta; nenhuma gravação fiscal.
 const fiscalEl16035=id=>document.getElementById(id);
 function fiscalCustomer16035(s){
- const cpf=digits(s.clientCpf||s.cpf);
+ const cpf=fiscalDocKey(s.clientCpf||s.cpf);
  if(s.customerId){
   const c=customerById(s.customerId);
   if(!c)return null;
-  if(cpf&&digits(c.cpf)&&cpf!==digits(c.cpf))return null;
+  if(cpf&&fiscalDocKey(c.cpf)&&cpf!==fiscalDocKey(c.cpf))return null;
   return c;
  }
- if(cpf.length===11){const list=(data.customers||[]).filter(c=>digits(c.cpf)===cpf);if(list.length===1)return list[0];}
+ if(validFiscalDoc(cpf,fiscalDocType(cpf))){const list=(data.customers||[]).filter(c=>fiscalDocKey(c.cpf)===cpf);if(list.length===1)return list[0];}
  return null;
 }
 function fiscalSaleRows16035(s){
  const c=fiscalCustomer16035(s),value=v=>String(v??'').trim()||'Não informado';
- const cep=value(c?.cep),cpf=value(s.clientCpf||s.cpf||c?.cpf);
+ const doc=s.clientCpf||s.cpf||c?.cpf||'',pj=doc?fiscalDocType(doc)==='PJ':customerPersonType(c)==='PJ';
  const items=(s.items||[]).map(i=>`${i.quantity}× ${i.name||'Produto sem descrição'} — ${money(i.lineTotal)}`).join('\n');
  const pays=(s.payments||[]).filter(x=>x&&x.method).map(payLabel).join('\n');
  return [
-  ['Nome',value(s.client||c?.name)],['CPF',cpf],
-  ['CEP',cep],['Número do endereço',value(c?.number)],
+  [pj?'Razão social':'Nome',value(s.client||c?.name)],[pj?'CNPJ':'CPF',value(doc)],
+  ...(pj?[['Inscrição estadual (se houver)',value(c?.stateRegistration)]]:[]),
+  ['CEP',value(c?.cep)],['Logradouro',value(c?.street)],['Número do endereço',value(c?.number)],
+  ['Complemento',value(c?.complement)==='Não informado'?'Não cadastrado (opcional)':value(c?.complement)],
+  ['Bairro',value(c?.neighborhood)],['Município',value(c?.city)],['UF',value(c?.state)],
   ['Produto(s)',value(items)],['Valor da venda',money(s.total)],
   ['Modo de pagamento',value(pays)]
  ];
@@ -1235,7 +1247,7 @@ function renderSaleSearch(){
   +`<td class="sale-status"><span class="pill ativa">Ativa</span><br><small>Receita de serviço${s.edited?' · editada':''}</small></td>`
   +`<td><button type="button" class="row-action" data-svc-edit="${esc(s.id)}">Editar</button><button type="button" class="row-action delete" data-svc-delete="${esc(s.id)}">Excluir serviço</button></td></tr>`):(`<tr class="${s.canceled?'row-canceled':''}">`
   +`<td>${esc(dateText(s.date))}<br><small>Venda ${esc(s.id)}</small></td>`
-  +`<td><span class="product-name">${esc(s.client||'Sem cliente')}</span>${s.cpf?`<br><small>CPF ${esc(s.cpf)}</small>`:''}${(()=>{const o=svcBySale.get(String(s.id));return o?`<br><small class="nota-badge com" title="Serviços vinculados exclusivamente a esta venda; contabilizados separadamente">${o.n} ${o.n===1?'serviço':'serviços'} · ${esc(money(o.total))}</small>`:'';})()}</td>`
+  +`<td><span class="product-name">${esc(s.client||'Sem cliente')}</span>${s.cpf?`<br><small> ${fiscalDocType(s.cpf)==='PJ'?'CNPJ':'CPF'} ${esc(s.cpf)}</small>`:''}${(()=>{const o=svcBySale.get(String(s.id));return o?`<br><small class="nota-badge com" title="Serviços vinculados exclusivamente a esta venda; contabilizados separadamente">${o.n} ${o.n===1?'serviço':'serviços'} · ${esc(money(o.total))}</small>`:'';})()}</td>`
   +`<td><ul class="sale-items">${s.items.map(i=>`<li>${i.quantity}× ${esc(i.name)}</li>`).join('')}</ul></td>`
   +`<td class="${s.canceled?'sale-money-canceled':''}">${esc(money(s.total))}</td>`
   +`<td>${s.canceled||!s.profitKnown?'—':esc(money(s.profit))}</td>`
@@ -1583,7 +1595,7 @@ function dueAlertOnEntry16032(){
  function showSetup(){dueAlertClose16032();gate.hidden=false;shell.hidden=true;loginForm.hidden=true;setupForm.hidden=false;showSetupButton.hidden=true;desc.textContent='Crie o usuário ADMIN e uma senha para este navegador.';setupError.textContent='';document.getElementById('ckrSetupUser').focus();}
  showSetupButton.addEventListener('click',()=>{showSetup();});
  function updateExpiryStatus(){const el=document.getElementById('ckrExpiryStatus');if(!el)return;if(!currentUser||currentUser.role==='admin'){el.hidden=true;el.textContent='';return;}const found=users.find(u=>normalized(u.username)===normalized(currentUser.username));if(!found||!found.expiresAt){el.hidden=true;el.textContent='';return;}const remaining=new Date(found.expiresAt).getTime()-Date.now();if(remaining<=0){el.textContent='◷ Acesso expirado';el.hidden=false;el.classList.add('expired');return;}const days=Math.ceil(remaining/(24*60*60*1000));el.textContent='◷ '+days+' '+(days===1?'dia':'dias');el.hidden=false;el.classList.remove('expired');}
- function enter(user){currentUser=user;document.body.dataset.ckrRole=user.role;document.body.dataset.ckrUser=user.username;sessionStorage.setItem(SESSION_KEY,JSON.stringify({username:user.username,role:user.role}));gate.hidden=true;shell.hidden=false;document.getElementById('ckrUserAvatar').textContent=(user.username||'AD').trim().slice(0,2).toUpperCase();manageButton.hidden=user.role!=='admin';if(manageSidebar)manageSidebar.hidden=user.role!=='admin';document.querySelectorAll('[data-panel],[data-go]').forEach(el=>{const target=el.dataset.panel||el.dataset.go;el.hidden=!canAccessPanel(target);});updateExpiryStatus();['cardRestaurar','zonaApagar','avisoRestaurar'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=user.role!=='admin';});{const act=document.querySelector('.panel.active');if(!act||!canAccessPanel(act.id.replace('panel-','')))goTo(hasFullAccess()?'dashboard':USER_PANELS[0]);}renderSaleSearch();dueAlertOnEntry16032();}
+ function enter(user){currentUser=user;document.body.dataset.ckrRole=user.role;document.body.dataset.ckrUser=user.username;sessionStorage.setItem(SESSION_KEY,JSON.stringify({username:user.username,role:user.role}));gate.hidden=true;shell.hidden=false;document.getElementById('ckrUserAvatar').textContent=(user.username||'AD').trim().slice(0,2).toUpperCase();manageButton.hidden=user.role!=='admin';if(manageSidebar)manageSidebar.hidden=user.role!=='admin';document.querySelectorAll('[data-panel],[data-go]').forEach(el=>{const target=el.dataset.panel||el.dataset.go;el.hidden=!canAccessPanel(target);});updateExpiryStatus();['cardRestaurar','zonaApagar','avisoRestaurar'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=user.role!=='admin';});{const act=document.querySelector('.panel.active');if(!act||!canAccessPanel(act.id.replace('panel-','')))goTo(hasFullAccess()?'dashboard':user.role==='motorista'?'logistica1604':USER_PANELS[0]);}renderSaleSearch();dueAlertOnEntry16032();}
  function getValidUser(username,password){
    if(admin&&normalized(username)===normalized(admin.username)&&passOk(admin.password,password)){
      if(!String(admin.password).startsWith('sha256:')){admin={...admin,password:hashPw(password)};try{localStorage.setItem(AUTH_KEY,JSON.stringify(admin));}catch(e){}}
@@ -1593,7 +1605,7 @@ function dueAlertOnEntry16032(){
    if(!found||!passOk(found.password,password))return null;
    if(found.expiresAt && Date.now()>=new Date(found.expiresAt).getTime())return {expired:true,username:found.username};
    if(!String(found.password).startsWith('sha256:')){found.password=hashPw(password);try{saveUsers();}catch(e){}}
-   return {username:found.username,role:found.role==='master'?'master':'usuario'};
+   return {username:found.username,role:found.role==='master'?'master':found.role==='motorista'?'motorista':'usuario'};
  }
  window.ckr157VerifyManager=(username,password)=>{const u=getValidUser(username,password);return u&&!u.expired&&['admin','master'].includes(u.role)?u.username:null;};
  // MC-093: autorização por senha individual; não altera a sessão atual.
@@ -1664,9 +1676,9 @@ function dueAlertOnEntry16032(){
      row.className='users-row';
      const info=document.createElement('div');
      const name=document.createElement('strong');
-     name.textContent=u.username+(u.role==='master'?(u.paymentApprover093?' (MASTER · ADMIN AUTORIZADOR)':' (MASTER)'):'');
+     name.textContent=u.username+(u.role==='master'?(u.paymentApprover093?' (MASTER · ADMIN AUTORIZADOR)':' (MASTER)'):u.role==='motorista'?' (MOTORISTA)':'');
      const meta=document.createElement('small');
-     meta.textContent=(u.role==='master'?'Master • ':'Usuário • ')+(u.expiresAt?((Date.now()>=new Date(u.expiresAt).getTime()?'EXPIRADO em ':'Expira em ')+new Date(u.expiresAt).toLocaleString('pt-BR')):'Prazo não definido');
+     meta.textContent=(u.role==='master'?'Master • ':u.role==='motorista'?'Motorista • ':'Usuário • ')+(u.expiresAt?((Date.now()>=new Date(u.expiresAt).getTime()?'EXPIRADO em ':'Expira em ')+new Date(u.expiresAt).toLocaleString('pt-BR')):'Prazo não definido');
      info.append(name,meta);
 
      const actions=document.createElement('div');
@@ -1746,7 +1758,7 @@ function dueAlertOnEntry16032(){
    document.getElementById('ckrEditTarget').textContent=u.username;
    document.getElementById('ckrEditUsername').value=u.username;
    document.getElementById('ckrEditExpiry').value=toLocalInput(u.expiresAt);
-   document.getElementById('ckrEditRole').value=u.role==='master'?(u.paymentApprover093?'approver093':'master'):'usuario';
+   document.getElementById('ckrEditRole').value=u.role==='master'?(u.paymentApprover093?'approver093':'master'):u.role==='motorista'?'motorista':'usuario';
    document.getElementById('ckrEditError').textContent='';
    editForm.hidden=false;editForm.style.display='grid';
    document.getElementById('ckrEditUsername').focus();
@@ -1766,7 +1778,7 @@ function dueAlertOnEntry16032(){
    const role093=document.getElementById('ckrEditRole').value;
    if(role093==='approver093'&&([admin,...users].filter(Boolean).some(x=>x!==u&&sameStored093(x.password,u.password))||sameStored093(u.password,DEFAULT_ADMIN.password)||sameStored093(u.password,DEFAULT_MASTER.password))){err.textContent='Altere a senha para uma senha individual não padrão antes de habilitar a autorização.';return;}
    const backup={username:u.username,expiresAt:u.expiresAt,role:u.role,paymentApprover093:u.paymentApprover093};
-   u.username=name;u.expiresAt=new Date(exp).toISOString();u.role=role093==='usuario'?'usuario':'master';u.paymentApprover093=role093==='approver093';
+   u.username=name;u.expiresAt=new Date(exp).toISOString();u.role=role093==='motorista'?'motorista':role093==='master'||role093==='approver093'?'master':'usuario';u.paymentApprover093=role093==='approver093';
    try{saveUsers();hideEditUser();renderUsers();toast('Usuário atualizado.');}catch(ex){u.username=backup.username;u.expiresAt=backup.expiresAt;u.role=backup.role;u.paymentApprover093=backup.paymentApprover093;err.textContent='Não foi possível salvar neste navegador.';}
  });
  function openUsers(){
@@ -1789,11 +1801,11 @@ function dueAlertOnEntry16032(){
    if(normalized(username)===normalized(admin.username)||users.some(u=>normalized(u.username)===normalized(username))){err.textContent='Esse nome de usuário já está cadastrado.';return;}
    const days=Number(document.getElementById('ckrNewValidity').value)||182.5;
    const role093=document.getElementById('ckrNewRole').value;if((role093==='approver093'&&(duplicate093(password,username)||passOk(DEFAULT_ADMIN.password,password)||passOk(DEFAULT_MASTER.password,password)))||approvers093().some(u=>passOk(u.password,password))){err.textContent='Use uma senha individual não padrão para autorização.';return;}
-   const created=Date.now(), expiry=new Date(created+days*24*60*60*1000).toISOString();users.push({username,password:hashPw(password),role:role093==='usuario'?'usuario':'master',paymentApprover093:role093==='approver093',createdAt:new Date(created).toISOString(),expiresAt:expiry});
+   const created=Date.now(), expiry=new Date(created+days*24*60*60*1000).toISOString();users.push({username,password:hashPw(password),role:role093==='motorista'?'motorista':role093==='master'||role093==='approver093'?'master':'usuario',paymentApprover093:role093==='approver093',createdAt:new Date(created).toISOString(),expiresAt:expiry});
    try{saveUsers();renderUsers();e.target.reset();toast('Usuário criado. Acesso até '+new Date(expiry).toLocaleDateString('pt-BR')+'.');}catch(ex){users.pop();err.textContent='Não foi possível salvar o usuário neste navegador.';}
  });
  if(!admin||!admin.username||!admin.password){showSetup();}
- else if(sessionStorage.getItem(SESSION_KEY)){try{const sess=JSON.parse(sessionStorage.getItem(SESSION_KEY));let u=null;if(sess.role==='admin'&&normalized(sess.username)===normalized(admin.username))u={username:admin.username,role:'admin'};else{const f=users.find(x=>normalized(x.username)===normalized(sess.username));if(f&&!(f.expiresAt&&Date.now()>=new Date(f.expiresAt).getTime()))u={username:f.username,role:f.role==='master'?'master':'usuario'};}if(u)enter(u);else{sessionStorage.removeItem(SESSION_KEY);showLogin();}}catch(e){showLogin();}}
+ else if(sessionStorage.getItem(SESSION_KEY)){try{const sess=JSON.parse(sessionStorage.getItem(SESSION_KEY));let u=null;if(sess.role==='admin'&&normalized(sess.username)===normalized(admin.username))u={username:admin.username,role:'admin'};else{const f=users.find(x=>normalized(x.username)===normalized(sess.username));if(f&&!(f.expiresAt&&Date.now()>=new Date(f.expiresAt).getTime()))u={username:f.username,role:f.role==='master'?'master':f.role==='motorista'?'motorista':'usuario'};}if(u)enter(u);else{sessionStorage.removeItem(SESSION_KEY);showLogin();}}catch(e){showLogin();}}
  else{showLogin();}
  setupForm.addEventListener('submit',e=>{e.preventDefault();setupError.textContent='';const username=document.getElementById('ckrSetupUser').value.trim(),password=document.getElementById('ckrSetupPassword').value,confirmPassword=document.getElementById('ckrSetupConfirm').value;if(username.length<3){setupError.textContent='O usuário deve ter pelo menos 3 caracteres.';return;}if(password.length<6){setupError.textContent='A senha precisa ter pelo menos 6 caracteres.';return;}if(password!==confirmPassword){setupError.textContent='As senhas não são iguais.';return;}try{localStorage.setItem(AUTH_KEY,JSON.stringify({username,password}));admin={username,password};enter({username,role:'admin'});toast('Administrador criado neste navegador.');}catch(err){setupError.textContent='Não foi possível salvar as credenciais neste navegador.';}});
  // ===== Botão "Mostrar/Ocultar" em todos os campos de senha (útil no celular) =====
