@@ -1,4 +1,4 @@
-/* Conceito release 160.3.5 */
+/* Conceito release 160.4.2 */
 'use strict';
 // Conceito: ENCOMENDAS — venda de produto que ainda não chegou.
 // A encomenda guarda cliente + itens + desconto + o que o cliente já pagou (sinal ou valor total),
@@ -25,7 +25,17 @@ function ready(o){
 }
 
 // v159.1.3: reconciliação de identidade de encomenda sem reimportar ou movimentar estoque.
-function dims1584(p){const k=commercialIdentity(p).key;return k.startsWith('g:')?k.split(':').at(-1):'';}
+// v160.3.6: cadastro provisório legado com altura de três dígitos (023×198×158).
+// Fallback restrito ao padrão inequívoco altura × comprimento × largura em cm.
+function dims1584(p){
+ const k=commercialIdentity(p).key;
+ if(k.startsWith('g:'))return k.split(':').at(-1);
+ if(!/^CON-/i.test(p.code||''))return '';
+ const m=/^(.*?)(?:\s|^)(0\d{2})\s*[X×]\s*(\d{3})\s*[X×]\s*(\d{2,3})\s*$/i.exec(String(p.name||'').trim());
+ if(!m||!m[1].trim())return '';
+ const h=Number(m[2]),l=Number(m[3]),w=Number(m[4]);
+ return h>0&&h<=80&&l>=100&&l<=250&&w>=40&&w<=230?[w,l,h].join('x'):'';
+}
 function compatible1584(a,b){return !!a&&!!b&&!!dims1584(a)&&dims1584(a)===dims1584(b);}
 function xmlEntries1584(db,pid){return (db.movements||[]).filter(m=>m.productId===pid&&m.type==='entrada'&&!m.canceled&&m.xmlKey&&(db.xmlImports||[]).some(n=>n.key===m.xmlKey));}
 function candidates1584(db,o,it){const a=db.products.find(p=>p.id===it.productId);if(!a)return [];return db.products.filter(b=>b.id!==a.id&&!/^CON-/i.test(b.code||'')&&compatible1584(a,b)&&Number(b.stock)>0&&xmlEntries1584(db,b.id).length).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));}
@@ -36,7 +46,7 @@ function applyLinks1584(db,oid,choices,why,by,at,factoryId=''){
  const items=o.items.map(x=>({...x})),log=[];for(const c of choices){const i=items[c.index],a=i&&db.products.find(p=>p.id===i.productId),b=db.products.find(p=>p.id===c.target);if(!a||!b||!/^CON-/i.test(a.code||'')||Number(a.stock)!==0||a.id===b.id||!candidates1584(db,o,i).some(p=>p.id===b.id))throw Error('Vínculo não elegível: '+(i?.name||'item')+'. Confira código provisório, dimensões e XML.');
  const m=xmlEntries1584(db,b.id);log.push({index:c.index,original:{...i},from:a.id,to:b.id,fromCode:a.code,toCode:b.code,xmlKeys:[...new Set(m.map(x=>x.xmlKey))],nf:[...new Set(m.map(x=>x.nfNumber))]});i.productId=b.id; // nome contratado e preço permanecem intactos
  }
- const need={};for(const i of items)need[i.productId]=(need[i.productId]||0)+Number(i.quantity);for(const pid of new Set(log.map(x=>x.to))){const b=db.products.find(p=>p.id===pid),other=(db.preorders||[]).filter(x=>x.id!==o.id&&x.status==='aberta').flatMap(x=>x.items||[]).filter(x=>x.productId===pid).reduce((n,x)=>n+Number(x.quantity),0);if(!Number.isInteger(need[pid])||need[pid]<1||Number(b.stock)-other<need[pid])throw Error('Estoque livre insuficiente ou reservado para outra encomenda: '+b.name);}
+ const need={};for(const i of items)need[i.productId]=(need[i.productId]||0)+Number(i.quantity);for(const pid of new Set(log.map(x=>x.to))){const b=db.products.find(p=>p.id===pid),other=(db.preorders||[]).filter(x=>x.id!==o.id&&x.status==='aberta').flatMap(x=>x.items||[]).filter(x=>x.productId===pid).reduce((n,x)=>n+Number(x.quantity),0);if(!Number.isInteger(need[pid])||need[pid]<1||Number(b.stock)-other-Number(window.ckrLoans15912?.reserved(db,pid)||0)<need[pid])throw Error('Estoque livre insuficiente ou reservado para outra encomenda: '+b.name);}
  if(factoryId&&!(db.factoryOrders||[]).some(x=>x.id===factoryId))throw Error('Pedido à fábrica não localizado.');
  o.items=items;o.identityAudit1584=[...(o.identityAudit1584||[]),{at,by,why:String(why).trim(),factoryId,links:log}];return o;
 }
@@ -341,5 +351,8 @@ window.ckrEncomendaEdit=function(eid){
 // ---------- integração ----------
 const baseRenderAll=window.renderAll;
 window.renderAll=function(){baseRenderAll();render();try{sync(true);}catch(_){}};
+// Atualiza as ações da encomenda quando a sessão troca de perfil, inclusive
+// quando o módulo renderizou inicialmente antes da autenticação.
+new MutationObserver(()=>render()).observe(document.body,{attributes:true,attributeFilter:['data-ckr-role']});
 render();sync(true);
 })();
