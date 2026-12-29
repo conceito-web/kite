@@ -1,3 +1,4 @@
+/* Conceito release 160.4.2 */
 'use strict';
 // Conceito - Backup integral v1. Somente os procedimentos explícitos de exportação e restauração escrevem no navegador.
 // O backup ZIP exige todos os XML referenciados, inclui fotos e passa por verificação CRC32 antes de restaurar.
@@ -23,6 +24,7 @@
   if(d.cashConfig.start&&!/^\d{4}-\d{2}-\d{2}$/.test(d.cashConfig.start))throw Error('Data de corte inválida');
   window.ckr1582Validate?.(d);
   window.ckrLoans15912?.validate(d);
+  if(d.settings.logistica1604){if(!window.ckrLogistica1604)throw Error('Módulo logístico não carregado; backup não validado.');window.ckrLogistica1604.validate(window.ckrLogistica1604.state(d));}
   return d;
  }
  const crcTable=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0;}return t;})();
