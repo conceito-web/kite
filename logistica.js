@@ -1,4 +1,4 @@
-/* Conceito release 160.5.3.1 — Gestão logística; dados locais, sem lançamento financeiro automático. */
+/* Conceito release 160.5.3.2 — Gestão logística; dados locais, sem lançamento financeiro automático. */
 (function (W) {
 'use strict';
 const KEY='logistica1604', ZONE='America/Fortaleza', ARR=['vehicles','fuel','trips','costs','readings','events'];
