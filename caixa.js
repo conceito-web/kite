@@ -1,4 +1,4 @@
-/* Conceito release 160.5.3.4 */
+/* Conceito release 160.5.3.5 */
 'use strict';
 // REGRAS: Dinheiro → "Dinheiro físico" · Pix → "Nubank" · Cartão FÁBRICA → 40% (100% − crédito) no "BLU" na hora ·
 // Cartão LOJA (crédito, link Blu e débito) → valor líquido (já sem taxa) dividido nas parcelas; cada parcela fica na "Agenda BLU"
@@ -310,7 +310,7 @@ function renderCard(S){
  }
  function get(k){return row(ACCS.find(a=>a.k===k));}
  const fs=fabSaldo(),pos=window.ckr1584PartnerPosition?.();
- $('cxContas').innerHTML=`<h3 class="ux53-cash-section">Contas operacionais · ${signed(oper)}</h3>${get('nubank')}${get('blu')}${get('dinheiro')}<h3 class="ux53-cash-section">Agenda e reserva</h3>${get('agenda')}${get('reserva')}<h3 class="ux53-cash-section">Recursos fora do caixa</h3><details class="ux53-cash-row" data-ux53-account="fabrica" ${opened.has('fabrica')?'open':''}><summary><b>Crédito com a fábrica</b><strong>${signed(fs)}</strong></summary><small>Não compõe o saldo de caixa.</small><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="ajustefab">Editar saldo</button><button type="button" class="row-action" data-cx="extratofab">Extrato</button></div></details>${S.lockFab>0.004?`<div class="ux53-cash-warning">⚠ ${money(S.lockFab)} bloqueados por encomenda <button type="button" class="row-action" data-cx="lockfab">Detalhes</button></div>`:''}${pos&&hasFullAccess()?`<div class="ux53-cash-row" data-ux53-account="socios"><b>Prestação de contas dos sócios</b><p>A recuperar: <b>${money(pos.receivable)}</b> · A reembolsar: <b>${money(pos.payable)}</b></p></div>`:''}`;
+ $('cxContas').innerHTML=`<h3 class="ux53-cash-section">Contas operacionais · ${signed(oper)}</h3>${get('nubank')}${get('blu')}${get('dinheiro')}<h3 class="ux53-cash-section">Agenda e reserva</h3>${get('agenda')}${get('reserva')}<h3 class="ux53-cash-section">Recursos fora do caixa</h3><details class="ux53-cash-row" data-ux53-account="fabrica" ${opened.has('fabrica')?'open':''}><summary><b>Crédito com a fábrica</b><strong>${signed(fs)}</strong></summary><small>Não compõe o saldo de caixa.</small><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="ajustefab">Editar saldo</button><button type="button" class="row-action" data-cx="extratofab">Extrato</button></div></details>${S.lockFab>0.004?`<div class="ux53-cash-warning">⚠ ${money(S.lockFab)} bloqueados por encomenda <button type="button" class="row-action" data-cx="lockfab">Detalhes</button></div>`:''}${pos&&hasFullAccess()?`<div class="ux53-cash-row" data-ux53-account="socios"><b>Prestação de contas dos sócios</b><p>A recuperar: <b>${money(pos.receivable)}</b> · A reembolsar: <b>${money(pos.payable)}</b></p><button type="button" class="row-action" data-cx-partners535>Consultar sócios</button></div>`:''}`;
  const fabPct=100-getSettings().factoryCreditPct;
  $('cxNota').innerHTML=`<details class="ux53-settings" ${configOpen?'open':''}><summary>Configurações e regras do caixa</summary><b>BLU:</b> cartão fábrica entra na hora com ${fabPct.toLocaleString('pt-BR',{maximumFractionDigits:2})}% do valor (o resto vira crédito com a fábrica); cartão loja entra já sem a taxa, parcela por parcela, na data de entrada (veja a Agenda BLU abaixo). <b>Dinheiro físico:</b> vendas pagas em dinheiro. <b>Encomendas:</b> seguem as mesmas regras de recebimento das vendas; cartão fábrica reconhecido imediatamente, cartão loja conforme vencimento das parcelas. A entrega é que baixa o estoque. <b>Pix:</b> entra com o valor cheio na conta escolhida abaixo. Despesas pagas saem da conta escolhida em "Saiu de qual conta?". <label class="field" style="margin-top:10px">Pix entra em qual conta?<select id="cxPixAcc">${ACCS.filter(a=>a.k!=='reserva').map(a=>`<option value="${a.k}"${a.k===S.pa?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label> <label class="field" style="margin-top:10px">Contar vendas a partir de<input type="date" id="cxStart" value="${esc(conf().start||'')}"></label></details>`;
 }
@@ -798,6 +798,7 @@ function openCashView534(id){
  el.hidden=false;window.ckrUIReveal?.(el);el.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function onCardClick(ev){
+ if(ev.target.closest('[data-cx-partners535]')){window.ckr535OpenPartners?.();return;}
  const b=ev.target.closest('[data-cx]');if(!b)return;
  const k=b.dataset.acc;
  if(b.dataset.cx==='agenda534'){openCashView534('cxAgenda');return;}
