@@ -1,4 +1,4 @@
-/* Conceito release 160.5.3 */
+/* Conceito release 160.5.3.1 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -426,7 +426,7 @@ let editingCustomerId = null;
 function customerById(cid){return (data.customers||[]).find(c=>c.id===cid);}
 function digits(v){return String(v||'').replace(/\D/g,'');}
 function maskCpf(v){const d=digits(v).slice(0,11);return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4');}
-// v160.5.3: documento fiscal genérico, preservando os campos históricos cpf/clientCpf.
+// v160.5.3.1: documento fiscal genérico, preservando os campos históricos cpf/clientCpf.
 function fiscalDocKey(v){return String(v??'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function validFiscalDoc(v,type){const d=fiscalDocKey(v);return type==='PJ'?/^[A-Z0-9]{12}[0-9]{2}$/.test(d):/^\d{11}$/.test(d);}
 function fiscalDocType(v){return validFiscalDoc(v,'PJ')?'PJ':'PF';}
