@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • v156</title>
-  <meta name="conceito-version" content="160.5.3.7">
+  <meta name="conceito-version" content="160.5.3.9">
   <link rel="stylesheet" href="style.css?v=159.1.3">
 <style id="conceito-alert-style-v112-2">
 
@@ -109,6 +109,28 @@
   #panel-dashboard #execAlertRows .exec-alert-ui-entry :is(button,a) {min-width:54px;padding:7px 9px !important;}
 }
 
+/* DRE — visual only, no horizontal scrolling in analytical groups. */
+#a153Analytic{min-width:0;max-width:100%;box-sizing:border-box}
+#a153Analytic .dre539-group{min-width:0;max-width:100%;margin:8px 0;padding:0;border:1px solid #e1e6ee;border-radius:10px;overflow:hidden;background:#fff}
+#a153Analytic .dre539-group>summary,#a153Analytic .dre539-breakdown>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;cursor:pointer;padding:12px;font-weight:650;color:#20314a;list-style:none;min-width:0}
+#a153Analytic summary::-webkit-details-marker,#panel-dre .dre539-notes>summary::-webkit-details-marker{display:none}
+#a153Analytic summary>span{min-width:0;overflow-wrap:anywhere}
+#a153Analytic summary>span:before{content:'▸ ';color:#566a84}
+#a153Analytic details[open]>summary>span:before{content:'▾ '}
+#a153Analytic .dre539-rows{padding:0 12px 8px;min-width:0}
+#a153Analytic .dre539-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px;padding:9px 0;border-top:1px solid #edf0f4;min-width:0}
+#a153Analytic .dre539-line>span{overflow-wrap:anywhere;min-width:0;color:#405269}
+#a153Analytic strong{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-size:inherit}
+#a153Analytic .dre539-breakdown{margin:0;padding:0;border:0;border-top:1px solid #edf0f4;border-radius:0;min-width:0}
+#a153Analytic .dre539-breakdown>summary{padding:9px 0;font-weight:500}
+#a153Analytic .dre539-breakdown>div{padding-left:12px;font-size:.85em}
+#panel-dre .dre539-notes{margin:10px 0 16px;padding:10px 14px;background:#fff;border:1px solid #e1e6ee;border-radius:10px}
+#panel-dre .dre539-notes>summary{font-weight:650;cursor:pointer;color:#405269;padding:4px 0}
+#panel-dre .dre539-notes .dre-avisos{margin-top:8px;color:#50627a}
+#panel-dre .dre539-alerts{padding:10px 14px;margin:10px 0;background:#f7f8fa;border:1px solid #e1e6ee;border-radius:10px;color:#405269}
+#panel-dre .dre539-alerts p{margin:6px 0;overflow-wrap:anywhere}
+#panel-dre #dreAvisos [hidden],#panel-dre .dre539-alerts[hidden]{display:none!important}
+@media(max-width:760px){#a153Analytic .dre539-group>summary{padding:10px;font-size:.87rem}#a153Analytic .dre539-rows{padding:0 10px 6px}#a153Analytic .dre539-line,#a153Analytic .dre539-breakdown>summary{font-size:.84rem}#a153Analytic .dre539-breakdown>div{padding-left:8px}#panel-dre .dre539-alerts,#panel-dre .dre539-notes{font-size:.83rem}}
 </style>
 
 <style id="v127-compare-precos">
@@ -504,7 +526,7 @@
 @media(max-width:600px){.ux53-month{gap:4px}.ux53-month .button{padding:8px}.ux53-more-list{left:0;right:auto}.ux53-pay{grid-template-columns:minmax(0,1fr) auto!important}.ux53-pay .pg-vbox{grid-column:1;grid-row:2}.ux53-pay .ux53-method{grid-row:3}.ux53-pay .pg-rm{grid-column:2;grid-row:2}.ux53-obligations{gap:6px}.ux53-obligation{padding:10px}.ux53-obligation strong{font-size:1.2rem}}
 </style>
 <style>
-/* 160.5.3.7 — contraste semântico e densidade; restrito ao Financeiro */
+/* 160.5.3.9 — contraste semântico e densidade; restrito ao Financeiro */
 #panel-financeiro #finPeriod53{padding:6px 10px;margin:0 0 8px;min-height:0}
 #panel-financeiro .ux53-month{display:flex;align-items:center;justify-content:center;gap:6px;max-width:560px;margin:0 auto;padding:0}
 #panel-financeiro .ux53-month b{flex:1 1 auto;min-width:0;max-width:290px;text-transform:none;text-align:center;font-size:clamp(.82rem,2.7vw,1rem);line-height:1.25;overflow-wrap:anywhere}
@@ -761,6 +783,22 @@
  #panel-financeiro #cxCard .cx534-head-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0;gap:6px;align-items:stretch;justify-content:stretch}
  #panel-financeiro #cxCard .cx534-head-actions>.button{width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px;padding:8px 5px;margin:0;font-size:.82rem;text-align:center;white-space:normal;justify-content:center}
 }
+</style>
+<style id="ux538PeopleHistory">
+#c1605People .p538-record{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:10px 0;border-bottom:1px solid #e7ecf2;min-width:0;max-width:100%;box-sizing:border-box}
+#c1605People .p538-record-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;min-width:0}
+#c1605People .p538-record-head>b{min-width:0;flex:1 1 120px;overflow-wrap:anywhere}
+#c1605People .p538-record-head>strong{font-size:.95rem;white-space:nowrap;max-width:100%}
+#c1605People .p538-detail{font-size:.82rem;color:#596b7d;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+#c1605People .p538-breakdown{display:grid;gap:4px;margin:0;min-width:0}
+#c1605People .p538-breakdown>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid #edf0f4;min-width:0}
+#c1605People .p538-breakdown dt{margin:0;min-width:0}
+#c1605People .p538-breakdown dd{margin:0;font-weight:650;color:#263d57;white-space:nowrap;text-align:right}
+#c1605People .p538-action{display:flex;justify-content:flex-end;min-width:0;max-width:100%}
+#c1605People .p538-action>.button{width:auto!important;max-width:100%;min-width:0;box-sizing:border-box;justify-content:center;white-space:normal;word-break:normal;overflow-wrap:normal;font-size:.78rem;min-height:40px;padding:7px 12px;margin:0}
+#c1605People .p538-history{grid-template-columns:minmax(0,1fr);gap:8px}
+#c1605People .p538-history h3{font-size:1rem;margin:6px 0 0}
+@media(max-width:760px){#c1605People .p538-record{padding:8px 0}#c1605People .p538-action>.button{min-height:44px}#c1605People .p538-record-head>b{font-size:.88rem}}
 </style>
 </head>
 <body>
@@ -1942,7 +1980,7 @@
             <div class="table-wrap"><table class="dre-table"><thead><tr><th>DESCRIÇÃO</th><th>VALOR</th><th>% DA RECEITA BRUTA</th></tr></thead><tbody id="dreCorpo"></tbody></table></div>
           </section>
 
-          <div class="notice"><span class="notice-icon">i</span><div id="dreAvisos" class="dre-avisos"></div></div>
+          <div id="dre539Alerts" class="dre539-alerts" role="status" hidden></div><details class="dre539-notes"><summary>Notas da DRE<span id="dre539NotesCount"></span></summary><div id="dreAvisos" class="dre-avisos"></div></details>
 
           <section class="surface list-surface">
             <div class="surface-heading responsive-heading"><div><h2>Despesas do período e linha da DRE</h2><p id="dreDespResumo"></p></div></div>
@@ -2244,7 +2282,7 @@
           </section>
         </section>
 
-        <footer class="footer"><span>© Conceito Gestão • v160.5.3.7</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
+        <footer class="footer"><span>© Conceito Gestão • v160.5.3.9</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
       </div>
     </main>
   </div>
@@ -2295,7 +2333,7 @@
   <button type="button" class="button button-primary" id="dueEntryContinue16032" autofocus>Continuar</button>
  </div>
 </dialog>
-<script src="app.js?v=160.5.3.7"></script>
+<script src="app.js?v=160.5.3.9"></script>
 <script src="retificacao093.js?v=159.1.3"></script>
 <script id="ckrSociosInline15831">
 /* Conceito release 159.1.3 — MC-065: prestação de contas eventual. */
@@ -2349,7 +2387,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 </script>
   <script src="modulos.js?v=159.1.3"></script>
-  <script src="encomendas.js?v=160.5.3.7"></script>
+  <script src="encomendas.js?v=160.5.3.9"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -2366,7 +2404,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=160.5.3.7"></script>
+<script src="despesas.js?v=160.5.3.9"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -2737,7 +2775,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=160.5.3.7"></script>
+  <script src="caixa.js?v=160.5.3.9"></script>
   <script src="impostos.js?v=159.1.3"></script>
   <script src="dre.js?v=159.1.3"></script>
   <script src="fluxo.js?v=159.1.3"></script>
@@ -3162,7 +3200,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
   </script>
 
-<script src="backup_seguro.js?v=160.5.3.7"></script>
+<script src="backup_seguro.js?v=160.5.3.9"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -3619,8 +3657,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="estoque_estrategico.js?v=159.1.3"></script>
 <script src="reserva.js?v=159.1.3"></script>
 <script src="servicos.js?v=159.1.3"></script>
-<script src="contas153.js?v=160.5.3.7"></script>
-<script src="interface.js?v=160.5.3.7"></script>
+<script src="contas153.js?v=160.5.3.9"></script>
+<script src="interface.js?v=160.5.3.9"></script>
 <dialog id="g157Auth" class="ckr-client-dialog"><h2>Autorização gerencial</h2><p>O gestor deve confirmar suas credenciais. A negociação permanece em andamento.</p><form id="g157AuthForm"><input id="g157AuthUser" type="hidden"><label class="field">Senha individual do administrador<input id="g157AuthPassword" type="password" autocomplete="current-password"></label><button type="button" id="g157AuthReveal" class="button button-light">Identificar gestor</button><p id="g157AuthError" role="alert"></p><p id="g157AuthDetails" hidden></p><label class="field">Justificativa<input id="g157AuthWhy" maxlength="250" required></label><div class="form-actions"><button type="button" id="g157AuthCancel" class="button button-light">Cancelar</button><button type="submit" id="g157AuthConfirm" class="button button-primary" disabled>Autorizar condição</button></div></form></dialog><script id="ckrGovernancaInline1572">
 /* Conceito release 159.1.3 */
 (function(root){'use strict';
@@ -4057,7 +4095,7 @@ root.dataset.loanReady='true';W.ckrLoans15912Render=safeRender;safeRender();
 
 }catch(e){console.error("Empréstimos: inicialização",e);const s=document.getElementById("loan15912LoadStatus");if(s){s.textContent="Falha ao iniciar o controle de empréstimos. Confira a atualização; não apague os dados. "+(e.message||"");s.classList.add("loan15912-load-error");s.setAttribute("role","alert");}}
 </script>
-<script src="versao1556.js?v=160.5.3.7"></script>
+<script src="versao1556.js?v=160.5.3.9"></script>
 <script id="ckrLinks1574">(()=>{const $=id=>document.getElementById(id),d=$('g1574Links');if(!d)return;const links=()=>data.settings?.complementLinks1574||{};function render(){if(!hasFullAccess())return;const gs=commercialGroups(freeStock,true);for(const k of ['g1574Main','g1574Comp']){const el=$(k),old=el.value;el.replaceChildren(new Option('Selecione',''),...gs.map(g=>new Option(g.name,g.id)));el.value=old;}const list=$('g1574LinkList');list.replaceChildren();for(const [key,ids] of Object.entries(links()))for(const target of ids){const line=document.createElement('p'),b=document.createElement('button');line.textContent=(commercialFind(key)?.name||key)+' → '+(commercialFind(target)?.name||target)+' ';b.type='button';b.className='button button-light';b.textContent='Remover';b.onclick=()=>persist(key,target,false);line.append(b);list.append(line);}}function persist(key,target,add){if(!hasFullAccess()||!key||!target||key===target)return toast('Selecione dois produtos diferentes.',true);if(add&&(!commercialFind(key)||!commercialFind(target)))return toast('Produto indisponível.',true);if(add&&!confirm('Confirma que o complemento é adequado ao produto principal? Medidas incompatíveis continuarão excluídas.'))return;const old=data.settings,all={...links()},set=new Set(all[key]||[]);if(add)set.add(target);else set.delete(target);if(set.size)all[key]=[...set];else delete all[key];data.settings={...old,complementLinks1574:all};if(!saveData()){data.settings=old;return;}render();window.ckr1574RefreshComplements?.();toast(add?'Vínculo registrado.':'Vínculo removido.');}d.addEventListener('toggle',()=>{if(d.open)render();});$('g1574LinkSave').onclick=()=>persist($('g1574Main').value,$('g1574Comp').value,true);})();</script><dialog id="f1583Dialog" class="q154-preview" style="width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px"><form id="f1583Form" class="form-stack"><h2 id="f1583Title"></h2><p id="f1583History"></p><details><summary>Dados fiscais dos XMLs de compra</summary><p>Não copiar CFOP ou CST/CSOSN do fornecedor para a venda. Use identificação somente após conferência.</p><button type="button" class="button button-light" id="f1583Xml">Buscar XMLs</button><div id="f1583Evidence"></div></details><h3>01 · Identificação da mercadoria</h3><div class="f1591-fields"><label class="field">NCM (8 dígitos)<input id="f1583_ncm" autocomplete="off"></label><label class="field">CEST (se aplicável)<input id="f1583_cest" autocomplete="off"></label><label class="field">Origem da mercadoria (0 a 8)<input id="f1583_origin" autocomplete="off"></label><label class="field">Unidade comercial<input id="f1583_unit" autocomplete="off"></label></div><h3>02 · ICMS — operações de saída</h3><div class="f1591-fields"><label class="field">CFOP de saída interna<input id="f1583_cfop" autocomplete="off"></label><label class="field">CSOSN — saída interna<select id="f1583_csosn"></select></label><label class="field">CFOP de saída interestadual (opcional)<input id="f1583_cfopInter" autocomplete="off"></label><label class="field">CSOSN — saída interestadual (opcional)<select id="f1583_csosnInter"></select></label></div><h3>03 · PIS e COFINS</h3><div class="f1591-fields"><label class="field">CST PIS (opcional)<input id="f1583_pis" autocomplete="off"></label><label class="field">CST COFINS (opcional)<input id="f1583_cofins" autocomplete="off"></label></div><h3>04 · IBS e CBS</h3><div class="f1591-fields"><label class="field">CST IBS/CBS (opcional)<input id="f1583_cstIbs" autocomplete="off"></label><label class="field">cClassTrib (opcional)<input id="f1583_classTrib" autocomplete="off"></label></div><h3>05 · Evidências e revisão</h3><div class="f1591-fields"><label class="field">Fonte / fundamento da revisão<input id="f1583_basis" autocomplete="off"></label><label class="field">Observações<input id="f1583_note" autocomplete="off"></label></div><label><input type="checkbox" id="f1583Approve"> Marcar como revisado (confirmação manual da classificação e tributação)</label><div id="f1591Auth" hidden><label class="field">Senha individual do administrador<input type="password" id="f1591Password" autocomplete="off"></label></div><p>Se não marcado, salva como rascunho. O sistema verifica formatos, não a correção tributária. Regras interestaduais e reforma tributária exigem revisão específica.</p><div><button class="button button-light" type="button" id="f1583Close">Cancelar</button> <button class="button button-primary" type="submit">Salvar cadastro</button></div></form></dialog>
 <dialog id="f1591FamilyDialog" class="q154-preview f1591-dialog"><form id="f1591FamilyForm" class="form-stack"><h2>Revisão fiscal por família</h2><p>Selecione um produto revisado e variantes do mesmo modelo. Apenas NCM e CEST serão sugeridos; origem e unidade somente quando houver XML concordante. Não copia tributação de saída nem aprova cadastros.</p><label class="field">Cadastro de referência<select id="f1591FamilySource"></select></label><div id="f1591FamilyTargets"></div><label><input type="checkbox" id="f1591FamilyConfirm"> Conferi a equivalência material e fiscal das variantes selecionadas.</label><label class="field">Justificativa<textarea id="f1591FamilyWhy" rows="2" required></textarea></label><label class="field">Senha individual do administrador<input id="f1591FamilyPassword" type="password" autocomplete="off" required></label><div class="f1591-actions"><button type="button" id="f1591FamilyClose" class="button button-light">Cancelar</button><button type="submit" class="button button-primary">Criar rascunhos</button></div></form></dialog><style>.f1591-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f1591-fields>*{min-width:0}.f1591-fields input,.f1591-fields select{max-width:100%;min-width:0}.f1591-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.f1591-code{padding:8px 0;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-code small,.f1591-target small{display:block;color:#65748c}.f1591-dialog{width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px;box-sizing:border-box}.f1591-target{display:flex;align-items:flex-start;gap:10px;padding:9px;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-target input{width:auto;flex:0 0 auto}#f1583Dialog h3{font-size:15px;margin:8px 0 0;color:#173550}#f1583Dialog{box-sizing:border-box}#f1591FamilyTargets{max-height:320px;overflow:auto}@media(max-width:600px){.f1591-fields{grid-template-columns:minmax(0,1fr)}.f1591-actions>*{flex:1 1 auto}#f1583Dialog,.f1591-dialog{width:94vw;max-width:94vw;padding:12px}}</style><script src="fiscal1583.js?v=159.1.3"></script><script src="governanca159.js?v=159.1.3"></script>
 <script id="ckrAnalyticsInline160">
@@ -4488,7 +4526,7 @@ W.ckrPeople1603={calcBonus,calcDistribution,cost};if(document.readyState==='load
  <div class="log-flex"><h2 id="log1604DialogTitle"></h2><button type="button" class="button button-light" data-log="close" aria-label="Fechar">×</button></div>
  <form id="log1604DialogForm" autocomplete="off"></form>
 </dialog>
-<script src="logistica.js?v=160.5.3.7"></script>
-<script src="controladoria1605.js?v=160.5.3.7"></script>
+<script src="logistica.js?v=160.5.3.9"></script>
+<script src="controladoria1605.js?v=160.5.3.9"></script>
 </body>
 </html>
