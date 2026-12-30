@@ -1,4 +1,4 @@
-/* Conceito release 159.1.3 */
+/* Conceito release 160.6.0 */
 'use strict';
 // Conceito: recibos, histórico de sessões, importação de XML e exportação para o contador.
 // Usa as funções e dados do app.js (data, money, saveData, recordMovement, getSales...).
@@ -9,7 +9,7 @@ const byName=(a,b)=>a.name.localeCompare(b.name,'pt-BR');
 const sessions=()=>data.cashSessions||(data.cashSessions=[]);
 const imports=()=>data.xmlImports||(data.xmlImports=[]);
 const openSession=()=>sessions().find(s=>!s.closedAt);
-let xmlNotes=[];
+let xmlNotes=[],xmlBusy=false,xmlGeneration=0;
 const EMAIL_KEY='ckr_contador_email';
 // ---- Fotos do cadastro de produtos ----
 // Ficam no IndexedDB do navegador (limite bem maior que o localStorage) e entram no backup (campo productPhotos).
@@ -152,7 +152,11 @@ function parseNfe(text){
  rateio.total=r2(rateio.frete+rateio.seg+rateio.outro);
  const weights=items.some(i=>i.base>0)?items.map(i=>i.base):items.map(i=>i.qty),shares=allocateCents(rateio.total,weights);
  items.forEach((i,k)=>{i.share=shares[k];i.costRateio=i.qty?r2((i.base+i.frete+i.seg+i.outro+i.share)/i.qty):0;});
- return {key,number:g(ide,'nNF'),serie:g(ide,'serie'),date:g(ide,'dhEmi')||g(ide,'dEmi'),supplier:g(emit,'xNome')||g(emit,'xFant'),cnpj:g(emit,'CNPJ')||g(emit,'CPF'),total:Number(g(inf,'vNF'))||0,items,rateio};
+ const cobr=inf.getElementsByTagNameNS('*','cobr')[0],prot=doc.getElementsByTagNameNS('*','infProt')[0],refs=[...new Set([...inf.getElementsByTagNameNS('*','xPed')].map(x=>x.textContent.trim()).filter(Boolean))];
+ const hint=g(inf,'infCpl').match(/Pedido\s+n[ºo.]?\s*[: ]\s*([A-Za-z0-9][A-Za-z0-9.\/-]*)/i);
+ const duplicates=[...(cobr?.getElementsByTagNameNS('*','dup')||[])].map(d=>({ref:g(d,'nDup'),dueDate:g(d,'dVenc'),amount:Number(g(d,'vDup'))}));
+ const pay=[...inf.getElementsByTagNameNS('*','detPag')].map(d=>({type:g(d,'tPag'),amount:Number(g(d,'vPag')),indicator:g(d,'indPag')}));
+ return {key,number:g(ide,'nNF'),serie:g(ide,'serie'),date:g(ide,'dhEmi')||g(ide,'dEmi'),supplier:g(emit,'xNome')||g(emit,'xFant'),cnpj:g(emit,'CNPJ')||g(emit,'CPF'),total:Number(g(inf,'vNF'))||0,items,rateio,protocol:g(prot,'cStat'),environment:g(ide,'tpAmb'),protocolKey:g(prot,'chNFe'),operation:g(ide,'tpNF'),purpose:g(ide,'finNFe'),orderReference:refs.length===1?refs[0]:!refs.length&&hint?hint[1]:'',duplicates,pay};
 }
 // ---- vínculos lembrados (fornecedor + código/EAN/nome do item da nota -> produto do Conceito) ----
 const links=()=>data.productLinks||(data.productLinks={});
@@ -165,7 +169,7 @@ const margin=()=>parsePercentInput($('xmlMargem').value);
 bindMoneyMask($('xmlMargem')); // 0,00: os dígitos entram pela direita, como no resto do sistema (sem teto de 100%)
 $('xmlMargem').placeholder='0,00';
 // só libera "Confirmar entrada no estoque" com a margem preenchida
-const margemOk=()=>!!$('xmlMargem').value.trim();
+const margemOk=()=>![...document.querySelectorAll('#xmlRevisao .xml-act')].some(x=>x.value==='')||!!$('xmlMargem').value.trim();
 function syncMargem(){const b=$('xmlConfirmar');b.disabled=!margemOk();b.title=margemOk()?'':'Preencha a margem para produtos novos (%) para confirmar.';}
 $('xmlMargem').addEventListener('input',syncMargem);$('xmlMargem').addEventListener('money-mask-updated',syncMargem);$('xmlMargem').addEventListener('blur',syncMargem);syncMargem();
 // Preço de venda sugerido = (custo unitário + IPI unitário) × (1 + margem). O IPI vem do XML (vIPI do item ÷ quantidade) e pode ser ajustado na linha.
@@ -188,16 +192,110 @@ function applyRateio(){
  });
  document.querySelectorAll('.xml-rateio-note').forEach(p=>{const t=xmlNotes[+p.dataset.ni].rateio.total;p.hidden=!(t>0);p.textContent=t>0?(on?`Frete/despesas de ${money(t)} cobrados no total da nota foram rateados entre os itens, proporcional ao valor de cada um.`:`Atenção: ${money(t)} de frete/despesas cobrados no total da nota NÃO entraram no custo dos itens.`):'';});
 }
+// v160.6 — review-only financial integration, never posts payments.
+const rcC=v=>Math.round(Number(v)*100);
+const rcDate=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return false;const d=new Date(v+'T00:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===v;};
+const rcDay=n=>String(n.date||'').slice(0,10),rcNorm=v=>fold(String(v||'')).replace(/[^a-z0-9]+/g,' ').trim();
+function rcSupplier(n,o){
+ const a=String(n.cnpj||'').replace(/\D/g,''),b=String(o.supplierCnpj||'').replace(/\D/g,'');
+ if(a&&b)return a===b;
+ const x=rcNorm(n.supplier),y=rcNorm(o.supplier);
+ return !!x&&!!y&&(x===y||(y.length>=4&&x.startsWith(y+' '))||(x.length>=4&&y.startsWith(x+' ')));
+}
+function rcIssue(n){
+ if(!/^\d{44}$/.test(n.key)||n.protocol!=='100'||n.environment!=='1'||n.protocolKey!==n.key||n.operation!=='1'||n.purpose!=='1'||!rcDate(rcDay(n))||!n.supplier||!n.cnpj)return 'Financeiro automático exige NF-e normal com protocolo e chave compatíveis.';
+ if(!n.duplicates.length)return 'O XML não contém duplicatas.';
+ if(!n.pay.length||n.pay.some(p=>p.type!=='15'||p.indicator==='0'||!Number.isFinite(p.amount)||p.amount<=0))return 'A integração está restrita a notas integralmente pagáveis por boleto a prazo. Outras formas exigem revisão manual.';
+ if(!Number.isSafeInteger(rcC(n.total))||n.total<=0||n.duplicates.some(p=>!p.ref||!rcDate(p.dueDate)||p.dueDate<rcDay(n)||!Number.isSafeInteger(rcC(p.amount))||p.amount<=0)||new Set(n.duplicates.map(p=>p.ref)).size!==n.duplicates.length)return 'Duplicatas inválidas ou repetidas.';
+ if(n.duplicates.reduce((a,p)=>a+rcC(p.amount),0)!==rcC(n.total)||n.pay.reduce((a,p)=>a+rcC(p.amount),0)!==rcC(n.total))return 'Parcelas e pagamentos não totalizam a nota.';
+ return '';
+}
+function rcPossible(db,n){
+ const ref=rcNorm(n.orderReference);
+ return (db.factoryOrders||[]).find(o=>o.xmlKey===n.key||(o.xmlKeys||[]).includes(n.key)||(rcSupplier(n,o)&&((String(o.invoiceNumber||'')===String(n.number)&&(!o.invoiceSerie||String(o.invoiceSerie)===String(n.serie)))||(ref&&rcNorm(o.orderReference)===ref)||(!o.invoiceNumber&&rcC(o.total)===rcC(n.total))||(o.installments||[]).some(p=>n.duplicates.some(d=>d.dueDate===p.dueDate&&rcC(d.amount)===rcC(p.amount))))));
+}
+const rcQty=items=>{const m=new Map();for(const i of items){if(!i.productId||!Number.isFinite(Number(i.qty))||Number(i.qty)<=0)return null;m.set(i.productId,(m.get(i.productId)||0)+Number(i.qty));}return m;};
+const rcTerms=n=>n.duplicates.slice().sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||a.ref.localeCompare(b.ref));
+const rcInst=o=>(o.installments||[]).slice().sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||Number(a.n)-Number(b.n));
+function rcDiff(n,o,rows){
+ if(!o||!rcSupplier(n,o)||o.legacyObligation||o.delivered||o.xmlKey||(o.xmlKeys||[]).length)return 'Pedido indisponível, recebido ou de outro fornecedor.';
+ if(o.invoiceNumber&&String(o.invoiceNumber)!==String(n.number))return 'Pedido já possui outra nota.';
+ if(n.orderReference&&o.orderReference&&rcNorm(n.orderReference)!==rcNorm(o.orderReference))return 'Referência do pedido diferente da nota.';
+ if(Number(o.creditUsed||0)!==0||rcC(o.total)!==rcC(n.total)||rcC(o.remainder)!==rcC(n.total))return 'Total ou crédito do pedido difere da nota.';
+ const a=rcQty(o.items||[]),b=rcQty(rows.map(x=>({productId:x.act,qty:x.it.qty})));
+ if(!a||!b||a.size!==b.size||[...a].some(([k,v])=>b.get(k)!==v))return 'Produtos ou quantidades diferem. Recebimento parcial exige revisão manual.';
+ const lineCents=it=>rcC(it.base+it.frete+it.seg+it.outro+it.share+it.ipi);
+ const amt=new Map(),invoice=new Map();
+ for(const i of o.items||[]){const v=Number(i.total);if(!Number.isFinite(v))return 'Valor do item do pedido indisponível.';amt.set(i.productId,(amt.get(i.productId)||0)+rcC(v));}
+ for(const x of rows)invoice.set(x.act,(invoice.get(x.act)||0)+lineCents(x.it));
+ if([...amt].some(([k,v])=>invoice.get(k)!==v))return 'Valores por produto diferem da nota. Confira o pedido manualmente.';
+ const p=rcInst(o),d=rcTerms(n);
+ if(p.length!==d.length||p.some((x,i)=>(x.method||o.payMethod)!=='Boleto'||rcC(x.amount)!==rcC(d[i].amount)||((x.paid||x.documentStatus==='confirmado')&&x.dueDate!==d[i].dueDate)))return 'Parcelas, valores ou vencimentos confirmados diferem. Confira manualmente.';
+ return '';
+}
+function rcPlan(db,n,rows,choice,received,today,admin){
+ if(!rcDate(received)||!rcDate(rcDay(n))||received<rcDay(n)||received>today)throw Error('Data de recebimento inválida.');
+ if((db.xmlImports||[]).some(i=>i.key===n.key)||(db.movements||[]).some(i=>i.xmlKey===n.key))throw Error('NF-e já registrada. Não importe novamente.');
+ if(!choice)throw Error('Selecione o tratamento do pedido da NF '+n.number+'.');
+ if(choice==='stock')return {mode:'stock',received};
+ if(!admin)throw Error('Somente gestor pode integrar obrigações.');
+ const issue=rcIssue(n);if(issue)throw Error(issue);
+ if(rows.length!==n.items.length||rows.some(x=>!Number.isInteger(x.it.qty)||x.it.qty<1))throw Error('Integração exige todos os itens e quantidades inteiras; casos parciais exigem revisão manual.');
+ if(choice==='new'){
+  if(rows.reduce((a,x)=>a+rcC(x.it.base+x.it.frete+x.it.seg+x.it.outro+x.it.share+x.it.ipi),0)!==rcC(n.total))throw Error('Soma dos itens e encargos difere do valor total da nota. Revise manualmente.');
+  if(rcPossible(db,n))throw Error('Possível pedido existente. Confira ou vincule, sem criar duplicidade.');
+  if((db.expenses||[]).some(e=>!e.canceled&&n.duplicates.some(d=>[e.dueDate,e.paidDate,e.date].includes(d.dueDate)&&rcC(e.amount)===rcC(d.amount))))throw Error('Despesas com data e valor coincidentes. Confira antes de criar obrigações.');
+  return {mode:'new',received};
+ }
+ const o=(db.factoryOrders||[]).find(o=>o.id===choice),diff=rcDiff(n,o,rows);if(diff)throw Error(diff);
+ if(rcPossible({...db,factoryOrders:db.factoryOrders.filter(x=>x.id!==o.id)},n))throw Error('Outro pedido pode corresponder à nota. Confira antes de vincular.');
+ if(o.date&&received<o.date)throw Error('Recebimento anterior ao pedido.');
+ return {mode:'link',orderId:o.id,received};
+}
+function rcApply(db,n,plan,items,now,actor,makeId){
+ if(plan.mode==='stock')return null;
+ const d=rcTerms(n),date=rcDay(n),days=v=>Math.round((Date.parse(v+'T00:00:00Z')-Date.parse(date+'T00:00:00Z'))/86400000),ref=p=>n.key+'-'+p.ref;
+ if(plan.mode==='link'){
+  const o=db.factoryOrders.find(x=>x.id===plan.orderId);
+  rcInst(o).forEach((x,i)=>{if(!x.paid&&x.documentStatus!=='confirmado'){Object.assign(x,{dueDate:d[i].dueDate,days:days(d[i].dueDate),documentStatus:'confirmado',documentReviewedAt:now,documentReviewedBy:actor,reference:x.reference||ref(d[i])});delete x.baseDue;}});
+  Object.assign(o,{delivered:true,deliveredAt:now,receivedDate:plan.received,invoiceDate:date,invoiceNumber:n.number,invoiceSerie:n.serie,xmlKey:n.key,supplierCnpj:n.cnpj});return o;
+ }
+ if(rcC(items.reduce((a,i)=>a+i.total,0))!==rcC(n.total))throw Error('Total dos itens e encargos difere da NF. Revise o financeiro manualmente.');
+ const installments=d.map((p,i)=>({n:i+1,of:d.length,method:'Boleto',days:days(p.dueDate),dueDate:p.dueDate,amount:p.amount,paid:false,paidAt:'',documentStatus:'confirmado',documentReviewedAt:now,documentReviewedBy:actor,reference:ref(p)}));
+ const o={id:makeId(),num:Math.max(0,...(db.factoryOrders||[]).map(o=>Number(o.num)||0))+1,date,orderDateSource:'invoice',items,total:n.total,creditUsed:0,remainder:n.total,payMethod:'Boleto',payments:[{method:'Boleto',amount:n.total,terms:installments.map(p=>p.days)}],terms:installments.map(p=>p.days),installments,note:'Recebimento XML · NF '+n.number+' · data da nota usada como referência',supplier:n.supplier,supplierCnpj:n.cnpj,orderReference:n.orderReference||'',invoiceNumber:n.number,invoiceSerie:n.serie,invoiceDate:date,xmlKey:n.key,delivered:true,deliveredAt:now,receivedDate:plan.received,createdAt:now,by:actor};
+ (db.factoryOrders||(db.factoryOrders=[])).push(o);return o;
+}
+function rcRows(){return [...document.querySelectorAll('#xmlRevisao tr[data-xn]')].map(tr=>({tr,n:xmlNotes[+tr.dataset.xn],it:xmlNotes[+tr.dataset.xn].items[+tr.dataset.xi],act:tr.querySelector('.xml-act').value,cost:parseMoneyInput(tr.querySelector('.xml-cost').value),price:parseMoneyInput(tr.querySelector('.xml-price').value)})).filter(x=>x.act!=='skip');}
+function rcCard(n,ni){
+ const issue=rcIssue(n),blocked=rcPossible(data,n),admin=hasFullAccess();
+ const opts='<option value="">Selecione...</option><option value="stock">Somente estoque</option>'+(!issue&&admin?'<option value="new"'+(blocked?' disabled':'')+'>Criar pedido recebido e parcelas</option>'+(data.factoryOrders||[]).filter(o=>rcSupplier(n,o)&&!o.delivered&&!o.legacyObligation&&!o.xmlKey).map(o=>'<option value="'+esc(o.id)+'">Vincular pedido '+esc(o.num||'')+' · '+esc(o.orderReference||o.supplier||'')+' · '+money(o.total)+'</option>').join(''):'');
+ const el=document.createElement('div');el.className='receipt660';el.dataset.rc=ni;
+ el.innerHTML='<div class="rc-head"><b>Recebimento e obrigações</b><strong>'+money(n.total)+'</strong></div><p>Emissão: '+esc(rcDay(n).split('-').reverse().join('/'))+(n.orderReference?' · Pedido: '+esc(n.orderReference):'')+'</p><div class="rc-grid"><label class="field">Recebido em<input type="date" class="rc-date" value="'+todayISO()+'" min="'+esc(rcDay(n))+'" max="'+todayISO()+'"></label><label class="field">Tratamento do pedido<select class="rc-mode">'+opts+'</select></label></div>'+(n.duplicates.length?'<details open><summary>Parcelas do XML · '+n.duplicates.length+'</summary>'+rcTerms(n).map(p=>'<div class="rc-line"><span>'+esc(p.dueDate.split('-').reverse().join('/'))+'</span><strong>'+money(p.amount)+'</strong></div>').join('')+'</details>':'')+(issue?'<p>'+esc(issue)+'</p>':'')+(blocked?'<p>Possível pedido existente: nº '+esc(blocked.num||'—')+'. Confira antes de prosseguir.</p>':'')+'<p class="rc-feedback" aria-live="polite"></p><p class="rc-enc" aria-live="polite"></p>';
+ return el;
+}
+function rcReview(){
+ const rows=rcRows();
+ document.querySelectorAll('#xmlRevisao [data-rc]').forEach(el=>{
+  const n=xmlNotes[+el.dataset.rc],selected=rows.filter(x=>x.n===n),mode=el.querySelector('.rc-mode').value,received=el.querySelector('.rc-date').value;
+  const msg=el.querySelector('.rc-feedback');if(!mode)msg.textContent='Escolha como tratar o pedido.';
+  else try{rcPlan(data,n,selected,mode,received,todayISO(),hasFullAccess());msg.textContent=mode==='stock'?'Somente entrada; nenhuma obrigação criada.':mode==='new'?'Pedido recebido e boletos em aberto. Sem saída de caixa.':'Pedido compatível. As parcelas existentes serão preservadas; previsões compatíveis serão confirmadas.';}catch(e){msg.textContent=e.message;}
+  const ids=new Set(selected.map(x=>x.act).filter(Boolean)),pending=(data.preorders||[]).filter(o=>o.status==='aberta'&&(o.items||[]).some(i=>ids.has(i.productId)));
+  el.querySelector('.rc-enc').textContent=pending.length?'Possíveis encomendas: '+pending.map(o=>'Enc. '+String(o.number||o.id)).join(', ')+'. Confira depois em Encomendas; nenhuma entrega automática.':'';
+ });
+ syncMargem();
+}
+
 function xmlRender(){
  $('xmlRevisao').innerHTML=xmlNotes.map((n,ni)=>`<section class="surface list-surface xml-note"><h3>${esc(n.supplier||'Fornecedor')} · NF ${esc(n.number)}/${esc(n.serie)}</h3><p class="subtitle">${esc(n.file)} · emitida em ${n.date?esc(new Date(n.date).toLocaleDateString('pt-BR')):'—'} · total ${money(n.total)}${n.dup?' · <b>já importada, será ignorada</b>':''}</p>${n.dup?'':`<p class="subtitle xml-rateio-note" data-ni="${ni}" hidden></p>`}${n.dup?'':`<div class="table-wrap"><table class="xml-table"><thead><tr><th>ITEM DA NOTA</th><th>QTD.</th><th>ENTRA COMO</th><th>CUSTO UNIT.</th><th>IPI UNIT.</th><th>PREÇO DE VENDA</th></tr></thead><tbody>${n.items.map((it,ii)=>xmlRow(ni,it,ii)).join('')}</tbody></table></div>`}</section>`).join('');
+ [...$('xmlRevisao').querySelectorAll('.xml-note')].forEach((el,i)=>{if(!xmlNotes[i].dup)el.insertBefore(rcCard(xmlNotes[i],i),el.querySelector('.table-wrap'));});
  document.querySelectorAll('.xml-cost,.xml-ipi,.xml-price').forEach(i=>bindMoneyMask(i));
  applyRateio();
- $('xmlAcoes').hidden=!xmlNotes.some(n=>!n.dup);syncMargem();
+ $('xmlAcoes').hidden=!xmlNotes.some(n=>!n.dup);rcReview();
 }
 // "Data da nota" mostra a data de emissão da própria nota (lê o texto AAAA-MM-DD, sem deslocar o dia por fuso)
 function noteDate(n){const mt=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(n.date||''));return mt?`${mt[3]}/${mt[2]}/${mt[1]}`:'—';}
 function xmlHist(){
- $('xmlHist').innerHTML=imports().slice().reverse().map(n=>`<tr><td>${esc(dateText(n.importedAt))}</td><td>${esc(noteDate(n))}</td><td>${esc(n.supplier||'—')}</td><td>${esc(n.number)}/${esc(n.serie)}</td><td>${money(n.total)}</td><td>${n.items}</td></tr>`).join('');
+ $('xmlHist').innerHTML=imports().slice().reverse().map(n=>`<tr><td>${esc(dateText(n.importedAt))} ${n.receivedDate?'<br><small>Recebido em '+esc(n.receivedDate.split('-').reverse().join('/'))+'</small>':''}</td><td>${esc(noteDate(n))}</td><td>${esc(n.supplier||'—')}</td><td>${esc(n.number)}/${esc(n.serie)}</td><td>${money(n.total)}</td><td>${n.items}</td></tr>`).join('');
  $('xmlHistVazio').style.display=imports().length?'none':'block';
  const ls=Object.values(links()).filter(l=>l.primary).sort((x,y)=>(x.supplier+x.itemName).localeCompare(y.supplier+y.itemName,'pt-BR'));
  $('xmlLinks').innerHTML=ls.map(l=>{const p=productById(l.productId);return `<tr><td>${esc(l.supplier||'—')}</td><td>${esc(l.itemName)}<br><small>${esc(l.itemCode)}</small></td><td>${p?esc(p.name):'<i>produto excluído</i>'}</td><td><button type="button" class="row-action delete" data-link-group="${esc(l.group)}">Remover</button></td></tr>`;}).join('');
@@ -209,47 +307,68 @@ function setPrice(tr){
  if(p)pi.value=brl(p.price);
  else if(act==='')pi.value=brl(salePrice(parseMoneyInput(tr.querySelector('.xml-cost').value),parseMoneyInput(tr.querySelector('.xml-ipi').value)));
 }
-$('xmlRevisao').addEventListener('change',e=>{if(e.target.classList.contains('xml-act'))setPrice(e.target.closest('tr'));});
+$('xmlRevisao').addEventListener('change',e=>{if(e.target.classList.contains('xml-act'))setPrice(e.target.closest('tr'));rcReview();});
 $('xmlRateio').addEventListener('change',applyRateio);
 // mudou o IPI da linha: recalcula o preço sugerido (só produto novo; vinculado mantém o preço atual)
 ['input','money-mask-updated'].forEach(ev=>$('xmlRevisao').addEventListener(ev,e=>{if(e.target.classList.contains('xml-ipi'))setPrice(e.target.closest('tr'));}));
 $('xmlMargem').addEventListener('input',()=>document.querySelectorAll('#xmlRevisao tr[data-xn]').forEach(tr=>{if(tr.querySelector('.xml-act').value==='')setPrice(tr);}));
 $('xmlArquivos').addEventListener('change',async e=>{
- xmlNotes=[];const keys=new Set(imports().map(n=>n.key)),bad=[];
- for(const f of e.target.files){
-  try{const text=await f.text(),n=parseNfe(text);n.file=f.name;n.text=text;n.dup=keys.has(n.key)||xmlNotes.some(x=>x.key===n.key);xmlNotes.push(n);}catch(err){bad.push(f.name);}
+ if(xmlBusy)return;const generation=++xmlGeneration,files=[...e.target.files],notes=[];const keys=new Set(imports().map(n=>n.key)),bad=[];xmlNotes=[];xmlRender();
+ for(const f of files){
+  try{const text=await f.text(),n=parseNfe(text);n.file=f.name;n.text=text;n.dup=keys.has(n.key)||notes.some(x=>x.key===n.key);notes.push(n);}catch(err){bad.push(f.name);}
  }
+ if(generation!==xmlGeneration)return;xmlNotes=notes;
  if(bad.length)toast(`Não foi possível ler: ${bad.join(', ')}`,true);
  xmlRender();
 });
 $('xmlLinks').addEventListener('click',e=>{const b=e.target.closest('[data-link-group]');if(!b)return;if(!confirm('Remover este vínculo? Na próxima nota o sistema volta a sugerir pelo código/nome.'))return;Object.keys(links()).forEach(k=>{if(links()[k].group===b.dataset.linkGroup)delete links()[k];});if(saveData())toast('Vínculo removido.');});
-$('xmlCancelar').addEventListener('click',()=>{xmlNotes=[];$('xmlArquivos').value='';xmlRender();});
+$('xmlCancelar').addEventListener('click',()=>{if(xmlBusy)return;++xmlGeneration;xmlNotes=[];$('xmlArquivos').value='';xmlRender();});
 $('xmlConfirmar').addEventListener('click',async()=>{
+ if(xmlBusy||window.ckrSaveLocked||window.ckrStorageCorrompido)return;
  if(!margemOk()){toast('Preencha a margem para produtos novos (%) antes de confirmar a entrada.',true);$('xmlMargem').focus();return;}
- const rows=[...document.querySelectorAll('#xmlRevisao tr[data-xn]')].map(tr=>({tr,n:xmlNotes[+tr.dataset.xn],it:xmlNotes[+tr.dataset.xn].items[+tr.dataset.xi],act:tr.querySelector('.xml-act').value,cost:parseMoneyInput(tr.querySelector('.xml-cost').value),price:parseMoneyInput(tr.querySelector('.xml-price').value)})).filter(x=>x.act!=='skip');
- const bad=rows.find(x=>x.act===''&&(x.price<=0||!x.it.name));
- if(bad){toast(`Informe o preço de venda de "${bad.it.name}".`,true);return;}
+ const rows=rcRows(),bad=rows.find(x=>x.act===''&&(x.price<=0||!x.it.name));
+ if(bad){toast('Informe o preço de venda de '+bad.it.name+'.',true);return;}
  if(!rows.length){toast('Nenhum item para importar.',true);return;}
- const duplicate=rows.find(x=>x.act===''&&(linkedProduct(x.n,x.it)||matchProduct(x.it)));if(duplicate){toast('Já existe cadastro para '+duplicate.it.name+'. Selecione o cadastro correto em Entra como.',true);return;}
- const seenCodes=new Set();for(const x of rows.filter(r=>r.act==='')){const k=fold(x.it.code||x.it.ean||'');if(k&&seenCodes.has(k)){toast('Código repetido nas novas entradas; importe separadamente e vincule ao cadastro existente.',true);return;}if(k)seenCodes.add(k);}
- if(rows.some(x=>x.act===''&&window.ckr159Catalog?.candidates(data,{id:'new',name:x.it.name,code:x.it.code}).length)&&!confirm('Existem produtos de identidade comercial semelhante. Confirme que os novos cadastros são necessários.'))return;
- if(!confirm(`Dar entrada em ${rows.length} item(ns) no estoque?`))return;
- const upd=$('xmlAtualizaCusto').checked,done=new Set();let novos=0;
- try{for(const n of xmlNotes)if(!n.dup&&rows.some(x=>x.n===n)){await xmlPut(n.key,n.text);}}
- catch(err){toast('Não foi possível guardar os arquivos XML neste navegador.',true);return;}
- rows.forEach(({n,it,act,cost,price})=>{
-  let p;
-  if(act===''){p={id:id(),name:it.name,code:it.code||it.ean||nextProductCode(),cost,price,stock:0,createdAt:todayISO()};data.products.push(p);novos++;}
-  else{p=productById(act);}
-  saveLink(n,it,p);
-  const lc=stockIn(p,it.qty,cost); // PEPS: novo lote com o custo da nota
-  recordMovement('entrada',p,it.qty,r2(lc*it.qty),`NF-e ${n.number}/${n.serie} · ${n.supplier}`,{xmlKey:n.key,supplier:n.supplier,supplierCnpj:n.cnpj,nfNumber:n.number,unitCost:lc,xmlItemCode:it.code,xmlLotId:p.layers.at(-1)?.id});
-  done.add(n);
- });
- done.forEach(n=>imports().push({key:n.key,number:n.number,serie:n.serie,supplier:n.supplier,cnpj:n.cnpj,date:n.date,total:n.total,importedAt:new Date().toISOString(),importedBy:currentUserName(),items:rows.filter(x=>x.n===n).length}));
- xmlNotes=[];$('xmlArquivos').value='';
- if(saveData()){xmlRender();toast(`Entrada feita: ${rows.length} item(ns), ${novos} produto(s) novo(s).`);try{window.ckrEncomendaAfterXml&&window.ckrEncomendaAfterXml();}catch(_){}}
+ if(rows.some(x=>!Number.isFinite(x.it.qty)||x.it.qty<=0||!Number.isFinite(x.cost)||x.cost<=0||(x.act!==''&&!productById(x.act)))){toast('Confira o produto, a quantidade e o custo positivo.',true);return;}
+ const duplicate=rows.find(x=>x.act===''&&(linkedProduct(x.n,x.it)||matchProduct(x.it)));if(duplicate){toast('Já existe cadastro para '+duplicate.it.name+'. Selecione o cadastro correto.',true);return;}
+ const seenCodes=new Set();for(const x of rows.filter(r=>r.act==='')){const k=fold(x.it.code||x.it.ean||'');if(k&&seenCodes.has(k)){toast('Código repetido nas novas entradas; importe separadamente.',true);return;}if(k)seenCodes.add(k);}
+ if(rows.some(x=>x.act===''&&window.ckr159Catalog?.candidates(data,{id:'new',name:x.it.name,code:x.it.code}).length)&&!confirm('Existem produtos com identidade semelhante. Confirme a necessidade de novos cadastros.'))return;
+ const notes=[...new Set(rows.map(x=>x.n))],plans=new Map();
+ try{
+  for(const n of notes){const el=document.querySelector('[data-rc="'+xmlNotes.indexOf(n)+'"]');plans.set(n,rcPlan(data,n,rows.filter(x=>x.n===n),el.querySelector('.rc-mode').value,el.querySelector('.rc-date').value,todayISO(),hasFullAccess()));}
+  const f=notes.filter(n=>plans.get(n).mode!=='stock');if(f.some((n,i)=>f.slice(0,i).some(m=>rcSupplier(n,{supplier:m.supplier,supplierCnpj:m.cnpj})||(plans.get(n).orderId&&plans.get(n).orderId===plans.get(m).orderId))))throw Error('Integre uma nota por fornecedor/pedido por vez para evitar dupla obrigação.');
+ }catch(e){toast(e.message,true);return;}
+ const financial=notes.filter(n=>plans.get(n).mode!=='stock').length;
+ if(!confirm('Confirmar estoque: '+rows.length+' item(ns). Integrar pedidos: '+financial+' nota(s). Nenhum pagamento será criado.'))return;
+ xmlBusy=true;$('xmlConfirmar').disabled=true;$('xmlArquivos').disabled=true;$('xmlCancelar').disabled=true;
+ const snapshot=JSON.stringify(data);let old=null,persisted=false,novos=0;
+ try{
+  const savedBefore=localStorage.getItem(STORAGE_KEY);
+  for(const n of notes)await xmlPut(n.key,n.text);
+  if(localStorage.getItem(STORAGE_KEY)!==savedBefore||JSON.stringify(data)!==snapshot||window.ckrSaveLocked)throw Error('Dados alterados durante a leitura. Confira a operação novamente.');
+  old=JSON.parse(snapshot);
+  for(const n of notes){const p=plans.get(n);rcPlan(data,n,rows.filter(x=>x.n===n),p.mode==='link'?p.orderId:p.mode,p.received,todayISO(),hasFullAccess());}
+  const orderItems=new Map(),now=new Date().toISOString(),actor=currentUserName();
+  for(const {n,it,act,cost,price} of rows){
+   let p;if(act===''){p={id:id(),name:it.name,code:it.code||it.ean||nextProductCode(),cost,price,stock:0,createdAt:todayISO()};data.products.push(p);novos++;}else p=productById(act);
+   saveLink(n,it,p);const lc=stockIn(p,it.qty,cost);
+   recordMovement('entrada',p,it.qty,r2(lc*it.qty),'NF-e '+n.number+'/'+n.serie+' · '+n.supplier,{xmlKey:n.key,supplier:n.supplier,supplierCnpj:n.cnpj,nfNumber:n.number,unitCost:lc,xmlItemCode:it.code,xmlLotId:p.layers.at(-1)?.id,receivedDate:plans.get(n).received});
+   if(!orderItems.has(n))orderItems.set(n,[]);
+   const lineTotal=r2(it.base+it.frete+it.seg+it.outro+it.share+it.ipi);
+   orderItems.get(n).push({productId:p.id,name:p.name,qty:it.qty,unit:r2(lineTotal/it.qty),total:lineTotal});
+  }
+  for(const n of notes){
+   const plan=plans.get(n),items=orderItems.get(n),order=rcApply(data,n,plan,items,now,actor,id);
+   imports().push({key:n.key,number:n.number,serie:n.serie,supplier:n.supplier,cnpj:n.cnpj,date:n.date,total:n.total,importedAt:now,importedBy:actor,items:items.length,receivedDate:plan.received,factoryOrderId:order?.id||'',financeMode:plan.mode});
+  }
+  if(localStorage.getItem(STORAGE_KEY)!==savedBefore)throw Error('Outro dispositivo ou aba alterou os registros locais. Recarregue e confira.');
+  if(!saveData())throw Error('Gravação não confirmada. Confira antes de repetir.');
+  persisted=true;xmlNotes=[];$('xmlArquivos').value='';xmlRender();toast('Entrada feita: '+rows.length+' item(ns), '+novos+' novo(s), '+financial+' nota(s) integrada(s).');
+  try{window.ckrEncomendaAfterXml&&window.ckrEncomendaAfterXml();}catch(_){}
+ }catch(e){if(old&&!persisted&&!window.ckrSaveLocked){data=old;try{renderAll();}catch(_){}}toast(e.message||String(e),true);}
+ finally{xmlBusy=false;$('xmlArquivos').disabled=false;$('xmlCancelar').disabled=false;syncMargem();}
 });
+
 
 // ================= EXPORTAR PARA O CONTADOR =================
 async function zipMonth(){
