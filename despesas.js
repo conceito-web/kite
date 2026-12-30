@@ -1,3 +1,5 @@
+/* Conceito release 160.5.2 */
+/* Conceito release 160.5.2 */
 'use strict';
 // Conceito: Despesas, lucro líquido, gráficos financeiros, previsão de gastos.
 // Usa as funções e dados do app.js (data, money, saveData, localDateKey, shortMoney, ...).
@@ -275,13 +277,16 @@ function setMoney(idv,v,tone){
  if(tone==='sign'&&v!==0)el.classList.add(v>0?'fin-pos':'fin-neg');
 }
 function syncCats(){
- const cs=cats(),sig=cs.join('|');if(sig===catSig)return;catSig=sig;
+ const cs=cats(),curItem=$('finItem').value,activeCats=[...new Set(catalog().filter(i=>i.active!==false&&i.source153!=='auto'&&i.category).map(i=>i.category))].sort((a,b)=>a.localeCompare(b,'pt-BR')),current=$('finCat').value;
+ if(editId){const old=list().find(x=>x.id===editId),historical=itemById(old?.itemId)?.category||old?.category;if(historical&&!activeCats.includes(historical))activeCats.push(historical);}
+ const launches=data.settings?.accounts153?.migrated?activeCats:cs;
+ const sig=JSON.stringify([cs,launches,editId,catalog().map(i=>[i.id,i.name,i.category,i.active,i.source153])]);if(sig===catSig)return;catSig=sig;
  const cur=$('finCat').value,curF=$('finFiltroCat').value;
- $('finCat').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('');
+ $('finCat').innerHTML=launches.map(c=>`<option>${esc(c)}</option>`).join('');
  $('finFiltroCat').innerHTML='<option value="">Todas as categorias</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');
- if(cs.includes(cur))$('finCat').value=cur;
+ if(launches.includes(cur))$('finCat').value=cur;
  if(cs.includes(curF))$('finFiltroCat').value=curF;
- catHint();renderItems();
+ catHint();renderItems();if($('finNovaCat'))$('finNovaCat').hidden=!!data.settings?.accounts153?.migrated;
 }
 function catHint(){$('finCatHint').textContent='Exemplos: '+hintOf($('finCat').value);}
 
@@ -398,13 +403,14 @@ function syncForm(){
 // ----- Descrição = item do catálogo (filtrado pela categoria) -----
 function renderItems(selectId){
  const ct=$('finCat').value,cur=selectId!==undefined?selectId:$('finItem').value;
- const items=catalog().filter(i=>i.category===ct&&(i.active!==false||i.id===cur)).sort(byNamePt);
+ const items=catalog().filter(i=>i.category===ct&&((i.active!==false&&i.source153!=='auto')||(editId&&i.id===cur))).sort(byNamePt);
  let h='<option value="">Escolha o item…</option>'+items.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}${i.active===false?' (inativo)':''}</option>`).join('');
  if(legacyText)h+=`<option value="__legacy">Texto livre (lançamento antigo): ${esc(legacyText)}</option>`;
  $('finItem').innerHTML=h;
  $('finItem').value=[...$('finItem').options].some(o=>o.value===cur)?cur:'';
- supplierItemHint();
+ supplierItemHint();renderImpact1605();
 }
+function renderImpact1605(){const x=$('finImpact1605');if(!x)return;const a=itemById($('finItem').value);if(!a){x.textContent='Selecione uma conta para conferir o efeito do lançamento.';return;}const patr=a.line==='retiradasSocios'||a.line==='ignorar'||a.behavior153==='patrimonial';x.textContent='Conta: '+a.name+' · '+(patr?'Movimentação patrimonial: fora do resultado direto da DRE.':'Linha da DRE: '+(window.ckrDreLines?.find(y=>y[0]===a.line)?.[1]||a.line||'Verificar'))+' · '+($('finStatus').value==='pago'?'Pagamento registrado: saída financeira na conta selecionada.':'Pendente: ainda não representa saída financeira.')+' · Reserva: '+(a.reserveClass==='none'||patr?'não compõe':'conferir classificação da conta')+'.';}
 const selectedItem=()=>{const v=$('finItem').value;return v&&v!=='__legacy'?itemById(v):null;};
 function supplierItemHint(){
  const hint=$('finFornecedorAviso');if(!hint)return;
@@ -453,7 +459,7 @@ function syncComp(){
  syncAprop();
 }
 function resetForm(){
- lateFeeDraft=null;editId=null;$('finForm').reset();$('finAprop').value='single';$('finApropMeses').value='12';$('finData').value=todayISO();$('finPago').value='';
+ lateFeeDraft=null;editId=null;catSig='';syncCats();$('finForm').reset();$('finAprop').value='single';$('finApropMeses').value='12';$('finData').value=todayISO();$('finPago').value='';
  if($('finFornecedorAvulsa'))$('finFornecedorAvulsa').checked=false;
  $('finFormTitulo').textContent='Nova despesa';$('finSalvar').textContent='Salvar despesa';$('finFormBadge').textContent='LANÇAMENTO';
  legacyText='';compManual=false;$('finComp').value='';renderItems('');
@@ -750,7 +756,8 @@ function init(){
  $('finStatus').addEventListener('change',syncForm);$('finTipo').addEventListener('change',syncForm);
  $('finData').addEventListener('change',syncForm);
  $('finCat').addEventListener('change',()=>{catHint();renderItems($('finCat').value==='Fornecedores'?FORNECEDOR_ITEM:undefined);compManual=false;syncComp();renderSupplierInstallments();if($('finFornecedorAvulsa'))$('finFornecedorAvulsa').checked=false;});
- $('finItem').addEventListener('change',()=>{compManual=false;syncComp();supplierItemHint();});
+ $('finStatus').addEventListener('change',renderImpact1605);
+ $('finItem').addEventListener('change',()=>{compManual=false;syncComp();supplierItemHint();renderImpact1605();});
  $('finComp').addEventListener('input',()=>{compManual=true;syncComp();});
  $('finAprop').addEventListener('change',()=>{if($('finAprop').value==='monthly'&&!$('finComp').value)$('finComp').value=formBase().slice(0,7);if($('finAprop').value==='monthly')compManual=true;syncAprop();});
  $('finApropMeses').addEventListener('input',syncAprop);$('finValor').addEventListener('input',syncAprop);
