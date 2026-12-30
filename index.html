@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • v156</title>
-  <meta name="conceito-version" content="160.5.3.2">
+  <meta name="conceito-version" content="160.5.3.3">
   <link rel="stylesheet" href="style.css?v=159.1.3">
 <style id="conceito-alert-style-v112-2">
 
@@ -504,7 +504,7 @@
 @media(max-width:600px){.ux53-month{gap:4px}.ux53-month .button{padding:8px}.ux53-more-list{left:0;right:auto}.ux53-pay{grid-template-columns:minmax(0,1fr) auto!important}.ux53-pay .pg-vbox{grid-column:1;grid-row:2}.ux53-pay .ux53-method{grid-row:3}.ux53-pay .pg-rm{grid-column:2;grid-row:2}.ux53-obligations{gap:6px}.ux53-obligation{padding:10px}.ux53-obligation strong{font-size:1.2rem}}
 </style>
 <style>
-/* 160.5.3.2 — contraste semântico e densidade; restrito ao Financeiro */
+/* 160.5.3.3 — contraste semântico e densidade; restrito ao Financeiro */
 #panel-financeiro #finPeriod53{padding:6px 10px;margin:0 0 8px;min-height:0}
 #panel-financeiro .ux53-month{display:flex;align-items:center;justify-content:center;gap:6px;max-width:560px;margin:0 auto;padding:0}
 #panel-financeiro .ux53-month b{flex:1 1 auto;min-width:0;max-width:290px;text-transform:none;text-align:center;font-size:clamp(.82rem,2.7vw,1rem);line-height:1.25;overflow-wrap:anywhere}
@@ -580,6 +580,98 @@
  #panel-financeiro #cxContas .ux53-cash-row>summary{min-height:36px}
 }
 </style>
+
+<style id="fin533">
+/* Escopo exclusivo das despesas; não altera caixa, DRE nem outros módulos. */
+#finFormCard,#finListCard533{padding:14px 16px;margin-bottom:10px; min-width:0}
+#finFormCard .surface-heading,#finListCard533 .surface-heading{margin:0 0 10px;padding:0;gap:8px}
+#finFormCard .surface-heading h2,#finListCard533 .surface-heading h2{margin:0}
+#finListCard533 .surface-heading p{margin:3px 0 0;color:#475569;font-size:.83rem;font-weight:600}
+#finFormCard [hidden],#finListCard533 [hidden]{display:none!important}
+#finFormCard .fin533-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px 12px;align-items:start;padding:0}
+#finFormCard .fin533-grid .field-wide{grid-column:1/-1}
+#finFormCard .fin533-grid .field{min-width:0;gap:4px;font-size:.83rem;align-content:start;margin:0}
+#finFormCard .fin533-grid input:not([type=checkbox]),#finFormCard .fin533-grid select,#finListCard533 input,#finListCard533 select{min-height:40px;padding:8px 10px;font-size:.87rem;max-width:100%;min-width:0}
+#finFormCard .fin533-item,#finFormCard .fin533-recognition{grid-column:span 2}
+#finFormCard .cep-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#finFormCard .cep-row select{flex:1;min-width:min(100%,145px)}
+#finFormCard .cep-row button,#finFormCard .fin-pag-foot button{min-height:36px;font-size:.78rem;padding:6px 9px}
+#finFormCard .fin-hint,#finFormCard .imp-hint{font-size:.74rem;line-height:1.35;margin:0;color:#64748b}
+#finFormCard #finImpact1605:empty{display:none}
+#finFormCard #finPagBox{padding:0;border:0;margin:0;gap:5px}
+#finFormCard .fin-pag-row{background:#f5f6f8;border:1px solid #e2e8f0;margin:0 0 5px;padding:8px;gap:6px}
+#finFormCard .fin-pag-row.single{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#finFormCard .fin-pag-row.single .ux53-method{grid-column:2;grid-row:1;align-self:center}
+#finFormCard .ux53-method summary{font-size:.8rem}
+#finFormCard .fin-pag-foot{gap:6px;margin:0}
+#finFormCard .form-actions{margin:0;padding:8px 0 0;gap:6px;border-top:1px solid #e2e8f0}
+#finListCard533 .fin533-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 7px;padding:0}
+#finListCard533 .fin533-search{flex:1 1 200px;min-width:0;margin:0}
+#finListCard533 .fin533-quick{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+#finListCard533 .fin533-quick button{border:1px solid transparent;background:transparent;color:#475569;padding:7px 10px;border-radius:7px;min-height:37px;font-weight:600;cursor:pointer}
+#finListCard533 .fin533-quick button[aria-pressed=true]{background:#e8edf3;border-color:#dce3ec;color:#172b45}
+#finListCard533 #finToggleFilters533{padding:6px 10px;min-height:37px;font-size:.83rem}
+#finListCard533 .fin533-more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:9px;background:#f5f6f8;border-radius:8px;margin:0 0 8px}
+#finListCard533 .fin533-more label{gap:4px;font-size:.8rem;margin:0;min-width:0;grid-column:auto}
+#finListCard533 .fin533-filter-actions{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+#finListCard533 .fin533-tablewrap{max-height:none!important;overflow:auto;overscroll-behavior:auto;overflow-y:visible}
+#finListCard533 table{min-width:0;width:100%;table-layout:auto}
+#finListCard533 td,#finListCard533 th{padding:8px 9px;vertical-align:middle}
+#finListCard533 th{font-size:.75rem}
+#finListCard533 td{font-size:.85rem;line-height:1.3}
+#finListCard533 .fin-sub{display:block;font-size:.73rem;margin:3px 0 0;line-height:1.3;overflow-wrap:anywhere;color:#64748b}
+#finListCard533 .fin533-summaryline{display:block;color:#64748b;font-size:.73rem;line-height:1.3;margin-top:2px;overflow-wrap:anywhere}
+#finListCard533:not(.fin533-full) .fin533-extra{display:none!important}
+#finListCard533.fin533-full .fin533-compact{display:none!important}
+#finListCard533 .fin533-state{display:inline-flex;align-items:center;border-radius:5px;padding:4px 7px;background:#edf0f3;color:#475569;font-weight:600;font-size:.76rem;white-space:nowrap}
+#finListCard533 .fin533-state.overdue{background:#fff0f0;color:#9f2424}
+#finListCard533 .fin533-state.today{background:#fff5e5;color:#854d0e}
+#finListCard533 .fin533-value{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+#finListCard533 .fin-actions{white-space:normal;min-width:0}
+#finListCard533 .fin533-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+#finListCard533 .fin533-menu{display:inline-block;position:relative}
+#finListCard533 .fin533-menu>summary{list-style:none;cursor:pointer;padding:4px 9px;font-size:1.1rem;border:1px solid #dce2e9;border-radius:6px;color:#475569;line-height:1.1}
+#finListCard533 .fin533-menu>summary::-webkit-details-marker{display:none}
+#finListCard533 .fin533-menu[open]{flex-basis:100%}
+#finListCard533 .fin533-menu[open]>summary{width:max-content;margin-left:auto}
+#finListCard533 .fin533-menu-items{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+#finListCard533 .fin533-menu-items .row-action{padding:5px 7px;min-height:30px;font-size:.76rem}
+#finListCard533 .fin533-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#finListCard533 .ui152-pagination{margin:7px 0 0;gap:5px}
+@media(max-width:760px){
+ #finFormCard,#finListCard533{padding:10px}
+ #finFormCard .fin533-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+ #finFormCard .fin533-grid .field-wide{grid-column:1/-1}
+ #finFormCard .fin533-item,#finFormCard .fin533-recognition{grid-column:1/-1}
+ #finListCard533 .fin533-more{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #finListCard533 .fin533-search{flex-basis:100%}
+ #finListCard533 .fin533-tablewrap{overflow:visible!important}
+ #finListCard533:not(.fin533-full) #finTable533,#finListCard533:not(.fin533-full) #finLista{display:block!important;width:100%}
+ #finListCard533:not(.fin533-full) #finLista tr:not(.ui152-pagehide){display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;padding:10px;border:1px solid #e2e8f0;border-radius:8px;margin:0 0 6px}
+ #finListCard533:not(.fin533-full) #finTable533 thead{display:table-header-group!important}
+ #finListCard533:not(.fin533-full) #finTable533 thead tr{display: flex!important;flex-wrap:wrap;gap:3px;margin-bottom:5px}
+ #finListCard533:not(.fin533-full) #finTable533 thead th{display:block;padding:0}
+ #finListCard533:not(.fin533-full) #finTable533 thead th:last-child{display:none}
+ #finListCard533:not(.fin533-full) #finLista td{display:block!important;padding:0!important;border:0!important;text-align:left;min-width:0;white-space:normal}
+ #finListCard533:not(.fin533-full) #finLista td::before{display:none!important;content:none!important}
+ #finListCard533:not(.fin533-full) #finLista td.fin533-extra{display:none!important}
+ #finListCard533:not(.fin533-full) #finLista td:nth-child(1){grid-area:2/1;color:#64748b;font-size:.72rem}
+ #finListCard533:not(.fin533-full) #finLista td:nth-child(3){grid-area:1/1}
+ #finListCard533:not(.fin533-full) #finLista td:nth-child(6){grid-area:2/2;text-align:right}
+ #finListCard533:not(.fin533-full) #finLista td:nth-child(7){grid-area:1/2;text-align:right!important;white-space:nowrap}
+ #finListCard533:not(.fin533-full) #finLista td:nth-child(8){grid-area:3/1/4/3}
+}
+@media(max-width:480px){
+ #finFormCard .fin533-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #finFormCard .fin-pag-row.single{grid-template-columns:minmax(0,1fr)!important}
+ #finFormCard .fin-pag-row.single .ux53-method{grid-column:1;grid-row:2}
+ #finFormCard .fin533-grid .field{font-size:.78rem}
+ #finFormCard .fin533-grid input:not([type=checkbox]),#finFormCard .fin533-grid select,#finListCard533 input,#finListCard533 select{font-size:16px}
+ #finFormCard .fin533-item .cep-row select{flex-basis:100%}
+ #finListCard533 .fin533-quick button{padding:6px 7px}
+}
+</style>
+
 </head>
 <body>
   <section id="ckrAuthGate" class="auth-gate" aria-labelledby="authTitle">
@@ -1265,14 +1357,13 @@
           </section>
 
           <section class="surface form-surface fin-form" id="finFormCard" style="display:none">
-            <div class="surface-heading"><div><h2 id="finFormTitulo">Nova despesa</h2><p>Registre qualquer gasto da loja. Despesas recorrentes serão sugeridas mensalmente, mediante sua confirmação.</p></div><span class="form-badge" id="finFormBadge">LANÇAMENTO</span></div>
+            <div class="surface-heading"><div><h2 id="finFormTitulo">Nova despesa</h2></div><span id="finFormBadge" hidden>LANÇAMENTO</span></div>
             <form id="finForm" autocomplete="off">
-              <div class="form-grid">
-                <div class="ui-form-section ui-form-first field-wide" role="heading" aria-level="3"><span>01</span><strong>Identificação e classificação</strong></div>
+              <div class="form-grid fin533-grid">
                 <label class="field">Data da despesa<input id="finData" type="date" required></label>
                 <label class="field">Categoria<div class="cep-row"><select id="finCat"></select><button class="button button-light" id="finNovaCat" type="button" title="Criar nova categoria">＋ Nova</button></div></label>
-                <label class="field field-wide">Descrição (item do catálogo)<div class="cep-row"><select id="finItem"></select><button class="button button-light" id="finNovoItem" type="button" title="Criar um item novo no catálogo">＋ Novo item</button><button class="button button-light" id="finGerItens" type="button" title="Renomear, trocar a linha da DRE ou desativar itens">Itens</button></div><input id="finDesc" type="hidden"><small class="imp-hint" id="finFornecedorAviso" hidden>Quitação de mercadoria para revenda: para parcelas já cadastradas, use o botão Pagar na lista abaixo; o Conceito atualizará diretamente o Pedido à Fábrica, sem criar uma segunda despesa. O CMV permanece vinculado à venda. Para dívidas não cadastradas, use o pagamento avulso com cautela.</small></label>
-                <p class="fin-hint field-wide" id="finCatHint"></p><p id="finImpact1605" class="fin-hint field-wide" role="status"></p><section id="finAdvance521" class="field-wide" hidden><label class="field">Beneficiário do adiantamento<input id="finBeneficiary521" type="text" maxlength="100" placeholder="Nome conforme Gestão de Pessoas"></label><small></small></section>
+                <label class="field fin533-item">Descrição da despesa<div class="cep-row"><select id="finItem"></select><button class="button button-light" id="finNovoItem" type="button" title="Criar um item novo no catálogo">＋ Novo item</button><button class="button button-light" id="finGerItens" type="button" title="Renomear, trocar a linha da DRE ou desativar itens">Itens</button></div><input id="finDesc" type="hidden"><small class="imp-hint" id="finFornecedorAviso" hidden>Quitação de mercadoria para revenda: para parcelas já cadastradas, use o botão Pagar na lista abaixo; o Conceito atualizará diretamente o Pedido à Fábrica, sem criar uma segunda despesa. O CMV permanece vinculado à venda. Para dívidas não cadastradas, use o pagamento avulso com cautela.</small></label>
+                <p class="fin-hint field-wide" id="finCatHint" hidden></p><p id="finImpact1605" class="fin-hint field-wide" role="status"></p><section id="finAdvance521" class="field-wide" hidden><label class="field">Beneficiário do adiantamento<input id="finBeneficiary521" type="text" maxlength="100" placeholder="Nome conforme Gestão de Pessoas"></label><small></small></section>
                 <section id="finFornecedorParcelas" class="field-wide" hidden style="padding:16px;border:1px solid #d9e5f6;border-radius:12px;background:#f8fbff" aria-label="Parcelas de pedidos à fábrica">
                   <h3 style="margin:0 0 5px;font-size:17px">Parcelas dos Pedidos à Fábrica</h3>
                   <p style="margin:0 0 12px;color:#55667f;font-size:13px">Estas parcelas já existem no Contas a Pagar. Use <b>Pagar</b> para quitá-las no pedido original, sem criar uma segunda despesa.</p>
@@ -1283,10 +1374,11 @@
                     <span><b>Pagamento avulso não cadastrado em Pedidos à Fábrica.</b> Se esta dívida não estiver na lista, marque esta opção antes de usar o formulário abaixo. Não use para parcelas que já aparecem acima.</span>
                   </label>
                 </section>
-                <div class="ui-form-section field-wide" role="heading" aria-level="3"><span>02</span><strong>Valores e pagamento</strong></div>
                 <label class="field">Valor (R$)<input id="finValor" type="text" inputmode="numeric" placeholder="0,00"></label>
+                <label class="field">Situação<select id="finStatus"><option value="pago">Pago</option><option value="pendente">Pendente</option></select></label>
+                <label class="field">Vencimento (opcional)<input id="finVenc" type="date"></label>
+                <label class="field" id="finPagoBox">Data do pagamento<input id="finPago" type="date"></label>
                 <div class="field field-wide fin-pag" id="finPagBox">
-                  <span>Conta de origem</span>
                   <div id="finPagtos"></div>
                   <div class="fin-pag-foot">
                     <button class="button button-light button-small" id="finAddPag" type="button">＋ Dividir em outra conta</button>
@@ -1294,36 +1386,41 @@
                     <small class="fin-pag-soma" id="finPagSoma"></small>
                   </div>
                 </div>
-                <label class="field">Situação<select id="finStatus"><option value="pago">Pago</option><option value="pendente">Pendente</option></select></label>
-                <label class="field">Vencimento (opcional)<input id="finVenc" type="date"></label>
-                <label class="field" id="finPagoBox">Data do pagamento<input id="finPago" type="date"></label>
-                <div class="ui-form-section field-wide" role="heading" aria-level="3"><span>03</span><strong>Periodicidade e competência</strong></div>
-                <label class="field">Tipo<select id="finTipo"><option value="avulsa">Avulsa</option><option value="rec">Recorrente (todo mês)</option></select></label>
+                <label class="field">Periodicidade<select id="finTipo"><option value="avulsa">Avulsa</option><option value="rec">Recorrente (todo mês)</option></select></label>
                 <label class="field" id="finRepeteBox" hidden>Repetir por mais (meses)<input id="finRepete" type="number" min="0" max="0" step="1" value="0"></label>
                 <label class="field">Mês de competência na DRE<input id="finComp" type="month"><small class="imp-hint" id="finCompHint"></small></label>
-                <label class="field field-wide">Reconhecimento na DRE<select id="finAprop"><option value="single">Integral em uma competência</option><option value="monthly">Apropriação mensal (despesa antecipada)</option></select></label>
+                <label class="field fin533-recognition">Reconhecimento na DRE<select id="finAprop"><option value="single">Integral em uma competência</option><option value="monthly">Apropriação mensal (despesa antecipada)</option></select></label>
                 <div id="finApropBox" class="field-wide" hidden style="padding:12px;border:1px solid #cbd5e1;border-radius:10px">
                   <div class="form-grid"><label class="field">Quantidade de meses<input id="finApropMeses" type="number" min="2" max="120" step="1" value="12"></label></div>
                   <p id="finApropResumo" style="margin:8px 0 0;font-size:13px" aria-live="polite"></p>
                   <details><summary>Ver cronograma de apropriação</summary><div class="table-wrap"><table><thead><tr><th>Competência</th><th>Despesa na DRE</th><th>Saldo a apropriar</th></tr></thead><tbody id="finApropLista"></tbody></table></div></details>
                   <small class="imp-hint">Informe o mês inicial do benefício no campo de competência acima. Somente pagamento avulso já efetuado de despesa operacional da base normal. Não cria parcelas financeiras, nem novas obrigações.</small>
                 </div>
-                <div class="ui-form-section field-wide" role="heading" aria-level="3"><span>04</span><strong>Observações e conclusão</strong></div>
-                <label class="field field-wide">Observação (opcional)<input id="finObs" maxlength="180" placeholder="Ex.: contrato até dez/2026"></label>
-                <div class="form-actions field-wide"><button class="button button-primary" id="finSalvar" type="submit">Salvar despesa</button><button class="button button-light" id="finCancelar" type="button">Fechar</button></div>
+                <label class="field field-wide">Observação (opcional)<input id="finObs" maxlength="180" placeholder="Informações adicionais"></label>
+                <div class="form-actions field-wide"><button class="button button-primary" id="finSalvar" type="submit">Salvar despesa</button><button class="button button-light" id="finCancelar" type="button">Cancelar</button></div>
               </div>
             </form>
           </section>
 
-          <section class="surface list-surface">
+          <section class="surface list-surface" id="finListCard533">
             <div class="surface-heading responsive-heading"><div><h2>Despesas lançadas</h2><p id="finListaTotal">Período selecionado; pendências e vencidas de todas as competências</p></div><div class="search-tools"><button class="button button-light button-small" id="finCsv" type="button">⬇ Exportar CSV</button></div></div>
-            <div class="fin-list-filters">
-              <label class="field">Data da lista<select id="finFiltroData"><option value="lancamento">Lançamento</option><option value="vencimento">Vencimento</option><option value="pagamento">Pagamento efetivo</option></select></label><label class="field">Buscar<input id="finBusca" type="search" placeholder="Descrição, categoria..."></label>
-              <label class="field">Categoria<select id="finFiltroCat"></select></label>
-              <label class="field">Pagamento<select id="finFiltroForma"></select></label>
-              <label class="field">Situação<select id="finFiltroStatus"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option><option value="vencida">Vencidas</option><option value="hoje">Vencem hoje</option><option value="futuras">Despesas futuras</option><option value="semdata">Sem vencimento</option><option value="avencer">A vencer / sem data</option></select></label>
+            <div class="fin533-toolbar">
+              <label class="field fin533-search"><span class="fin533-sr">Buscar despesa</span><input id="finBusca" type="search" placeholder="Buscar despesa..."></label>
+              <div id="finQuickFilters533" class="fin533-quick" role="group" aria-label="Situação das despesas">
+                <button type="button" data-fin-filter="" aria-pressed="true">Todas</button>
+                <button type="button" data-fin-filter="pago" aria-pressed="false">Pagas</button>
+                <button type="button" data-fin-filter="pendente" aria-pressed="false">Pendentes</button>
+              </div>
+              <button type="button" class="button button-light" id="finToggleFilters533" aria-controls="finMoreFilters533" aria-expanded="false">Mais filtros</button>
             </div>
-            <div class="table-wrap"><table><thead><tr><th>LANÇAMENTO</th><th>CATEGORIA</th><th>DESCRIÇÃO</th><th>PAGAMENTO</th><th>VENCIMENTO</th><th>SITUAÇÃO</th><th>VALOR</th><th>AÇÕES</th></tr></thead><tbody id="finLista"></tbody></table></div>
+            <div id="finMoreFilters533" class="fin-list-filters fin533-more" hidden>
+              <label class="field">Data da lista<select id="finFiltroData"><option value="lancamento">Lançamento</option><option value="vencimento">Vencimento</option><option value="pagamento">Pagamento efetivo</option></select></label>
+              <label class="field">Categoria<select id="finFiltroCat"></select></label>
+              <label class="field">Forma de pagamento<select id="finFiltroForma"></select></label>
+              <label class="field">Situação<select id="finFiltroStatus"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option><option value="vencida">Vencidas</option><option value="hoje">Vencem hoje</option><option value="futuras">Despesas futuras</option><option value="semdata">Sem vencimento</option><option value="avencer">A vencer / sem data</option></select></label>
+              <div class="fin533-filter-actions"><button type="button" class="button button-light button-small" id="finClearFilters533">Limpar filtros</button><button type="button" class="button button-light button-small" id="finToggleColumns533" aria-pressed="false">Exibir colunas completas</button></div>
+            </div>
+            <div class="table-wrap fin533-tablewrap"><table id="finTable533"><thead><tr><th>LANÇAMENTO</th><th class="fin533-extra">CATEGORIA</th><th>DESPESA</th><th class="fin533-extra">PAGAMENTO</th><th class="fin533-extra">VENCIMENTO</th><th>SITUAÇÃO</th><th>VALOR</th><th>AÇÕES</th></tr></thead><tbody id="finLista"></tbody></table></div>
             <div id="finVazio" class="empty-state"><div class="empty-symbol">$</div><b>Nenhuma despesa encontrada</b><p>Use “Nova despesa” para lançar o primeiro gasto ou altere os filtros.</p></div>
           </section>
         </section>
@@ -2052,7 +2149,7 @@
           </section>
         </section>
 
-        <footer class="footer"><span>© Conceito Gestão • v160.5.3.2</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
+        <footer class="footer"><span>© Conceito Gestão • v160.5.3.3</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
       </div>
     </main>
   </div>
@@ -2103,7 +2200,7 @@
   <button type="button" class="button button-primary" id="dueEntryContinue16032" autofocus>Continuar</button>
  </div>
 </dialog>
-<script src="app.js?v=160.5.3.2"></script>
+<script src="app.js?v=160.5.3.3"></script>
 <script src="retificacao093.js?v=159.1.3"></script>
 <script id="ckrSociosInline15831">
 /* Conceito release 159.1.3 — MC-065: prestação de contas eventual. */
@@ -2157,7 +2254,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 </script>
   <script src="modulos.js?v=159.1.3"></script>
-  <script src="encomendas.js?v=160.5.3.2"></script>
+  <script src="encomendas.js?v=160.5.3.3"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -2174,7 +2271,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=160.5.3.2"></script>
+<script src="despesas.js?v=160.5.3.3"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -2545,7 +2642,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=160.5.3.2"></script>
+  <script src="caixa.js?v=160.5.3.3"></script>
   <script src="impostos.js?v=159.1.3"></script>
   <script src="dre.js?v=159.1.3"></script>
   <script src="fluxo.js?v=159.1.3"></script>
@@ -2970,7 +3067,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
   </script>
 
-<script src="backup_seguro.js?v=160.5.3.2"></script>
+<script src="backup_seguro.js?v=160.5.3.3"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -3427,8 +3524,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="estoque_estrategico.js?v=159.1.3"></script>
 <script src="reserva.js?v=159.1.3"></script>
 <script src="servicos.js?v=159.1.3"></script>
-<script src="contas153.js?v=160.5.3.2"></script>
-<script src="interface.js?v=160.5.3.2"></script>
+<script src="contas153.js?v=160.5.3.3"></script>
+<script src="interface.js?v=160.5.3.3"></script>
 <dialog id="g157Auth" class="ckr-client-dialog"><h2>Autorização gerencial</h2><p>O gestor deve confirmar suas credenciais. A negociação permanece em andamento.</p><form id="g157AuthForm"><input id="g157AuthUser" type="hidden"><label class="field">Senha individual do administrador<input id="g157AuthPassword" type="password" autocomplete="current-password"></label><button type="button" id="g157AuthReveal" class="button button-light">Identificar gestor</button><p id="g157AuthError" role="alert"></p><p id="g157AuthDetails" hidden></p><label class="field">Justificativa<input id="g157AuthWhy" maxlength="250" required></label><div class="form-actions"><button type="button" id="g157AuthCancel" class="button button-light">Cancelar</button><button type="submit" id="g157AuthConfirm" class="button button-primary" disabled>Autorizar condição</button></div></form></dialog><script id="ckrGovernancaInline1572">
 /* Conceito release 159.1.3 */
 (function(root){'use strict';
@@ -3865,7 +3962,7 @@ root.dataset.loanReady='true';W.ckrLoans15912Render=safeRender;safeRender();
 
 }catch(e){console.error("Empréstimos: inicialização",e);const s=document.getElementById("loan15912LoadStatus");if(s){s.textContent="Falha ao iniciar o controle de empréstimos. Confira a atualização; não apague os dados. "+(e.message||"");s.classList.add("loan15912-load-error");s.setAttribute("role","alert");}}
 </script>
-<script src="versao1556.js?v=160.5.3.2"></script>
+<script src="versao1556.js?v=160.5.3.3"></script>
 <script id="ckrLinks1574">(()=>{const $=id=>document.getElementById(id),d=$('g1574Links');if(!d)return;const links=()=>data.settings?.complementLinks1574||{};function render(){if(!hasFullAccess())return;const gs=commercialGroups(freeStock,true);for(const k of ['g1574Main','g1574Comp']){const el=$(k),old=el.value;el.replaceChildren(new Option('Selecione',''),...gs.map(g=>new Option(g.name,g.id)));el.value=old;}const list=$('g1574LinkList');list.replaceChildren();for(const [key,ids] of Object.entries(links()))for(const target of ids){const line=document.createElement('p'),b=document.createElement('button');line.textContent=(commercialFind(key)?.name||key)+' → '+(commercialFind(target)?.name||target)+' ';b.type='button';b.className='button button-light';b.textContent='Remover';b.onclick=()=>persist(key,target,false);line.append(b);list.append(line);}}function persist(key,target,add){if(!hasFullAccess()||!key||!target||key===target)return toast('Selecione dois produtos diferentes.',true);if(add&&(!commercialFind(key)||!commercialFind(target)))return toast('Produto indisponível.',true);if(add&&!confirm('Confirma que o complemento é adequado ao produto principal? Medidas incompatíveis continuarão excluídas.'))return;const old=data.settings,all={...links()},set=new Set(all[key]||[]);if(add)set.add(target);else set.delete(target);if(set.size)all[key]=[...set];else delete all[key];data.settings={...old,complementLinks1574:all};if(!saveData()){data.settings=old;return;}render();window.ckr1574RefreshComplements?.();toast(add?'Vínculo registrado.':'Vínculo removido.');}d.addEventListener('toggle',()=>{if(d.open)render();});$('g1574LinkSave').onclick=()=>persist($('g1574Main').value,$('g1574Comp').value,true);})();</script><dialog id="f1583Dialog" class="q154-preview" style="width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px"><form id="f1583Form" class="form-stack"><h2 id="f1583Title"></h2><p id="f1583History"></p><details><summary>Dados fiscais dos XMLs de compra</summary><p>Não copiar CFOP ou CST/CSOSN do fornecedor para a venda. Use identificação somente após conferência.</p><button type="button" class="button button-light" id="f1583Xml">Buscar XMLs</button><div id="f1583Evidence"></div></details><h3>01 · Identificação da mercadoria</h3><div class="f1591-fields"><label class="field">NCM (8 dígitos)<input id="f1583_ncm" autocomplete="off"></label><label class="field">CEST (se aplicável)<input id="f1583_cest" autocomplete="off"></label><label class="field">Origem da mercadoria (0 a 8)<input id="f1583_origin" autocomplete="off"></label><label class="field">Unidade comercial<input id="f1583_unit" autocomplete="off"></label></div><h3>02 · ICMS — operações de saída</h3><div class="f1591-fields"><label class="field">CFOP de saída interna<input id="f1583_cfop" autocomplete="off"></label><label class="field">CSOSN — saída interna<select id="f1583_csosn"></select></label><label class="field">CFOP de saída interestadual (opcional)<input id="f1583_cfopInter" autocomplete="off"></label><label class="field">CSOSN — saída interestadual (opcional)<select id="f1583_csosnInter"></select></label></div><h3>03 · PIS e COFINS</h3><div class="f1591-fields"><label class="field">CST PIS (opcional)<input id="f1583_pis" autocomplete="off"></label><label class="field">CST COFINS (opcional)<input id="f1583_cofins" autocomplete="off"></label></div><h3>04 · IBS e CBS</h3><div class="f1591-fields"><label class="field">CST IBS/CBS (opcional)<input id="f1583_cstIbs" autocomplete="off"></label><label class="field">cClassTrib (opcional)<input id="f1583_classTrib" autocomplete="off"></label></div><h3>05 · Evidências e revisão</h3><div class="f1591-fields"><label class="field">Fonte / fundamento da revisão<input id="f1583_basis" autocomplete="off"></label><label class="field">Observações<input id="f1583_note" autocomplete="off"></label></div><label><input type="checkbox" id="f1583Approve"> Marcar como revisado (confirmação manual da classificação e tributação)</label><div id="f1591Auth" hidden><label class="field">Senha individual do administrador<input type="password" id="f1591Password" autocomplete="off"></label></div><p>Se não marcado, salva como rascunho. O sistema verifica formatos, não a correção tributária. Regras interestaduais e reforma tributária exigem revisão específica.</p><div><button class="button button-light" type="button" id="f1583Close">Cancelar</button> <button class="button button-primary" type="submit">Salvar cadastro</button></div></form></dialog>
 <dialog id="f1591FamilyDialog" class="q154-preview f1591-dialog"><form id="f1591FamilyForm" class="form-stack"><h2>Revisão fiscal por família</h2><p>Selecione um produto revisado e variantes do mesmo modelo. Apenas NCM e CEST serão sugeridos; origem e unidade somente quando houver XML concordante. Não copia tributação de saída nem aprova cadastros.</p><label class="field">Cadastro de referência<select id="f1591FamilySource"></select></label><div id="f1591FamilyTargets"></div><label><input type="checkbox" id="f1591FamilyConfirm"> Conferi a equivalência material e fiscal das variantes selecionadas.</label><label class="field">Justificativa<textarea id="f1591FamilyWhy" rows="2" required></textarea></label><label class="field">Senha individual do administrador<input id="f1591FamilyPassword" type="password" autocomplete="off" required></label><div class="f1591-actions"><button type="button" id="f1591FamilyClose" class="button button-light">Cancelar</button><button type="submit" class="button button-primary">Criar rascunhos</button></div></form></dialog><style>.f1591-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f1591-fields>*{min-width:0}.f1591-fields input,.f1591-fields select{max-width:100%;min-width:0}.f1591-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.f1591-code{padding:8px 0;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-code small,.f1591-target small{display:block;color:#65748c}.f1591-dialog{width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px;box-sizing:border-box}.f1591-target{display:flex;align-items:flex-start;gap:10px;padding:9px;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-target input{width:auto;flex:0 0 auto}#f1583Dialog h3{font-size:15px;margin:8px 0 0;color:#173550}#f1583Dialog{box-sizing:border-box}#f1591FamilyTargets{max-height:320px;overflow:auto}@media(max-width:600px){.f1591-fields{grid-template-columns:minmax(0,1fr)}.f1591-actions>*{flex:1 1 auto}#f1583Dialog,.f1591-dialog{width:94vw;max-width:94vw;padding:12px}}</style><script src="fiscal1583.js?v=159.1.3"></script><script src="governanca159.js?v=159.1.3"></script>
 <script id="ckrAnalyticsInline160">
@@ -4296,7 +4393,7 @@ W.ckrPeople1603={calcBonus,calcDistribution,cost};if(document.readyState==='load
  <div class="log-flex"><h2 id="log1604DialogTitle"></h2><button type="button" class="button button-light" data-log="close" aria-label="Fechar">×</button></div>
  <form id="log1604DialogForm" autocomplete="off"></form>
 </dialog>
-<script src="logistica.js?v=160.5.3.2"></script>
-<script src="controladoria1605.js?v=160.5.3.2"></script>
+<script src="logistica.js?v=160.5.3.3"></script>
+<script src="controladoria1605.js?v=160.5.3.3"></script>
 </body>
 </html>
