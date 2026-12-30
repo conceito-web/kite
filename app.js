@@ -1,4 +1,4 @@
-/* Conceito release 160.5.3.1 */
+/* Conceito release 160.5.3.2 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -426,7 +426,7 @@ let editingCustomerId = null;
 function customerById(cid){return (data.customers||[]).find(c=>c.id===cid);}
 function digits(v){return String(v||'').replace(/\D/g,'');}
 function maskCpf(v){const d=digits(v).slice(0,11);return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4');}
-// v160.5.3.1: documento fiscal genérico, preservando os campos históricos cpf/clientCpf.
+// v160.5.3.2: documento fiscal genérico, preservando os campos históricos cpf/clientCpf.
 function fiscalDocKey(v){return String(v??'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function validFiscalDoc(v,type){const d=fiscalDocKey(v);return type==='PJ'?/^[A-Z0-9]{12}[0-9]{2}$/.test(d):/^\d{11}$/.test(d);}
 function fiscalDocType(v){return validFiscalDoc(v,'PJ')?'PJ':'PF';}
@@ -799,7 +799,7 @@ function payLabel(x){
 function describePayInfo(pm){
  if(!pm.method)return '';
  const amount=Number(pm.amount)||0,n=Math.max(1,Math.min(maxInstallments(pm.method),Number(pm.installments)||1)),e=enrichPayment({...pm,amount,installments:n}),pct=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
- if((pm.method===PM.CREDIT||pm.method===PM.BLU||pm.method===PM.DEBIT)&&pm.responsible==='fabrica'){const c=getSettings().factoryCreditPct;return amount>0?`${pm.method===PM.DEBIT?'Débito':n+'x'} pela fábrica · crédito com a fábrica: ${money(e.factoryCredit)} (${pct(c)}) · entra no Caixa BLU: ${money(amount-e.factoryCredit)}`:`${pct(c)} vira crédito com a fábrica e ${pct(100-c)} entra no Caixa BLU`;}
+ if((pm.method===PM.CREDIT||pm.method===PM.BLU||pm.method===PM.DEBIT)&&pm.responsible==='fabrica'){const c=getSettings().factoryCreditPct;return amount>0?`${pm.method===PM.DEBIT?'Débito':n+'x'} pela fábrica · crédito com a fábrica: ${money(e.factoryCredit)} (${pct(c)}) · entra no BLU: ${money(amount-e.factoryCredit)}`:`${pct(c)} vira crédito com a fábrica e ${pct(100-c)} entra no BLU`;}
  if(pm.method===PM.DEBIT||pm.method===PM.CREDIT||pm.method===PM.BLU){
   let t=(n>1&&amount>0?`${n}x de ${money(amount/n)} · `:'')+`Taxa ${pct(e.feeRate)}`+(amount>0?` · ${money(e.fee)} descontados do lucro`:'');
   if(pm.method===PM.BLU)t+=' · recebimento em 30 dias por parcela';
@@ -873,7 +873,7 @@ function updateSaleProfitLabel(){
  let old=[];if(editingSale)old=data.movements.filter(m=>m.type==='venda'&&(m.saleId||m.id)===editingSale.saleId&&!m.canceled);
  lines=expandSaleCart(lines,old);showProfitPct('vendaLucroPct',lines?saleProfitPct(lines,saleTotals().total,readPayments(),old):null);
 }
-const CHANGE_ACC_NAME={dinheiro:'Dinheiro CAIXA',nubank:'Caixa NUBANK',blu:'Caixa BLU'};
+const CHANGE_ACC_NAME={dinheiro:'Dinheiro físico',nubank:'Nubank',blu:'BLU'};
 // Troco da venda: o valor a mais precisa estar em um pagamento em dinheiro ou Pix. Retorna qual pagamento será reduzido e de onde o troco sai.
 function saleChangeInfo(payments,change){
  const pixA=typeof window.ckrPixConta==='function'?window.ckrPixConta():'nubank';
@@ -887,7 +887,7 @@ function syncSaleChangeBox(on,change){
  const box=document.getElementById('vendaTrocoBox');if(!box)return;
  box.hidden=!on;if(!on)return;
  const k=document.getElementById('vendaTrocoConta').value,L=typeof window.ckrCaixaLinhas==='function'?window.ckrCaixaLinhas():null,sd=L?Number(L.saldos[k]):NaN;
- document.getElementById('vendaTrocoNota').textContent=k==='dinheiro'?'O troco sai da gaveta (Dinheiro CAIXA).':`Ao confirmar, ${money(change)} serão descontados de ${CHANGE_ACC_NAME[k]}${Number.isFinite(sd)?' (saldo atual '+money(sd)+')':''} e o valor recebido a mais fica na conta onde o pagamento entrou.`;
+ document.getElementById('vendaTrocoNota').textContent=k==='dinheiro'?'O troco sai da gaveta (Dinheiro físico).':`Ao confirmar, ${money(change)} serão descontados de ${CHANGE_ACC_NAME[k]}${Number.isFinite(sd)?' (saldo atual '+money(sd)+')':''} e o valor recebido a mais fica na conta onde o pagamento entrou.`;
 }
 function updatePaymentSummary(){
  const total=saleTotals().total,payments=readPayments(),received=Math.round(payments.reduce((s,x)=>s+x.amount,0)*100)/100,remaining=Math.round((total-received)*100)/100;
