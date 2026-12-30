@@ -1,5 +1,5 @@
-/* Conceito release 160.5.3.7 */
-/* Conceito release 160.5.3.7 */
+/* Conceito release 160.5.3.9 */
+/* Conceito release 160.5.3.9 */
 /* Conceito v153 — catálogo gerencial, documentos compostos, provisões e auditoria. */
 (()=>{'use strict';
 const $=s=>document.getElementById(s), E=s=>esc(String(s??'')), R=n=>Math.round(Number(n||0)*100)/100, C=n=>Math.round(Number(n)*100), clone=x=>JSON.parse(JSON.stringify(x)), arr=x=>Array.isArray(x)?x:[], monthOK=m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m||''), dayOK=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!isNaN(new Date(d+'T12:00:00').getTime())&&localDateKey(new Date(d+'T12:00:00'))===d, end=m=>localDateKey(new Date(+m.slice(0,4),+m.slice(5,7),0));
@@ -74,7 +74,58 @@ documentsPanel.addEventListener('click',e=>{const b=e.target.closest('button');i
 auditPanel.addEventListener('change',e=>{if(e.target.id==='a153ReportMonth'){reportMonth=e.target.value;renderProvisions();}});for(const host of [provPanel,auditPanel])host.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!allow())return;try{if(b.id==='a153ProvSave'){const note=$('a153ProvNote').value.trim();if(!note)throw Error('Informe a memória de cálculo.');const p=createProvision(data,{itemId:$('a153ProvAccount').value,month:$('a153ProvMonth').value,amount:$('a153ProvValue').value,note});if(!confirm('Reconhecer '+money(p.amount)+' na DRE de '+p.month+', sem desembolso?'))return;if(commit('Provisão trabalhista',p,()=>{(data.provisions153||(data.provisions153=[])).push(p);}))toast('Provisão registrada.');}else if(b.id==='a153Lock'){const m=reportMonth;if(!monthOK(m))throw Error('Competência inválida.');const was=cfg().locks?.[m];if(!was&&m>=todayISO().slice(0,7))throw Error('Só encerre competências já concluídas.');const why=prompt(was?'Justificativa da reabertura:':'Justificativa do encerramento:');if(!why?.trim())return;if(commit(was?'Reabertura de competência':'Encerramento de competência',{month:m,why},()=>{const s=state();s.locks=s.locks||{};s.reopened=s.reopened||{};if(was){delete s.locks[m];s.reopened[m]={at:now(),why};}else{s.locks[m]={at:now(),why,fingerprint:lockPrint(m)};delete s.reopened[m];}}))toast('Competência atualizada.');}}catch(err){toast(err.message,true);}});
 // Analytical breakdown next to the unchanged DRE; subtotals do not replace the original calculations.
 const dreTable=$('dreCorpo')?.closest('table');const analytical=document.createElement('div');analytical.id='a153Analytic';analytical.className='a153';if(dreTable)(dreTable.closest('.table-wrap')||dreTable).after(analytical);
-function renderAnalytic(){if(!hasFullAccess()||!$('panel-dre')?.classList.contains('active')||!enabled())return;const s=$('dreDe')?.value,e=$('dreAte')?.value;if(!s||!e)return;const r=window.ckr153DreDetail(s,e),groups=new Map();for(const o of r.itens){if(o.fora||['ignorar','retiradasSocios','simples'].includes(o.k))continue;const a=acct(o.x.itemId),historical=o.x.account153?.category&&!G.includes(o.x.account153.category),g=historical?'Histórico — '+o.x.account153.category:(G.includes(a?.category)?a.category:(o.x.category||'Sem classificação'));const name=o.x.account153?.name||o.x.description||a?.name||'Sem classificação';if(!groups.has(g))groups.set(g,new Map());const m=groups.get(g);m.set(name,R((m.get(name)||0)+o.v));}analytical.innerHTML='<h3>Detalhamento por conta — despesas e lançamentos manuais</h3><p>Não substitui os totais da DRE; receitas, CMV, DAS e taxas automáticas continuam na demonstração acima. Classificações históricas preservadas.</p>'+[...groups].map(([g,m])=>`<details><summary><b>${E(g)} · ${money(sum([...m.values()],v=>v))}</b></summary>${table(['Conta','Valor'],[...m].map(([n,v])=>`<tr><td>${E(n)}</td><td>${money(v)}</td></tr>`))}</details>`).join('');}
+// Presentation only: keep every original economic amount and historical classification.
+function analyticGroups(items, catalog, control){
+ const valid=items.filter(o=>!o.fora&&!['ignorar','retiradasSocios','simples'].includes(o.k));
+ const accounts=new Map(catalog.map(x=>[x.id,x]));
+ const byId=new Map(valid.map(o=>[o.x.id,o]));
+ const groups=new Map();
+ function labels(o){
+  const x=o.x,a=accounts.get(x.itemId),historical=x.account153?.category&&!G.includes(x.account153.category);
+  return {group:historical?'Histórico — '+x.account153.category:(G.includes(a?.category)?a.category:(x.category||'Sem classificação')),name:x.account153?.name||x.description||a?.name||'Sem classificação'};
+ }
+ for(const o of valid){
+  const x=o.x;let {group,name}=labels(o),detail=null;
+  if(x.virtual153&&String(x.id).startsWith('c1605-payroll-')){
+   const rec=arr(control?.reconciliations).find(r=>!r.voided&&'c1605-payroll-'+r.id===x.id);
+   const link=rec&&arr(control?.links).find(l=>!l.voided&&l.id===rec.payment);
+   const parent=link&&byId.get(link.expenseId);
+   // Group only with the actual matched payment, present in the same selected period and line.
+   if(parent&&parent.k===o.k&&parent.x.itemId===x.itemId&&x.itemId&&Number(rec.adjustment)===C(o.v)){
+    ({group,name}=labels(parent));detail={name:x.description||'Complemento de remuneração',value:o.v};
+   }
+  }
+  if(!groups.has(group))groups.set(group,new Map());
+  const m=groups.get(group);
+  if(!m.has(name))m.set(name,{total:0,base:0,details:[]});
+  const row=m.get(name);row.total=R(row.total+o.v);
+  if(detail)row.details.push(detail);else row.base=R(row.base+o.v);
+ }
+ return groups;
+}
+function renderAnalytic(){
+ if(!hasFullAccess()||!$('panel-dre')?.classList.contains('active')||!enabled())return;
+ const s=$('dreDe')?.value,e=$('dreAte')?.value;if(!s||!e)return;
+ const opened=new Set([...analytical.querySelectorAll('details[data-analytic-group][open]')].map(el=>el.dataset.analyticGroup));
+ const expanded=new Set([...analytical.querySelectorAll('details[data-analytic-row][open]')].map(el=>el.dataset.analyticRow));
+ const r=window.ckr153DreDetail(s,e),groups=analyticGroups(r.itens,cat(),data.settings?.controladoria1605);
+ const rowLine=(n,v)=>'<div class="dre539-line"><span>'+E(n)+'</span><strong>'+money(v)+'</strong></div>';
+ analytical.innerHTML='<h3>Detalhamento por conta</h3><p>Despesas e lançamentos manuais. Totais da demonstração acima permanecem inalterados.</p>'+[...groups].map(([g,m])=>`<details class="dre539-group" data-analytic-group="${E(g)}"${opened.has(g)?' open':''}><summary><span>${E(g)}</span><strong>${money(sum([...m.values()],v=>v.total))}</strong></summary><div class="dre539-rows">${[...m].map(([n,v],i)=>{const key=JSON.stringify([g,n]);return v.details.length?`<details class="dre539-breakdown" data-analytic-row="${E(key)}"${expanded.has(key)?' open':''}><summary><span>${E(n)}</span><strong>${money(v.total)}</strong></summary><div>${rowLine('Lançamentos da conta',v.base)}${v.details.map(d=>rowLine(d.name,d.value)).join('')}</div></details>`:rowLine(n,v.total);}).join('')}</div></details>`).join('');
+}
+// Display only routine explanations in the collapsed notes. Unclassified messages stay visible.
+function separateDreNotes(){
+ const notes=$('dreAvisos'),alerts=$('dre539Alerts');if(!notes||!alerts)return;
+ const informational=/^(Despesas antecipadas:|Resultado antes dos eventuais é|Crédito retido com a fábrica no período:|Simples Nacional: a DRE usa|Contas pagas no mês seguinte|Devoluções, comissões, frete|R\$[\s\u00a0].*em rendimentos da reserva efetivamente creditados)/i;
+ const frag=document.createDocumentFragment();let count=0,infoCount=0;
+ for(const p of notes.querySelectorAll('p')){
+  const safe=informational.test(p.textContent.trim());p.hidden=!safe;
+  if(safe){infoCount++;continue;}
+  const copy=document.createElement('p');copy.textContent=p.textContent;frag.append(copy);count++;
+ }
+ alerts.replaceChildren(frag);alerts.hidden=!count;
+ const label=$('dre539NotesCount');if(label)label.textContent=infoCount?' ('+infoCount+')':'';
+}
+const notesNode=$('dreAvisos');if(notesNode){new MutationObserver(separateDreNotes).observe(notesNode,{childList:true});separateDreNotes();}
 // On-load / navigation: avoid rebuilding forms while user is typing. Only update active module on render or explicit navigation.
 const baseRender=window.renderAll;window.renderAll=function(){baseRender.apply(this,arguments);render();renderAnalytic();};const baseGo=window.goTo;window.goTo=function(name){baseGo.apply(this,arguments);if(name==='financeiro'||name==='pessoal1603')render();if(name==='dre')renderAnalytic();};['dreDe','dreAte','drePreset'].forEach(k=>$(k)?.addEventListener('change',renderAnalytic));
 // Existing ordinary expense form may not duplicate a provision already recognized for the same account/month.
