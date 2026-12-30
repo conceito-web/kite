@@ -1,4 +1,4 @@
-/* Conceito release 160.5.3.7 */
+/* Conceito release 160.5.3.9 */
 'use strict';
 // REGRAS: Dinheiro → "Dinheiro físico" · Pix → "Nubank" · Cartão FÁBRICA → 40% (100% − crédito) no "BLU" na hora ·
 // Cartão LOJA (crédito, link Blu e débito) → valor líquido (já sem taxa) dividido nas parcelas; cada parcela fica na "Agenda BLU"
