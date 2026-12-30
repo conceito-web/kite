@@ -1,25 +1,25 @@
-/* Conceito release 160.5.3.1 */
+/* Conceito release 160.5.3.2 */
 'use strict';
-// REGRAS: Dinheiro → "Dinheiro CAIXA" · Pix → "Caixa NUBANK" · Cartão FÁBRICA → 40% (100% − crédito) no "Caixa BLU" na hora ·
-// Cartão LOJA (crédito, link Blu e débito) → valor líquido (já sem taxa) dividido nas parcelas; cada parcela fica na "Caixa AGENDA BLU"
-// e entra no "Caixa BLU" na data de entrada (padrão: 30 dias por parcela; débito 1 dia). Dia, data e valor de cada parcela podem ser editados.
+// REGRAS: Dinheiro → "Dinheiro físico" · Pix → "Nubank" · Cartão FÁBRICA → 40% (100% − crédito) no "BLU" na hora ·
+// Cartão LOJA (crédito, link Blu e débito) → valor líquido (já sem taxa) dividido nas parcelas; cada parcela fica na "Agenda BLU"
+// e entra no "BLU" na data de entrada (padrão: 30 dias por parcela; débito 1 dia). Dia, data e valor de cada parcela podem ser editados.
 // Conceito: CAIXA (DFC) — substitui a antiga "Meta de lucro mensal".
-// Contas: Caixa BLU (recebe sozinho das vendas no cartão), Caixa NUBANK e Dinheiro CAIXA (movimentos manuais/transferências).
+// Contas: BLU (recebe sozinho das vendas no cartão), Nubank e Dinheiro físico (movimentos manuais/transferências).
 // Regras automáticas (por venda não cancelada):
 //   • Cartão FÁBRICA (crédito ou link Blu): entra o que NÃO vira crédito com a fábrica (hoje 100% − % de crédito = 40%).
 //   • Cartão LOJA (crédito, link Blu) e débito: entra o valor pago já descontada a taxa do cartão.
-// Dinheiro CAIXA: recebe sozinho o valor das vendas pagas em DINHEIRO.
-// Pix: entra sozinho, valor cheio (sem taxa), na conta escolhida em "Pix entra em qual conta?" (padrão: Caixa NUBANK).
+// Dinheiro físico: recebe sozinho o valor das vendas pagas em DINHEIRO.
+// Pix: entra sozinho, valor cheio (sem taxa), na conta escolhida em "Pix entra em qual conta?" (padrão: Nubank).
 // Despesas PAGAS com a conta de origem = uma conta do caixa saem do saldo dessa conta (data = data do pagamento).
 // Usa funções do app.js (data, money, saveData, id, esc, dayText, todayISO, localDateKey, parseMoneyInput, bindMoneyMask, toast, hasFullAccess, PM, getSettings).
 (function(){
 const $=x=>document.getElementById(x), r2=n=>Math.round(Number(n||0)*100)/100;
 const ACCS=[
- {k:'blu',name:'Caixa BLU',sub:'Cartão fábrica e parcelas da loja que já venceram'},
- {k:'nubank',name:'Caixa NUBANK',sub:'Recebe os Pix das vendas e transferências'},
- {k:'dinheiro',name:'Dinheiro CAIXA',sub:'Dinheiro físico da loja'},
- {k:'agenda',name:'Caixa AGENDA BLU',sub:'Parcelas do cartão loja que ainda vão entrar no Caixa BLU'},
- {k:'reserva',name:'Reserva Financeira',sub:'Recursos segregados · fora do caixa operacional'}
+ {k:'blu',name:'BLU',sub:'Cartão fábrica e parcelas da loja que já venceram'},
+ {k:'nubank',name:'Nubank',sub:'Recebe os Pix das vendas e transferências'},
+ {k:'dinheiro',name:'Dinheiro físico',sub:'Dinheiro físico da loja'},
+ {k:'agenda',name:'Agenda BLU',sub:'Parcelas do cartão loja que ainda vão entrar no BLU'},
+ {k:'reserva',name:'Reserva financeira',sub:'Recursos segregados · fora do caixa operacional'}
 ];
 const accName=k=>(ACCS.find(a=>a.k===k)||{}).name||k;
 const ledger=()=>data.cashLedger||(data.cashLedger=[]);
@@ -52,7 +52,7 @@ function consumoMap(){
 }
 
 function denied(){if(hasFullAccess())return false;toast('Seu perfil não tem permissão para alterar o caixa.',true);return true;}
-// Data de corte: vendas anteriores a ela não entram no Caixa BLU (evita puxar todo o histórico antigo).
+// Data de corte: vendas anteriores a ela não entram no BLU (evita puxar todo o histórico antigo).
 function ensureStart(){
  if(conf().start)return;
  conf().start=monthStart();
@@ -174,7 +174,7 @@ function balances(){
   const l={label:a.label||'',client:a.client,amts:{blu:0,nubank:0,dinheiro:0,agenda:0}};
   if(a.locked){l.amts.blu+=a.fab;l.amts.dinheiro+=a.cash;l.amts[pa]+=a.pix;}else{fab+=a.fab;cash+=a.cash;pix+=a.pix;}
   a.parcs.forEach(p=>{
-   p.due=p.date<=hoje;   // venceu: já está no Caixa BLU; senão fica na Caixa AGENDA BLU
+   p.due=p.date<=hoje;   // venceu: já está no BLU; senão fica na Agenda BLU
    if(p.due){b.blu+=p.amount;if(a.locked)l.amts.blu+=p.amount;else lojaRec+=p.amount;}else{b.agenda+=p.amount;if(a.locked)l.amts.agenda+=p.amount;else lojaPend+=p.amount;}
    parcs.push(p);
   });
@@ -312,7 +312,7 @@ function renderCard(S){
  const fs=fabSaldo(),pos=window.ckr1584PartnerPosition?.();
  $('cxContas').innerHTML=`<h3 class="ux53-cash-section">Contas operacionais · ${signed(oper)}</h3>${get('nubank')}${get('blu')}${get('dinheiro')}<h3 class="ux53-cash-section">Agenda e reserva</h3>${get('agenda')}${get('reserva')}<h3 class="ux53-cash-section">Recursos fora do caixa</h3><details class="ux53-cash-row" data-ux53-account="fabrica" ${opened.has('fabrica')?'open':''}><summary><b>Crédito com a fábrica</b><strong>${signed(fs)}</strong></summary><small>Não compõe o saldo de caixa.</small><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="ajustefab">Editar saldo</button><button type="button" class="row-action" data-cx="extratofab">Extrato</button></div></details>${S.lockFab>0.004?`<div class="ux53-cash-warning">⚠ ${money(S.lockFab)} bloqueados por encomenda <button type="button" class="row-action" data-cx="lockfab">Detalhes</button></div>`:''}${pos&&hasFullAccess()?`<div class="ux53-cash-row" data-ux53-account="socios"><b>Prestação de contas dos sócios</b><p>A recuperar: <b>${money(pos.receivable)}</b> · A reembolsar: <b>${money(pos.payable)}</b></p></div>`:''}`;
  const fabPct=100-getSettings().factoryCreditPct;
- $('cxNota').innerHTML=`<details class="ux53-settings" ${configOpen?'open':''}><summary>Configurações e regras do caixa</summary><b>Caixa BLU:</b> cartão fábrica entra na hora com ${fabPct.toLocaleString('pt-BR',{maximumFractionDigits:2})}% do valor (o resto vira crédito com a fábrica); cartão loja entra já sem a taxa, parcela por parcela, na data de entrada (veja a Agenda BLU abaixo). <b>Dinheiro CAIXA:</b> vendas pagas em dinheiro. <b>Encomendas:</b> seguem as mesmas regras de recebimento das vendas; cartão fábrica reconhecido imediatamente, cartão loja conforme vencimento das parcelas. A entrega é que baixa o estoque. <b>Pix:</b> entra com o valor cheio na conta escolhida abaixo. Despesas pagas saem da conta escolhida em "Saiu de qual conta?". <label class="field" style="margin-top:10px">Pix entra em qual conta?<select id="cxPixAcc">${ACCS.filter(a=>a.k!=='reserva').map(a=>`<option value="${a.k}"${a.k===S.pa?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label> <label class="field" style="margin-top:10px">Contar vendas a partir de<input type="date" id="cxStart" value="${esc(conf().start||'')}"></label></details>`;
+ $('cxNota').innerHTML=`<details class="ux53-settings" ${configOpen?'open':''}><summary>Configurações e regras do caixa</summary><b>BLU:</b> cartão fábrica entra na hora com ${fabPct.toLocaleString('pt-BR',{maximumFractionDigits:2})}% do valor (o resto vira crédito com a fábrica); cartão loja entra já sem a taxa, parcela por parcela, na data de entrada (veja a Agenda BLU abaixo). <b>Dinheiro físico:</b> vendas pagas em dinheiro. <b>Encomendas:</b> seguem as mesmas regras de recebimento das vendas; cartão fábrica reconhecido imediatamente, cartão loja conforme vencimento das parcelas. A entrega é que baixa o estoque. <b>Pix:</b> entra com o valor cheio na conta escolhida abaixo. Despesas pagas saem da conta escolhida em "Saiu de qual conta?". <label class="field" style="margin-top:10px">Pix entra em qual conta?<select id="cxPixAcc">${ACCS.filter(a=>a.k!=='reserva').map(a=>`<option value="${a.k}"${a.k===S.pa?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label> <label class="field" style="margin-top:10px">Contar vendas a partir de<input type="date" id="cxStart" value="${esc(conf().start||'')}"></label></details>`;
 }
 function rowsAll(S){
  const rows=[];
@@ -352,12 +352,12 @@ function buildAgenda(){
  if($('cxAgenda')||!$('cxExtrato'))return;
  const sec=document.createElement('section');
  sec.className='surface list-surface';sec.id='cxAgenda';sec.style.marginBottom='17px';
- sec.innerHTML=`<div class="surface-heading responsive-heading"><div><h2>Agenda BLU · parcelas do cartão loja</h2><p id="cxAgResumo"></p></div><div class="search-tools"><select id="cxAgFiltro" aria-label="Filtrar parcelas"><option value="pend">A receber</option><option value="rec">Já entraram no Caixa BLU</option><option value="">Todas</option></select></div></div>
+ sec.innerHTML=`<div class="surface-heading responsive-heading"><div><h2>Agenda BLU · parcelas do cartão loja</h2><p id="cxAgResumo"></p></div><div class="search-tools"><select id="cxAgFiltro" aria-label="Filtrar parcelas"><option value="pend">A receber</option><option value="rec">Já entraram no BLU</option><option value="">Todas</option></select></div></div>
  <div style="display:flex;gap:14px;flex-wrap:wrap;padding:0 16px 8px">
   <label class="field" style="min-width:170px">Dias entre parcelas (crédito / link Blu)<input type="number" id="cxDiasCred" min="0" max="365" step="1" ${INP}></label>
   <label class="field" style="min-width:170px">Dias para entrar (débito)<input type="number" id="cxDiasDeb" min="0" max="365" step="1" ${INP}></label>
  </div>
- <p class="fin-meta-text" style="padding:0 16px">Cada parcela mostra de qual venda veio. Padrão: a parcela 1 entra X dias após a venda, a 2 entra 2×X dias, e assim por diante. Você pode digitar a <b>data</b> e o <b>valor</b> de qualquer parcela; ao chegar a data, ela sai da Caixa AGENDA BLU e entra no Caixa BLU.</p>
+ <p class="fin-meta-text" style="padding:0 16px">Cada parcela mostra de qual venda veio. Padrão: a parcela 1 entra X dias após a venda, a 2 entra 2×X dias, e assim por diante. Você pode digitar a <b>data</b> e o <b>valor</b> de qualquer parcela; ao chegar a data, ela sai da Agenda BLU e entra no BLU.</p>
  <div class="table-wrap"><table><thead><tr><th>ENTRA EM</th><th>DE QUAL VENDA</th><th>PARCELA</th><th>VALOR (R$)</th><th>SITUAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="cxAgLinhas"></tbody></table></div>
  <div id="cxAgVazio" class="empty-state" style="display:none"><div class="empty-symbol">$</div><b>Nenhuma parcela aqui</b><p>As vendas no cartão loja (crédito, link Blu ou débito) aparecem aqui, parcela por parcela.</p></div>`;
  $('cxExtrato').parentNode.insertBefore(sec,$('cxExtrato'));
@@ -368,7 +368,7 @@ function buildAgenda(){
 function renderAgenda(S){
  if(!$('cxAgenda'))return;
  const f=$('cxAgFiltro').value,pend=S.parcs.filter(p=>!p.due),rec=S.parcs.filter(p=>p.due);
- $('cxAgResumo').textContent=`A receber: ${money(S.lojaPend)} em ${pend.length} parcela(s) · já entraram no Caixa BLU: ${money(S.lojaRec)} em ${rec.length} parcela(s)`;
+ $('cxAgResumo').textContent=`A receber: ${money(S.lojaPend)} em ${pend.length} parcela(s) · já entraram no BLU: ${money(S.lojaRec)} em ${rec.length} parcela(s)`;
  const a=$('cxDiasCred'),d=$('cxDiasDeb');
  if(document.activeElement!==a)a.value=dias(false);
  if(document.activeElement!==d)d.value=dias(true);
@@ -378,7 +378,7 @@ function renderAgenda(S){
   <td><span class="product-name">${p.label?esc(p.label):'Venda #'+esc(String(p.saleKey).split('@')[0].slice(-6))}${p.client?' · '+esc(p.client):''}</span><small class="fin-sub">${p.label?'paga':'vendida'} em ${dayText(p.saleDay)} · ${esc(p.method)}${p.locked?' · bloqueado até a entrega':''}</small></td>
   <td>${p.i}/${p.n}</td>
   <td><input type="text" inputmode="decimal" value="${fmtIn(p.gross)}" data-pamt="${esc(p.pkey)}" style="width:110px;padding:7px 9px;border:1px solid #d9dfe9;border-radius:8px;font:inherit;font-size:13px"></td>
-  <td>${p.used>0&&p.amount<0.005?'<span class="pill cxauto">Consumida na conciliação</span>':p.due?'<span class="pill" style="background:#e8f7f0;color:#1b9869">Entrou no Caixa BLU</span>':'<span class="pill cxauto">A receber</span>'}${p.used>0?`<small class="fin-sub">${p.amount<0.005?'100% consumida':'consumido '+money(p.used)+' · restante '+money(p.amount)}</small>`:''}${p.edited?'<small class="fin-sub">editada por você</small>':''}</td>
+  <td>${p.used>0&&p.amount<0.005?'<span class="pill cxauto">Consumida na conciliação</span>':p.due?'<span class="pill" style="background:#e8f7f0;color:#1b9869">Entrou no BLU</span>':'<span class="pill cxauto">A receber</span>'}${p.used>0?`<small class="fin-sub">${p.amount<0.005?'100% consumida':'consumido '+money(p.used)+' · restante '+money(p.amount)}</small>`:''}${p.edited?'<small class="fin-sub">editada por você</small>':''}</td>
   <td class="fin-actions">${p.edited?`<button type="button" class="row-action" data-prest="${esc(p.pkey)}">Restaurar padrão</button>`:''}</td></tr>`).join('');
  $('cxAgVazio').style.display=list.length?'none':'block';
 }
@@ -836,7 +836,7 @@ function init(){
   if(ev.target.id!=='cxStart')return;
   if(denied()){render();return;}
   const v=ev.target.value||monthStart();
-  if(!confirm(`Contar as vendas no Caixa BLU a partir de ${dayText(v)}? Vendas anteriores a essa data saem do saldo automático.`)){render();return;}
+  if(!confirm(`Contar as vendas no BLU a partir de ${dayText(v)}? Vendas anteriores a essa data saem do saldo automático.`)){render();return;}
   conf().start=v;saveData();
  });
 }
