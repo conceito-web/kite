@@ -1,5 +1,5 @@
-/* Conceito release 160.5.2.2 */
-/* Conceito release 160.5.2.2 */
+/* Conceito release 160.5.3 */
+/* Conceito release 160.5.3 */
 'use strict';
 // Conceito: Despesas, lucro líquido, gráficos financeiros, previsão de gastos.
 // Usa as funções e dados do app.js (data, money, saveData, localDateKey, shortMoney, ...).
@@ -13,7 +13,7 @@ function finError(err){
  const msg=String(err&&err.message||err||'Falha desconhecida');diag.erro=msg;
  const box=$('finCarregamentoAviso');
  if(box){box.hidden=false;box.style.display='block';box.textContent='Não foi possível atualizar os indicadores de despesas. Os registros NÃO foram modificados. Detalhe técnico: '+msg;}
- ['finDesp','finPagas','finPend','finVenc2'].forEach(k=>{const e=$(k);if(e)e.textContent='Indisponível';});
+ ['finDesp','finPagas','finPend','finVenc2','finOtherOut53'].forEach(k=>{const e=$(k);if(e)e.textContent='Indisponível';});
  console.error('[Conceito / despesas] Erro ao atualizar o módulo:',err);
 }
 
@@ -29,7 +29,7 @@ const DEFAULT_CATS=[
  ['Retiradas particulares','Pagamentos familiares assumidos pelos sócios, fora da DRE'],
  ['Outras','Materiais, reparos e gastos diversos']
 ];
-const METHODS=['Dinheiro','Pix','Cartão de débito','Cartão de crédito','Boleto','Transferência','Débito automático','Outro'];
+const METHODS=['Não informada','Dinheiro','Pix','Cartão de débito','Cartão de crédito','Boleto','Transferência','Débito automático','Outro'];
 const DEFAULT_ACCOUNTS=[
  ['Nubank',['Poupança','Jurídica']],
  ['Itaú',['Poupança CA*','Poupança CA','Poupança CE','Poupança AN']]
@@ -116,7 +116,7 @@ function accountOptions(){
 }
 // Campo "Saiu de qual conta?" da Nova despesa: só as 4 contas do Conceito caixa (Pedidos à fábrica continua usando accountOptions)
 function expenseAccountOptions(){
- return CAIXA.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('');
+ return '<option value="">Selecione a conta</option>'+CAIXA.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('');
 }
 function syncAccounts(){
  const opts=expenseAccountOptions();
@@ -128,12 +128,12 @@ function payList(x){
  if(Array.isArray(x.payments)&&x.payments.length)return x.payments;
  return [{method:x.method||'',account:x.account||'',amount:Number(x.amount||0)}];
 }
-const payRowHtml=()=>`<div class="fin-pag-row"><label class="field">Forma<select class="pg-m">${METHODS.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label><label class="field">Saiu de qual conta?<select class="pg-c">${expenseAccountOptions()}</select></label><label class="field pg-vbox">Valor (R$)<input class="pg-v" type="text" inputmode="numeric" placeholder="0,00"></label><button class="button button-light pg-rm" type="button" title="Remover esta forma">✕</button></div>`;
+const payRowHtml=()=>`<div class="fin-pag-row ux53-pay"><label class="field">Conta de origem<select class="pg-c">${expenseAccountOptions()}</select></label><details class="ux53-method"><summary>Forma de pagamento (opcional)</summary><label class="field">Forma<select class="pg-m">${METHODS.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label></details><label class="field pg-vbox">Valor (R$)<input class="pg-v" type="text" inputmode="numeric" placeholder="0,00"></label><button class="button button-light pg-rm" type="button" title="Remover esta forma">✕</button></div>`;
 const fmtIn=v=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 function addPayRow(p){
  const box=$('finPagtos');box.insertAdjacentHTML('beforeend',payRowHtml());
  const row=box.lastElementChild;
- if(p){row.querySelector('.pg-m').value=p.method||METHODS[0];{const sc=row.querySelector('.pg-c');sc.value=p.account||'';if(p.account&&sc.value!==p.account){const op=document.createElement('option');op.value=p.account;op.textContent=accLabel(p.account);sc.appendChild(op);sc.value=p.account;}}row.querySelector('.pg-v').value=p.amount>0?fmtIn(p.amount):'';}
+ if(p){const method=row.querySelector('.pg-m');if(p.method&&!METHODS.includes(p.method))method.add(new Option(p.method,p.method));method.value=p.method||METHODS[0];if(p.method&&p.method!==METHODS[0])row.querySelector('.ux53-method').open=true;{const sc=row.querySelector('.pg-c');sc.value=p.account||'';if(p.account&&sc.value!==p.account){const op=document.createElement('option');op.value=p.account;op.textContent=accLabel(p.account);sc.appendChild(op);sc.value=p.account;}}row.querySelector('.pg-v').value=p.amount>0?fmtIn(p.amount):'';}
  bindMoneyMask(row.querySelector('.pg-v'));
  return row;
 }
@@ -147,8 +147,9 @@ function payLayout(){
  rows.forEach(r=>r.classList.toggle('single',rows.length===1));
  paySum();
 }
+function resolveMethod53(method,account){return (!method||method==='Não informada')?(account==='caixa:dinheiro'?'Dinheiro':'Não informada'):method;}
 function readPays(){
- return [...document.querySelectorAll('#finPagtos .fin-pag-row')].map(r=>({method:r.querySelector('.pg-m').value,account:r.querySelector('.pg-c').value,amount:r2(parseMoneyInput(r.querySelector('.pg-v').value))}));
+ return [...document.querySelectorAll('#finPagtos .fin-pag-row')].map(r=>({method:resolveMethod53(r.querySelector('.pg-m').value,r.querySelector('.pg-c').value),account:r.querySelector('.pg-c').value,amount:r2(parseMoneyInput(r.querySelector('.pg-v').value))}));
 }
 function paySum(){
  const el=$('finPagSoma'),rows=document.querySelectorAll('#finPagtos .fin-pag-row');
@@ -199,6 +200,9 @@ const fmtAxis=v=>(v<0?'−':'')+shortMoney(Math.abs(v));
 const signed=v=>(v<0?'−':'')+money(Math.abs(v));
 
 // ---------- cálculo central ----------
+function actualPending53(x){return x.status!=='pago'&&!x.canceled&&!x.voided&&x.forecast!==true;}
+function pendingPosition53(rows,today){const out={overdue:0,upcoming:0,undated:0};for(const x of rows.filter(actualPending53)){const k=!x.dueDate?'undated':x.dueDate<today?'overdue':'upcoming';out[k]+=Number(x.amount||0);}return Object.fromEntries(Object.entries(out).map(([k,v])=>[k,r2(v)]));}
+function reportCat53(c){const map={'pessoal':'Pessoal e encargos','impostos':'Tributos e obrigações fiscais'};return map[fold(c)]||c;}
 function calc(s,e){
  // Faturamento (informativo): vendas e serviços lançados no período.
  let vendas=0;const sales=new Set();
@@ -218,7 +222,7 @@ function calc(s,e){
    if(!x.partner1582){desp+=v;qtd++;}pagas+=v;if(window.ckrEhRetiradaSocio?.(x))retiradas+=v;
    const c=x.category||'Outras';if(!x.partner1582)byCat[c]=(byCat[c]||0)+v;
   }else{
-   if(!inR(x.date,s,e))return;
+   if(!actualPending53(x)||!inR(x.date,s,e))return;
    pend+=v;if(x.dueDate&&x.dueDate<today)venc+=v;
   }
  });
@@ -294,7 +298,7 @@ function renderSummary(){
  const {s,e}=period(),c=calc(s,e);
  $('finPeriodoDesc').textContent=`${s?dayText(s):'Desde o início'} até ${e?dayText(e):'hoje'} · recebimentos e pagamentos efetivos dentro deste período.`;
  setMoney('finVendas',c.vendas);setMoney('finBruto',c.recebido);setMoney('finDesp',c.desp);setMoney('finLiquido',c.liquido,'sign');
- setMoney('finPagas',c.pagas);setMoney('finPend',c.pend);setMoney('finVenc2',c.venc);
+ const pos=pendingPosition53(list(),todayISO());setMoney('finPagas',c.pagas);setMoney('finPend',r2(pos.upcoming+pos.undated));setMoney('finVenc2',pos.overdue);setMoney('finOtherOut53',r2(c.desp-c.socioOut));if($('finUndated53'))$('finUndated53').textContent=pos.undated?'Inclui '+money(pos.undated)+' sem vencimento informado.':'Inclui as que vencem hoje.';
  // Compatibilidade com o layout atual: alguns indicadores antigos foram removidos da interface.
  // A ausência deles não pode interromper os cálculos dos indicadores que permanecem visíveis.
  const optionalText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
@@ -305,7 +309,12 @@ function renderSummary(){
  optionalText('finRetiradas',money(c.retiradas));
  const mg=$('finMargem');
  if(mg){mg.textContent=c.margem==null?'—':pct(c.margem);mg.classList.remove('fin-pos','fin-neg');if(c.margem!=null&&c.margem!==0)mg.classList.add(c.margem>0?'fin-pos':'fin-neg');}
- optionalText('finVencNota',c.venc>0?'Pendentes com vencimento já passado':'Nenhuma conta vencida');
+ optionalText('finVencNota',pos.overdue>0?'Pendentes com vencimento já passado':'Nenhuma conta vencida');
+ syncPeriod53();
+}
+function renderFlowAnalysis53(){
+ const c=calc($('fcDe')?.value||'', $('fcAte')?.value||'');
+ if($('finAnalysisPeriod53'))$('finAnalysisPeriod53').textContent='Composição: '+($('fcDe')?.value?dayText($('fcDe').value):'início')+' a '+($('fcAte')?.value?dayText($('fcAte').value):'hoje')+' · base das despesas e parcelas de fábrica pagas, inclusive contas fora do fluxo das três contas.';
  const chartResultado=$('finChartResultado');
  if(chartResultado)chartResultado.innerHTML=barChart([
   {label:'Vendas',value:c.vendas,color:'#3468f5'},
@@ -315,7 +324,8 @@ function renderSummary(){
   {label:'Saldo financeiro',value:c.liquido,color:'#8c6be8',negColor:'#d74b55'}
  ],'Vendas, recebimentos, pagamentos, saídas patrimoniais de sócios e saldo financeiro do período');
  // composição das despesas
- const rows=Object.entries(c.byCat).sort((a,b)=>b[1]-a[1]),tot=rows.reduce((n,x)=>n+x[1],0);
+ const grouped={};for(const [k,v] of Object.entries(c.byCat)){const key=reportCat53(k);grouped[key]=r2((grouped[key]||0)+v);}
+ const rows=Object.entries(grouped).sort((a,b)=>b[1]-a[1]),tot=rows.reduce((n,x)=>n+x[1],0);
  let acc=0;const stops=rows.map(([k,v])=>{const a=acc/tot*100;acc+=v;return `${colorOf(k)} ${a}% ${acc/tot*100}%`;});
  $('finDonut').style.background=tot?`conic-gradient(${stops.join(',')})`:'#e8edf5';
  $('finDonutTotal').textContent=money(tot);
@@ -325,9 +335,9 @@ function renderYear(){
  const items=[];
  for(let i=11;i>=0;i--){
   const [s,e]=monthRange(-i),c=calc(s,e),d=new Date(s+'T12:00:00');
-  items.push({label:`${MES[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`,value:c.liquido,color:'#1b9b6b',negColor:'#d74b55'});
+  items.push({label:`${MES[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`,value:c.desp,color:'#3468f5'});
  }
- $('finChartAno').innerHTML=barChart(items,'Lucro líquido dos últimos 12 meses');
+ $('finChartAno').innerHTML=barChart(items,'Saídas financeiras dos últimos 12 meses');
  const total=r2(items.reduce((n,x)=>n+x.value,0));$('finAnoTotal').textContent=`Acumulado: ${signed(total)}`;
 }
 function renderGoalAndCompare(){
@@ -339,24 +349,25 @@ function renderGoalAndCompare(){
   return `<span class="${p===0?'fin-muted':good?'fin-pos':'fin-neg'}">${p>0?'▲':p<0?'▼':''} ${pct(Math.abs(p))}</span>`;
  };
  const line=(n,a,b,badUp)=>`<tr><td>${n}</td><td>${signed(a)}</td><td>${signed(b)}</td><td>${var_(a,b,badUp)}</td></tr>`;
- $('finComparativo').innerHTML=line('Vendas',cur.vendas,prev.vendas,false)+line('Total de Recebimentos',cur.recebido,prev.recebido,false)+line('Despesas',cur.desp,prev.desp,true)+line('Lucro líquido',cur.liquido,prev.liquido,false);
+ $('finComparativo').innerHTML=line('Vendas',cur.vendas,prev.vendas,false)+line('Total de Recebimentos',cur.recebido,prev.recebido,false)+line('Saídas financeiras',cur.desp,prev.desp,true)+line('Saldo financeiro',cur.liquido,prev.liquido,false);
  // previsão
  const past=[-1,-2,-3].map(o=>calc(...monthRange(o)).desp).filter(v=>v>0),avg=past.length?r2(past.reduce((a,b)=>a+b,0)/past.length):0;
  const lim=localDateKey(new Date(Date.now()+30*864e5));
- const prox=r2(list().filter(x=>x.status!=='pago'&&x.dueDate&&x.dueDate<=lim).reduce((n,x)=>n+Number(x.amount||0),0));
- $('finPrevisao').innerHTML=`<div><span>Média mensal de despesas (até 3 meses anteriores)</span><strong>${money(avg)}</strong></div><div><span>A pagar nos próximos 30 dias (inclui vencidas)</span><strong>${money(prox)}</strong></div>`;
+ const prox=r2(list().filter(x=>actualPending53(x)&&x.dueDate&&x.dueDate<=lim).reduce((n,x)=>n+Number(x.amount||0),0));
+ $('finPrevisao').innerHTML=`<div><span>Média mensal de saídas (até 3 meses anteriores)</span><strong>${money(avg)}</strong></div><div><span>A pagar nos próximos 30 dias (inclui vencidas)</span><strong>${money(prox)}</strong></div>`;
 }
 function filtered(){
  const {s,e}=period(),cat=$('finFiltroCat').value,forma=$('finFiltroForma').value,st=$('finFiltroStatus').value,q=fold($('finBusca').value.trim()),today=todayISO();
  return list().filter(x=>{
   const mode=$('finFiltroData')?.value||'lancamento',d=mode==='vencimento'?x.dueDate:mode==='pagamento'?x.paidDate:x.date;
-  if(!d||!inR(d,s,e))return false;
+  if(st==='pendente'||st==='vencida'||st==='avencer'){if(!actualPending53(x))return false;}else if(!d||!inR(d,s,e))return false;
   if(cat&&x.category!==cat)return false;
   if(forma&&!payList(x).some(p=>p.method===forma))return false;
   const sit=statusOf(x,today);
   if(st==='pago'&&sit!=='pago')return false;
   if(st==='pendente'&&sit==='pago')return false;
   if(st==='vencida'&&sit!=='vencida')return false;
+  if(st==='avencer'&&sit!=='pendente')return false;
   if(q&&!fold([x.description,x.category,payList(x).map(p=>p.method+' '+accLabel(p.account)).join(' '),x.note].join(' ')).includes(q))return false;
   return true;
  }).sort((a,b)=>{const k=$('finFiltroData')?.value==='vencimento'?'dueDate':$('finFiltroData')?.value==='pagamento'?'paidDate':'date';return String(b[k]||'').localeCompare(String(a[k]||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''));});
@@ -373,11 +384,11 @@ function renderList(){
   return `<tr data-fin-row="${esc(x.id)}"><td>${dayText(x.date)}</td><td><span class="fin-dot" style="background:${colorOf(x.category)}"></span>${esc(x.category||'Outras')}</td><td><span class="product-name">${esc(x.description)}</span>${x.recurring?' <small class="fin-muted">↻ recorrente</small>':''}${x.note?`<small class="fin-sub">${esc(x.note)}</small>`:''}${x.appropriation?`<small class="fin-sub">DRE: ${esc(x.appropriation.start)} · ${esc(x.appropriation.months)} meses (pagamento único)</small>`:''}</td><td>${payCell(x)}</td><td>${dayText(x.dueDate)}</td><td>${pill}</td><td><b>${money(x.amount)}</b></td><td class="fin-actions">${x.status==='pago'?'':`<button type="button" class="row-action" data-fin="pay" data-id="${esc(x.id)}">Pagar</button>`}<button type="button" class="row-action" data-fin="edit" data-id="${esc(x.id)}">Editar</button><button ${x.appropriation?'disabled title="Apropriação já programada"':''} type="button" class="row-action" data-fin="repeat" data-id="${esc(x.id)}" title="Lançar de novo no mês seguinte">Repetir</button><button type="button" class="row-action delete" data-fin="del" data-id="${esc(x.id)}">Excluir</button></td></tr>`;
  }).join('');
  $('finVazio').style.display=rows.length?'none':'block';
- $('finListaTotal').textContent=`${rows.length} lançamento(s) · total ${money(total)} · por ${$('finFiltroData')?.selectedOptions?.[0]?.textContent||'Lançamento'}`;
+ $('finListaTotal').textContent=`${rows.length} lançamento(s) · total ${money(total)} · ${['pendente','vencida','avencer'].includes($('finFiltroStatus').value)?'todas as competências':('por '+($('finFiltroData')?.selectedOptions?.[0]?.textContent||'Lançamento'))}`;
 }
 // contador no menu e alerta na Visão geral (rodam sempre)
 function updateBadges(){
- const pend=list().filter(x=>x.status!=='pago'&&x.forecast!==true),today=todayISO(),tomorrow=localDateKey(new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()+1));
+ const pend=list().filter(actualPending53),today=todayISO(),tomorrow=localDateKey(new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()+1));
  const groups=[[pend.filter(x=>x.dueDate&&x.dueDate<today),'vencida(s)'],[pend.filter(x=>x.dueDate===today),'vence(m) hoje'],[pend.filter(x=>x.dueDate===tomorrow),'vence(m) amanhã']];
  const b=$('menuDespesasPend');if(b)b.textContent=pend.length;
  const al=$('despAlerta');if(al){const text=groups.filter(([a])=>a.length).map(([a,label])=>`${a.length} despesa(s) ${label} (${money(a.reduce((n,x)=>n+Number(x.amount||0),0))})`).join(' · ');al.hidden=!text||!hasFullAccess();$('despAlertaTexto').textContent=text;}
@@ -387,8 +398,9 @@ function render(){
  if(!diag.inicializado)return;
  try{
   catalog();updateBadges();
-  const panel=$('panel-financeiro');if(!panel||!panel.classList.contains('active'))return;
-  syncCats();renderSummary();renderYear();renderGoalAndCompare();renderList();renderSupplierInstallments();
+  const panel=$('panel-financeiro');if($('panel-fluxo')?.classList.contains('active')){renderFlowAnalysis53();renderYear();renderGoalAndCompare();}
+  if(!panel||!panel.classList.contains('active'))return;
+  syncCats();renderSummary();renderList();renderSupplierInstallments();
   diag.erro='';const warn=$('finCarregamentoAviso');if(warn){warn.hidden=true;warn.style.display='none';}
  }catch(err){finError(err);}
 }
@@ -502,6 +514,7 @@ function save(ev){
  if(!(amount>0)){toast('Informe o valor da despesa.',true);$('finValor').focus();return;}
  const date=$('finData').value||todayISO(),status=$('finStatus').value;
  let pays=readPays();
+ if(status==='pago'&&pays.some(p=>!p.account)){toast('Selecione a conta de origem de cada pagamento.',true);return;}
  if(pays.length===1)pays[0].amount=amount;
  else{
   const blank=pays.filter(p=>!(p.amount>0));
@@ -614,11 +627,11 @@ function openQuickPay15912(eid){
  if(x.partner1582)return toast('Despesa vinculada: utilize Prestação de contas dos sócios.',true);
  if(x.document153||x.itemId===FORNECEDOR_ITEM||payList(x).length>1){revealExpense15912(eid);return;}
  const old=JSON.stringify(x),dlg=document.createElement('dialog');dlg.className='loan15912-dialog';
- dlg.innerHTML=`<form class="loan15912-form"><header><div><h2>Registrar pagamento</h2><p>${esc(x.description)} · ${money(x.amount)}</p><small>Vencimento: ${dayText(x.dueDate)} · lançamento: ${dayText(x.date)}</small></div><button type="button" data-close class="button button-light">Fechar</button></header><label class="field">Data efetiva<input name="paid" type="date" value="${todayISO()}" max="${todayISO()}" required></label><label class="field">Forma de pagamento<select name="method" required><option value="">Selecione</option>${METHODS.map(m=>'<option>'+esc(m)+'</option>').join('')}</select></label><label class="field">Conta de origem<select name="account" required><option value="">Selecione</option>${expenseAccountOptions()}</select></label><p class="loan15912-note">Somente após o pagamento real. A data da obrigação e a competência original serão preservadas. Nenhum novo boleto será criado.</p><p class="loan15912-error" role="alert"></p><div class="loan15912-actions"><button class="button button-primary" type="submit">Confirmar baixa</button></div></form>`;
- document.body.append(dlg);const form=dlg.querySelector('form'),f=form.elements;f.method.value=METHODS.includes(x.method)?x.method:'';f.account.value=CAIXA.some(([k])=>k===x.account)?x.account:'';
+ dlg.innerHTML=`<form class="loan15912-form"><header><div><h2>Registrar pagamento</h2><p>${esc(x.description)} · ${money(x.amount)}</p><small>Vencimento: ${dayText(x.dueDate)} · lançamento: ${dayText(x.date)}</small></div><button type="button" data-close class="button button-light">Fechar</button></header><label class="field">Data efetiva<input name="paid" type="date" value="${todayISO()}" max="${todayISO()}" required></label><label class="field">Conta de origem<select name="account" required>${expenseAccountOptions()}</select></label><details class="ux53-method"><summary>Forma de pagamento (opcional; informe se boleto)</summary><label class="field">Forma<select name="method">${METHODS.map(m=>'<option>'+esc(m)+'</option>').join('')}</select></label></details><p class="loan15912-note">Somente após o pagamento real. A data da obrigação e a competência original serão preservadas. Nenhum novo boleto será criado.</p><p class="loan15912-error" role="alert"></p><div class="loan15912-actions"><button class="button button-primary" type="submit">Confirmar baixa</button></div></form>`;
+ document.body.append(dlg);const form=dlg.querySelector('form'),f=form.elements;f.method.value=METHODS.includes(x.method)?x.method:METHODS[0];if((x.method&&x.method!==METHODS[0]&&METHODS.includes(x.method))||(x.dueDate&&x.dueDate<todayISO()))dlg.querySelector('.ux53-method').open=true;f.account.value=CAIXA.some(([k])=>k===x.account)?x.account:'';
  dlg.querySelector('[data-close]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove(),{once:true});
  form.onsubmit=e=>{e.preventDefault();const b=form.querySelector('[type=submit]'),err=form.querySelector('[role=alert]');if(b.disabled)return;b.disabled=true;try{
-  const cur=list().find(v=>v.id===eid),day=f.paid.value,method=f.method.value,account=f.account.value;
+  const cur=list().find(v=>v.id===eid),day=f.paid.value,account=f.account.value,method=resolveMethod53(f.method.value,account);
   if(!cur||JSON.stringify(cur)!==old||cur.status==='pago')throw Error('A obrigação mudou. Feche e confira novamente.');
   const before=JSON.parse(JSON.stringify(data)),snap=window.ckr153Snapshot?.(cur);
   Object.assign(cur,prepareQuickPayment15912(cur,day,method,account,snap));
@@ -737,13 +750,21 @@ function openItems(fromForm){
 }
 
 // ---------- ligações ----------
+let monthStep53=false;
+function syncPeriod53(){const {s,e}=period(),custom=$('finPreset').value==='custom'&&!monthStep53;for(const id of ['finDe','finAte'])$(id).closest('label').hidden=!custom;const h=$('finMonth53');if(h){const month=s&&e&&s.slice(0,7)===e.slice(0,7)&&s.endsWith('-01');h.textContent=month?new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):s||e?(s?dayText(s):'Início')+' – '+(e?dayText(e):'Hoje'):'Todos os períodos';}}
+function stepMonth53(delta){const {s}=period(),base=s||todayISO(),t=new Date(base.slice(0,7)+'-01T12:00:00');t.setMonth(t.getMonth()+delta);$('finDe').value=localDateKey(t);$('finAte').value=localDateKey(new Date(t.getFullYear(),t.getMonth()+1,0));$('finPreset').value='custom';monthStep53=true;render();}
 function init(){
  if(!$('panel-financeiro'))return;
   $('finFiltroForma').innerHTML='<option value="">Todas as formas</option>'+METHODS.map(m=>`<option>${esc(m)}</option>`).join('');
  bindMoneyMask($('finValor'));
- setPreset('mes');resetForm();
- $('finPreset').addEventListener('change',()=>{setPreset($('finPreset').value);render();});
- ['finDe','finAte'].forEach(k=>$(k).addEventListener('change',()=>{$('finPreset').value='custom';render();}));
+ setPreset('mes');resetForm();syncPeriod53();
+ $('finDates53').onclick=()=>{monthStep53=false;$('finPreset').value='custom';syncPeriod53();};
+ $('finPrev53').onclick=()=>stepMonth53(-1);$('finNext53').onclick=()=>stepMonth53(1);
+ for(const [id,st] of [['finOpenOver53','vencida'],['finOpenDue53','avencer']])$(id).onclick=()=>{$('finFiltroStatus').value=st;$('finFiltroCat').value='';$('finFiltroForma').value='';$('finBusca').value='';renderList();window.ckrUIReveal?.('finLista');};
+ $('finOpenAnalysis53').onclick=()=>{window.goTo('fluxo');window.ckrUIReveal?.('finAnalysis53');};
+ for(const id of ['fcPreset','fcDe','fcAte'])$(id)?.addEventListener('change',()=>queueMicrotask(()=>{if($('panel-fluxo')?.classList.contains('active')){renderFlowAnalysis53();renderYear();renderGoalAndCompare();}}));
+ $('finPreset').addEventListener('change',()=>{monthStep53=false;setPreset($('finPreset').value);render();});
+ ['finDe','finAte'].forEach(k=>$(k).addEventListener('change',()=>{monthStep53=false;$('finPreset').value='custom';render();}));
  ['finFiltroData','finFiltroCat','finFiltroForma','finFiltroStatus'].forEach(k=>$(k).addEventListener('change',renderList));
  $('finBusca').addEventListener('input',renderList);
  $('finNovo').addEventListener('click',()=>{if(denied())return;resetForm();openForm();});
@@ -790,7 +811,7 @@ try{
 const baseRender=window.renderAll;
 window.renderAll=function(){baseRender();render();};
 const baseGoTo=window.goTo;
-window.goTo=function(name){baseGoTo.apply(this,arguments);if(name==='financeiro')render();};
+window.goTo=function(name){baseGoTo.apply(this,arguments);if(name==='financeiro'||name==='fluxo')render();};
 // Abre a despesa avulsa somente após confirmar a baixa original. Nenhuma taxa é presumida.
 window.ckrOferecerJurosBoleto=function(info){
  if(!info?.key||!info.due||!(info.date>info.due)||denied()||window.ckrSaveLocked)return false;
