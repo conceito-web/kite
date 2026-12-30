@@ -1,4 +1,4 @@
-/* Conceito release 160.5.3.3 */
+/* Conceito release 160.5.3.4 */
 'use strict';
 // REGRAS: Dinheiro → "Dinheiro físico" · Pix → "Nubank" · Cartão FÁBRICA → 40% (100% − crédito) no "BLU" na hora ·
 // Cartão LOJA (crédito, link Blu e débito) → valor líquido (já sem taxa) dividido nas parcelas; cada parcela fica na "Agenda BLU"
@@ -306,7 +306,7 @@ function renderCard(S){
   if(k===S.pa)detail+=` · Pix ${money(S.pix)}`;
   if(k==='agenda')detail+=` · a receber ${money(S.lojaPend)}`;
   const warning=k==='agenda'&&S.agQtd>0?`<div class="ux53-cash-warning">⚠ ${S.agQtd} pagamento(s) à fábrica aguardando conciliação · ${money(S.agComp)}. Saldos BLU/Agenda não definitivos. <button type="button" class="row-action" data-cx="conciliar" data-acc="agenda">Conciliar</button></div>`:'';
-  return `<div><details class="ux53-cash-row" data-ux53-account="${k}" ${opened.has(k)?'open':''}><summary><b>${esc(a.name)}</b><strong class="${S.b[k]<0?'cx-neg':''}">${signed(S.b[k])}</strong></summary><small>${esc(detail)}</small><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="transf" data-acc="${k}">Transferir</button><button type="button" class="row-action" data-cx="ajuste" data-acc="${k}">Editar saldo</button><button type="button" class="row-action" data-cx="extrato" data-acc="${k}">Extrato</button>${k==='reserva'?'<button type="button" class="row-action" data-cx="rendimento" data-acc="reserva">Registrar rendimento</button>':''}</div></details>${lk>0.004?`<div class="ux53-cash-warning">Bloqueado: ${money(lk)} · livre: ${signed(r2(S.b[k]-lk))} <button type="button" class="row-action" data-cx="lock" data-acc="${k}">Detalhes</button></div>`:''}${warning}</div>`;
+  return `<div><details class="ux53-cash-row" data-ux53-account="${k}" ${opened.has(k)?'open':''}><summary><b>${esc(a.name)}</b><strong class="${S.b[k]<0?'cx-neg':''}">${signed(S.b[k])}</strong></summary><small>${esc(detail)}</small><div class="cx-acc-btns"><button type="button" class="row-action" data-cx="transf" data-acc="${k}">Transferir</button><button type="button" class="row-action" data-cx="ajuste" data-acc="${k}">Editar saldo</button><button type="button" class="row-action" data-cx="extrato" data-acc="${k}">Extrato</button>${k==='agenda'?'<button type="button" class="row-action" data-cx="agenda534" data-acc="agenda" aria-controls="cxAgenda">Ver parcelas</button>':''}${k==='reserva'?'<button type="button" class="row-action" data-cx="rendimento" data-acc="reserva">Registrar rendimento</button>':''}</div></details>${lk>0.004?`<div class="ux53-cash-warning">Bloqueado: ${money(lk)} · livre: ${signed(r2(S.b[k]-lk))} <button type="button" class="row-action" data-cx="lock" data-acc="${k}">Detalhes</button></div>`:''}${warning}</div>`;
  }
  function get(k){return row(ACCS.find(a=>a.k===k));}
  const fs=fabSaldo(),pos=window.ckr1584PartnerPosition?.();
@@ -351,17 +351,18 @@ const INP='style="padding:7px 9px;border:1px solid #d9dfe9;border-radius:8px;fon
 function buildAgenda(){
  if($('cxAgenda')||!$('cxExtrato'))return;
  const sec=document.createElement('section');
- sec.className='surface list-surface';sec.id='cxAgenda';sec.style.marginBottom='17px';
- sec.innerHTML=`<div class="surface-heading responsive-heading"><div><h2>Agenda BLU · parcelas do cartão loja</h2><p id="cxAgResumo"></p></div><div class="search-tools"><select id="cxAgFiltro" aria-label="Filtrar parcelas"><option value="pend">A receber</option><option value="rec">Já entraram no BLU</option><option value="">Todas</option></select></div></div>
- <div style="display:flex;gap:14px;flex-wrap:wrap;padding:0 16px 8px">
+ sec.className='surface list-surface';sec.id='cxAgenda';sec.hidden=true;sec.style.marginBottom='17px';
+ sec.innerHTML=`<div class="surface-heading responsive-heading"><div><h2>Agenda BLU · parcelas do cartão loja</h2><p id="cxAgResumo"></p></div><div class="search-tools"><select id="cxAgFiltro" aria-label="Filtrar parcelas"><option value="pend">A receber</option><option value="rec">Já entraram no BLU</option><option value="">Todas</option></select><button type="button" class="button button-light button-small" id="cxCloseAgenda534">Fechar</button></div></div>
+ <details class="cx534-config"><summary>Configurações de recebimento</summary><div>
   <label class="field" style="min-width:170px">Dias entre parcelas (crédito / link Blu)<input type="number" id="cxDiasCred" min="0" max="365" step="1" ${INP}></label>
   <label class="field" style="min-width:170px">Dias para entrar (débito)<input type="number" id="cxDiasDeb" min="0" max="365" step="1" ${INP}></label>
  </div>
- <p class="fin-meta-text" style="padding:0 16px">Cada parcela mostra de qual venda veio. Padrão: a parcela 1 entra X dias após a venda, a 2 entra 2×X dias, e assim por diante. Você pode digitar a <b>data</b> e o <b>valor</b> de qualquer parcela; ao chegar a data, ela sai da Agenda BLU e entra no BLU.</p>
+ <p class="fin-meta-text">Cada parcela mostra de qual venda veio. Padrão: a parcela 1 entra X dias após a venda, a 2 entra 2×X dias, e assim por diante. Você pode digitar a <b>data</b> e o <b>valor</b> de qualquer parcela; ao chegar a data, ela sai da Agenda BLU e entra no BLU.</p></details>
  <div class="table-wrap"><table><thead><tr><th>ENTRA EM</th><th>DE QUAL VENDA</th><th>PARCELA</th><th>VALOR (R$)</th><th>SITUAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="cxAgLinhas"></tbody></table></div>
- <div id="cxAgVazio" class="empty-state" style="display:none"><div class="empty-symbol">$</div><b>Nenhuma parcela aqui</b><p>As vendas no cartão loja (crédito, link Blu ou débito) aparecem aqui, parcela por parcela.</p></div>`;
+ <div id="cxAgVazio" class="empty-state" style="display:none"><b>Nenhuma parcela neste filtro</b></div>`;
  $('cxExtrato').parentNode.insertBefore(sec,$('cxExtrato'));
  $('cxAgFiltro').addEventListener('change',()=>renderAgenda(balances()));
+ $('cxCloseAgenda534').addEventListener('click',()=>closeCashView534('cxAgenda'));
  sec.addEventListener('change',onAgendaChange);
  sec.addEventListener('click',onAgendaClick);
 }
@@ -784,9 +785,22 @@ function concResumo(){
    <small style="color:${cor}">${msg}${invalidos?` ${invalidos} item(ns) com valor inválido não entram na soma.`:''}</small></div>
   <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="button button-primary" data-conc-ok${pode?'':' disabled'}>Confirmar conciliação</button><small style="color:#6b7587">${pode?'Total igual ao pagamento. Pronto para confirmar.':'Só confirma quando o total selecionado for exatamente igual ao valor do pagamento.'}</small></div>`;
 }
+function closeCashView534(id,focus=true){
+ const el=$(id);if(!el)return;el.hidden=true;
+ if(id==='cxExtrato')$('cxOpenGeneral534').setAttribute('aria-expanded','false');
+ if(focus){$('cxCard').scrollIntoView({behavior:'smooth',block:'start'});const btn=id==='cxExtrato'?$('cxOpenGeneral534'):$('cxContas').querySelector('[data-cx="agenda534"]');btn?.focus({preventScroll:true});}
+}
+function openCashView534(id){
+ const el=$(id);if(!el)return;
+ closeCashView534(id==='cxExtrato'?'cxAgenda':'cxExtrato',false);
+ if(id==='cxExtrato'){$('cxFiltro').value='';renderList(balances());$('cxOpenGeneral534').setAttribute('aria-expanded','true');}
+ else renderAgenda(balances());
+ el.hidden=false;window.ckrUIReveal?.(el);el.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function onCardClick(ev){
  const b=ev.target.closest('[data-cx]');if(!b)return;
  const k=b.dataset.acc;
+ if(b.dataset.cx==='agenda534'){openCashView534('cxAgenda');return;}
  if(b.dataset.cx==='conciliar'){openConc();return;}
  if(b.dataset.cx==='lockfab'){showLockFab();return;}
  if(b.dataset.cx==='ajustefab'){ajustarFab();return;}
@@ -821,6 +835,8 @@ function init(){
  if(!$('cxCard'))return;
  buildAgenda();fillSelects();bindMoneyMask($('cxValor'));$('cxData').value=todayISO();
  $('cxNovo').addEventListener('click',()=>openForm('transf','blu','nubank'));
+ $('cxOpenGeneral534').addEventListener('click',()=>openCashView534('cxExtrato'));
+ $('cxCloseGeneral534').addEventListener('click',()=>closeCashView534('cxExtrato'));
  $('cxCancelar').addEventListener('click',closeForm);
  $('cxForm').addEventListener('submit',save);
  ['cxOp','cxDe','cxPara'].forEach(k=>$(k).addEventListener('change',syncForm));
