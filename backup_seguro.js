@@ -1,4 +1,4 @@
-/* Conceito release 160.5.3.5 */
+/* Conceito release 160.5.3.6 */
 'use strict';
 // Conceito - Backup integral v1. Somente os procedimentos explícitos de exportação e restauração escrevem no navegador.
 // O backup ZIP exige todos os XML referenciados, inclui fotos e passa por verificação CRC32 antes de restaurar.
