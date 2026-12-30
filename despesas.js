@@ -1,5 +1,5 @@
-/* Conceito release 160.5.3.3 */
-/* Conceito release 160.5.3.3 */
+/* Conceito release 160.5.3.4 */
+/* Conceito release 160.5.3.4 */
 'use strict';
 // Conceito: Despesas, lucro líquido, gráficos financeiros, previsão de gastos.
 // Usa as funções e dados do app.js (data, money, saveData, localDateKey, shortMoney, ...).
@@ -425,7 +425,15 @@ function render(){
 
 // ---------- formulário ----------
 function syncAdvance521(){const box=$('finAdvance521'),a=selectedItem();if(!box)return;const type=window.ckrControladoria1605?.advanceType(a)||'';box.hidden=!type;if(!type)return;const old=editId?list().find(x=>x.id===editId):null,linked=old&&window.ckrControladoria1605?.state(data).links.find(x=>!x.voided&&x.expenseId===old.id);if(linked&&!$('finBeneficiary521').value)$('finBeneficiary521').value=linked.person;box.querySelector('small').textContent=type==='proAdvance'?'Adiantamento de pró-labore: vínculo com o beneficiário ao registrar o pagamento.':'Adiantamento salarial: vínculo com o beneficiário ao registrar o pagamento.';}
+function syncDue534(){
+ const box=$('finVencBox534'),paid=$('finPagoBox'),options=$('finOptions534');
+ if(!box||!paid||!options)return;
+ const main=$('finStatus').value!=='pago'||!!$('finVenc').value;
+ if(main){if(box.parentElement!==paid.parentElement)paid.before(box);}
+ else if(box.parentElement!==options)options.prepend(box);
+}
 function syncForm(){
+ syncDue534();
  $('finPagoBox').hidden=$('finStatus').value!=='pago';
  $('finRepeteBox').hidden=!($('finTipo').value==='rec'&&!editId);
  if(!$('finPagoBox').hidden&&!$('finPago').value)$('finPago').value=$('finData').value||todayISO();
@@ -441,7 +449,20 @@ function renderItems(selectId){
  $('finItem').value=[...$('finItem').options].some(o=>o.value===cur)?cur:'';
  supplierItemHint();renderImpact1605();syncAdvance521();
 }
-function renderImpact1605(){const x=$('finImpact1605');if(!x)return;const a=itemById($('finItem').value);if(!a){x.textContent='';return;}const patr=a.line==='retiradasSocios'||a.line==='ignorar'||a.behavior153==='patrimonial';x.textContent='Conta: '+a.name+' · '+(patr?'Movimentação patrimonial: fora do resultado direto da DRE.':'Linha da DRE: '+(window.ckrDreLines?.find(y=>y[0]===a.line)?.[1]||a.line||'Verificar'))+' · '+($('finStatus').value==='pago'?'Pagamento registrado: saída financeira na conta selecionada.':'Pendente: ainda não representa saída financeira.')+' · Reserva: '+(a.reserveClass==='none'||patr?'não compõe':'conferir classificação da conta')+'.';}
+function renderImpact1605(){
+ const x=$('finImpact1605'),d=$('finImpactDetail534');if(!x)return;
+ const a=itemById($('finItem').value);if(!a){x.textContent='';if(d)d.textContent='';return;}
+ const patr=a.line==='retiradasSocios'||a.line==='ignorar'||a.behavior153==='patrimonial';
+ x.textContent=patr?'Movimentação patrimonial · fora do resultado direto da DRE.':'DRE: '+(window.ckrDreLines?.find(y=>y[0]===a.line)?.[1]||a.line||'Verificar');
+ if(d)d.textContent=($('finStatus').value==='pago'?'Pagamento registrado: saída financeira na conta selecionada.':'Pendente: ainda não representa saída financeira.')+' · Reserva: '+(a.reserveClass==='none'||patr?'não compõe':'conferir classificação da conta')+'.';
+}
+function syncAdvanced534(force=false){
+ const box=$('finAdvanced534'),label=$('finAdvancedStatus534');if(!box||!label)return;
+ const parts=[];if($('finTipo').value==='rec')parts.push('Recorrente');if($('finAprop').value==='monthly')parts.push('Apropriação mensal');
+ label.textContent=parts.length?' · '+parts.join(' · '):'';
+ if(force&&parts.length)box.open=true;
+}
+
 const selectedItem=()=>{const v=$('finItem').value;return v&&v!=='__legacy'?itemById(v):null;};
 function supplierItemHint(){
  const hint=$('finFornecedorAviso');if(!hint)return;
@@ -477,6 +498,7 @@ function compDefault(it){
 }
 function syncAprop(){
  const active=$('finAprop').value==='monthly', box=$('finApropBox');box.hidden=!active;
+ syncAdvanced534(true);
  if(!active)return;
  const amount=r2(parseMoneyInput($('finValor').value)), start=$('finComp').value,n=Number($('finApropMeses').value),parts=window.ckrApropriacaoCronograma?.(amount,start,n)||[];
  const it=selectedItem();const valid=it&&window.ckrApropriacaoLinhaPermitida?.(it.line)&&$('finTipo').value==='avulsa'&&$('finStatus').value==='pago';
@@ -486,7 +508,7 @@ function syncAprop(){
 function syncComp(){
  const it=selectedItem(),def=compDefault(it);
  if(!compManual)$('finComp').value=def;
- $('finCompHint').textContent=it?.line==='retiradasSocios'?'Retirada particular: fora do resultado; registrada na data do pagamento.':it?(it.comp==='ant'?'Padrão deste item: mês anterior ao pagamento.':'Padrão deste item: mês do pagamento.')+(compManual&&def&&$('finComp').value!==def?' (alterado por você)':''):'Sem item do catálogo: a DRE decide a competência sozinha.';
+ $('finCompHint').textContent=it?.line==='retiradasSocios'?'Retirada particular: fora do resultado; registrada na data do pagamento.':it?(it.comp==='ant'?($('finStatus').value==='pago'?'Padrão: mês anterior ao pagamento.':'Padrão: mês anterior à despesa.') : ($('finStatus').value==='pago'?'Padrão: mês do pagamento.':'Padrão: mês da despesa.'))+(compManual&&def&&$('finComp').value!==def?' (alterado por você)':''):'';
  syncAprop();
 }
 function resetForm(){
@@ -494,14 +516,14 @@ function resetForm(){
  if($('finFornecedorAvulsa'))$('finFornecedorAvulsa').checked=false;
  $('finFormTitulo').textContent='Nova despesa';$('finSalvar').textContent='Salvar despesa';$('finFormBadge').textContent='LANÇAMENTO';
  legacyText='';compManual=false;$('finComp').value='';renderItems('');
- setPays(null);syncForm();catHint();
+ setPays(null);syncForm();catHint();$('finAdvanced534').open=false;
 }
 function openForm(){const c=$('finFormCard');c.style.display='';window.ckrUIReveal?.(c);renderSupplierInstallments();c.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('finItem').focus({preventScroll:true}),250);}
 function closeForm(){$('finFormCard').style.display='none';resetForm();}
 function fillForm(x){
  if(x.partner1582){toast("Despesa vinculada. Utilize Prestação de contas dos sócios.",true);return;}
  if(x.document153){window.ckr153OpenDocuments?.();return;}
- lateFeeDraft=null;editId=x.id;syncCats();
+ lateFeeDraft=null;editId=x.id;syncCats();$('finAdvanced534').open=false;
  $('finData').value=x.date||todayISO();const it0=itemById(x.itemId);$('finCat').value=it0?it0.category:(x.category||'Outras');$('finDesc').value=x.description||'';legacyText=it0?'':(x.description||'');
  $('finValor').value=Number(x.amount||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  setPays(payList(x).map(p=>({...p})));$('finStatus').value=x.status||'pendente';$('finVenc').value=x.dueDate||'';$('finPago').value=x.paidDate||'';
