@@ -1,12 +1,13 @@
-/* Conceito release 160.5.3.4 */
+/* Conceito release 160.5.3.5 */
 /* Conceito v153.1 — correção da navegação financeira por IDs; não altera registros financeiros. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id), el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
 const panels=new Map();
+$('panel-pessoal1603').append($('socios1582Panel'));
 // Os índices referem-se aos filhos originais de cada painel da v151. Filtros comuns ficam fora das abas.
 const layouts={
  clientes:[['Cadastro',[1]],['Clientes cadastrados',[2]]],
- financeiro:[['Resumo',['#finSummary53','#cxCard','#cxFormCard','#cxAgenda','#cxExtrato']],['Despesas',['#finFormCard','#finLista']],['Planejamento',['#planejSec','#dreCorrigirNov']],['Plano de contas',['#a153Catalog']],['Documentos',['#a153Docs']],['Provisões e auditoria',['#a153Prov']],['Prestação de contas',['#socios1582Panel']]],
+ financeiro:[['Resumo',['#finSummary53','#cxCard','#cxFormCard','#cxAgenda','#cxExtrato']],['Despesas',['#finFormCard','#a153Docs','#finLista']],['Planejamento',['#planejSec']],['Plano de contas',['#a153Catalog']],['Controladoria',['#a153Audit','#dreCorrigirNov']]],
  orcamentos:[['Negociações',[2]],['Indicadores',[1]],['Demanda não atendida',[3]]],
  pedidos:[['Boletos e parcelas',[2,3]],['Novo pedido',[4]],['Pedidos registrados',[5]]],
  historico:[['Buscar vendas',[1]],['Histórico completo',[2]]],
@@ -27,7 +28,7 @@ const layouts={
  venda:[['Nova venda',[1]],['Antigo caixa',[2]]]
 };
 function top(){window.scrollTo({top:0,behavior:'instant'});const sc=document.scrollingElement;if(sc)sc.scrollTop=0;}
-function activate(state,i,scroll=true){if(!state.groups[i]||state.groups[i].btn.hidden)return;state.index=i;state.groups.forEach((g,j)=>{g.nodes.forEach(n=>n.classList.toggle('ui152-offtab',j!==i));g.btn.setAttribute('aria-selected',String(j===i));g.btn.tabIndex=j===i?0:-1;});if(state.groups[i].name==='Prestação de contas'){const p=$('socios1582Panel');if(p)p.hidden=!(typeof hasFullAccess==='function'&&hasFullAccess());window.ckr1582Refresh?.();}if(state.panel.id==='panel-financeiro'){const p=$('finPeriod53');if(p)p.classList.toggle('ui152-offtab',i>1);if(state.more){state.more.querySelector('summary').textContent=i>=3?'Mais · '+state.groups[i].name:'Mais ▾';state.more.open=false;}}if(scroll)top();syncActions();}
+function activate(state,i,scroll=true){if(!state.groups[i]||state.groups[i].btn.hidden)return;state.index=i;state.groups.forEach((g,j)=>{g.nodes.forEach(n=>n.classList.toggle('ui152-offtab',j!==i));g.btn.setAttribute('aria-selected',String(j===i));g.btn.tabIndex=j===i?0:-1;});if(state.groups[i].name==='Sócios'){const p=$('socios1582Panel');if(p)p.hidden=!(typeof hasFullAccess==='function'&&hasFullAccess());window.ckr1582Refresh?.();}if(state.panel.id==='panel-financeiro'){const p=$('finPeriod53');if(p)p.classList.toggle('ui152-offtab',i>1);if(state.more){state.more.querySelector('summary').textContent=i>=3?'Mais · '+state.groups[i].name:'Mais ▾';state.more.open=false;}}if(scroll)top();syncActions();}
 for(const [key,groups] of Object.entries(layouts)){
  const panel=$('panel-'+key);if(!panel)continue;const children=[...panel.children];const resolve=ref=>typeof ref==='number'?children[ref]:children.find(n=>n.matches(ref)||(ref.startsWith('#')&&n.querySelector(ref)));if(groups.some(([,ids])=>ids.some(i=>!resolve(i))))continue;
  const nav=el('div','ui152-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Seções de '+(panel.querySelector('h1')?.textContent||key));
@@ -40,6 +41,14 @@ for(const [key,groups] of Object.entries(layouts)){
  if(key==='clientes')for(const d of panel.querySelectorAll('dialog'))panel.append(d);
  if(key==='orcamentos'){const filters=panel.querySelector('#orcMes')?.closest('.form-grid');if(filters){const common=el('section','surface ui152-common');common.append(filters);nav.before(common);}}
 }
+window.ckr535RegisterPeople=()=>{const key='pessoal1603',panel=$('panel-'+key);if(panels.has(key)||!panel)return;
+const specs=[['Resumo','c1605Overview535'],['Pessoas','p1603Body'],['Remunerações','c1605People'],['Provisões','a153Prov'],['Sócios','socios1582Panel']];
+if(specs.some(([,id])=>!$(id)))return;
+const nav=el('div','ui152-tabs ux535-people-nav');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Gestão de pessoas');
+const state={panel,nav,index:0,groups:specs.map(([name,id])=>({name,nodes:[$(id)],btn:el('button','ui152-tab',name)}))};panel.querySelector('.page-heading').after(nav);
+state.groups.forEach((g,i)=>{g.btn.type='button';g.btn.setAttribute('role','tab');g.btn.setAttribute('aria-controls',g.nodes[0].id);g.btn.onclick=()=>activate(state,i);g.btn.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const j=e.key==='Home'?0:e.key==='End'?state.groups.length-1:(i+(e.key==='ArrowRight'?1:-1)+state.groups.length)%state.groups.length;activate(state,j);state.groups[j].btn.focus();};nav.append(g.btn);});
+panels.set(key,state);activate(state,0,false);};
+window.ckr535OpenPartners=(owner='')=>{if(!hasFullAccess())return;window.goTo('pessoal1603');window.ckr1582Refresh?.();const p=$('socios1582Panel'),f=$('s1582Filter');if(!p||p.hidden)return;window.ckrUIReveal(p);if(owner&&f&&Array.from(f.options).some(x=>x.value===owner)){f.value=owner;f.dispatchEvent(new Event('change'));}const d=p.querySelector('details');if(d)d.open=true;p.scrollIntoView({block:'start'});};
 // Autoabrir a seção que contém um formulário solicitado por uma ação existente.
 window.ckrUIReveal=target=>{const node=typeof target==='string'?$(target):target;const p=node?.closest('.panel');const s=p&&panels.get(p.id.slice(6));if(!s)return;const j=s.groups.findIndex(g=>g.nodes.some(n=>n===node||n.contains(node)));if(j>=0&&j!==s.index)activate(s,j,false);};
 const back=el('button','ui152-top','↑');back.type='button';back.title='Voltar ao topo';back.setAttribute('aria-label','Voltar ao topo');back.hidden=true;back.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});document.body.append(back);
