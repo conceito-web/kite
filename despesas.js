@@ -1,5 +1,5 @@
-/* Conceito release 160.5.3 */
-/* Conceito release 160.5.3 */
+/* Conceito release 160.5.3.1 */
+/* Conceito release 160.5.3.1 */
 'use strict';
 // Conceito: Despesas, lucro líquido, gráficos financeiros, previsão de gastos.
 // Usa as funções e dados do app.js (data, money, saveData, localDateKey, shortMoney, ...).
@@ -13,6 +13,7 @@ function finError(err){
  const msg=String(err&&err.message||err||'Falha desconhecida');diag.erro=msg;
  const box=$('finCarregamentoAviso');
  if(box){box.hidden=false;box.style.display='block';box.textContent='Não foi possível atualizar os indicadores de despesas. Os registros NÃO foram modificados. Detalhe técnico: '+msg;}
+ if($('finOpenOver53'))delete $('finOpenOver53').dataset.state;
  ['finDesp','finPagas','finPend','finVenc2','finOtherOut53'].forEach(k=>{const e=$(k);if(e)e.textContent='Indisponível';});
  console.error('[Conceito / despesas] Erro ao atualizar o módulo:',err);
 }
@@ -309,6 +310,7 @@ function renderSummary(){
  optionalText('finRetiradas',money(c.retiradas));
  const mg=$('finMargem');
  if(mg){mg.textContent=c.margem==null?'—':pct(c.margem);mg.classList.remove('fin-pos','fin-neg');if(c.margem!=null&&c.margem!==0)mg.classList.add(c.margem>0?'fin-pos':'fin-neg');}
+ if($('finOpenOver53'))$('finOpenOver53').dataset.state=pos.overdue>0?'overdue':'clear';
  optionalText('finVencNota',pos.overdue>0?'Pendentes com vencimento já passado':'Nenhuma conta vencida');
  syncPeriod53();
 }
@@ -751,19 +753,31 @@ function openItems(fromForm){
 
 // ---------- ligações ----------
 let monthStep53=false;
-function syncPeriod53(){const {s,e}=period(),custom=$('finPreset').value==='custom'&&!monthStep53;for(const id of ['finDe','finAte'])$(id).closest('label').hidden=!custom;const h=$('finMonth53');if(h){const month=s&&e&&s.slice(0,7)===e.slice(0,7)&&s.endsWith('-01');h.textContent=month?new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):s||e?(s?dayText(s):'Início')+' – '+(e?dayText(e):'Hoje'):'Todos os períodos';}}
-function stepMonth53(delta){const {s}=period(),base=s||todayISO(),t=new Date(base.slice(0,7)+'-01T12:00:00');t.setMonth(t.getMonth()+delta);$('finDe').value=localDateKey(t);$('finAte').value=localDateKey(new Date(t.getFullYear(),t.getMonth()+1,0));$('finPreset').value='custom';monthStep53=true;render();}
+function togglePeriod531(open){const picker=$('finPicker531'),button=$('finDates53');picker.hidden=!open;button.setAttribute('aria-expanded',String(open));}
+function syncPeriod53(){
+ const {s,e}=period(),custom=$('finPreset').value==='custom';
+ for(const id of ['finDe','finAte'])$(id).closest('label').hidden=!custom;
+ const h=$('finMonth53');
+ if(h){
+  const last=s?localDateKey(new Date(Number(s.slice(0,4)),Number(s.slice(5,7)),0)):'';
+  const month=s&&e&&s.endsWith('-01')&&e===last;
+  const label=month?new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):s||e?(s?dayText(s):'Início')+' – '+(e?dayText(e):'Hoje'):'Todos os períodos';
+  h.textContent=label.charAt(0).toUpperCase()+label.slice(1);
+ }
+}
+function stepMonth53(delta){const {s}=period(),base=s||todayISO(),t=new Date(base.slice(0,7)+'-01T12:00:00');t.setMonth(t.getMonth()+delta);$('finDe').value=localDateKey(t);$('finAte').value=localDateKey(new Date(t.getFullYear(),t.getMonth()+1,0));$('finPreset').value='custom';monthStep53=true;togglePeriod531(false);render();}
 function init(){
  if(!$('panel-financeiro'))return;
   $('finFiltroForma').innerHTML='<option value="">Todas as formas</option>'+METHODS.map(m=>`<option>${esc(m)}</option>`).join('');
  bindMoneyMask($('finValor'));
  setPreset('mes');resetForm();syncPeriod53();
- $('finDates53').onclick=()=>{monthStep53=false;$('finPreset').value='custom';syncPeriod53();};
+ $('finDates53').onclick=()=>togglePeriod531($('finPicker531').hidden);
+ $('finCloseDates531').onclick=()=>{togglePeriod531(false);$('finDates53').focus();};
  $('finPrev53').onclick=()=>stepMonth53(-1);$('finNext53').onclick=()=>stepMonth53(1);
  for(const [id,st] of [['finOpenOver53','vencida'],['finOpenDue53','avencer']])$(id).onclick=()=>{$('finFiltroStatus').value=st;$('finFiltroCat').value='';$('finFiltroForma').value='';$('finBusca').value='';renderList();window.ckrUIReveal?.('finLista');};
  $('finOpenAnalysis53').onclick=()=>{window.goTo('fluxo');window.ckrUIReveal?.('finAnalysis53');};
  for(const id of ['fcPreset','fcDe','fcAte'])$(id)?.addEventListener('change',()=>queueMicrotask(()=>{if($('panel-fluxo')?.classList.contains('active')){renderFlowAnalysis53();renderYear();renderGoalAndCompare();}}));
- $('finPreset').addEventListener('change',()=>{monthStep53=false;setPreset($('finPreset').value);render();});
+ $('finPreset').addEventListener('change',()=>{monthStep53=false;setPreset($('finPreset').value);if($('finPreset').value!=='custom')togglePeriod531(false);render();});
  ['finDe','finAte'].forEach(k=>$(k).addEventListener('change',()=>{monthStep53=false;$('finPreset').value='custom';render();}));
  ['finFiltroData','finFiltroCat','finFiltroForma','finFiltroStatus'].forEach(k=>$(k).addEventListener('change',renderList));
  $('finBusca').addEventListener('input',renderList);
