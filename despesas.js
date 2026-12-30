@@ -1,5 +1,5 @@
-/* Conceito release 160.5.3.1 */
-/* Conceito release 160.5.3.1 */
+/* Conceito release 160.5.3.2 */
+/* Conceito release 160.5.3.2 */
 'use strict';
 // Conceito: Despesas, lucro líquido, gráficos financeiros, previsão de gastos.
 // Usa as funções e dados do app.js (data, money, saveData, localDateKey, shortMoney, ...).
@@ -13,8 +13,8 @@ function finError(err){
  const msg=String(err&&err.message||err||'Falha desconhecida');diag.erro=msg;
  const box=$('finCarregamentoAviso');
  if(box){box.hidden=false;box.style.display='block';box.textContent='Não foi possível atualizar os indicadores de despesas. Os registros NÃO foram modificados. Detalhe técnico: '+msg;}
- if($('finOpenOver53'))delete $('finOpenOver53').dataset.state;
- ['finDesp','finPagas','finPend','finVenc2','finOtherOut53'].forEach(k=>{const e=$(k);if(e)e.textContent='Indisponível';});
+ for(const id of ['finOpenOver53','finOpenUndated532']){const el=$(id);if(el)el.hidden=true;}
+ ['finDesp','finPagas','finPend','finToday532','finNoDate532','finVenc2','finOtherOut53'].forEach(k=>{const e=$(k);if(e)e.textContent='Indisponível';});
  console.error('[Conceito / despesas] Erro ao atualizar o módulo:',err);
 }
 
@@ -39,7 +39,7 @@ const SEP=' — ';
 const FORNECEDOR_ITEM='it_quitacao_mercadorias';
 const FAB_CAT='Pagamentos à fábrica';   // parcelas de pedidos à fábrica pagas (vêm de Pedidos à fábrica; não passam pela DRE)
 // Contas do Conceito caixa (value 'caixa:<chave>'): despesa PAGA com uma delas sai do saldo da conta.
-const CAIXA=[['caixa:blu','Caixa BLU'],['caixa:nubank','Caixa NUBANK'],['caixa:dinheiro','Dinheiro CAIXA'],['caixa:agenda','Caixa AGENDA BLU']];
+const CAIXA=[['caixa:blu','BLU'],['caixa:nubank','Nubank'],['caixa:dinheiro','Dinheiro físico'],['caixa:agenda','Agenda BLU']];
 const isCaixa=a=>String(a||'').indexOf('caixa:')===0;
 const PALETTE=['#3468f5','#1b9b6b','#e89b3b','#8c6be8','#d74b55','#14a3b8','#c2569e','#7a8699','#9bb23a','#e5733d'];
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -202,7 +202,8 @@ const signed=v=>(v<0?'−':'')+money(Math.abs(v));
 
 // ---------- cálculo central ----------
 function actualPending53(x){return x.status!=='pago'&&!x.canceled&&!x.voided&&x.forecast!==true;}
-function pendingPosition53(rows,today){const out={overdue:0,upcoming:0,undated:0};for(const x of rows.filter(actualPending53)){const k=!x.dueDate?'undated':x.dueDate<today?'overdue':'upcoming';out[k]+=Number(x.amount||0);}return Object.fromEntries(Object.entries(out).map(([k,v])=>[k,r2(v)]));}
+const pendingBucket532=(x,today)=>!x.dueDate?'undated':x.dueDate<today?'overdue':x.dueDate===today?'today':'future';
+function pendingPosition53(rows,today){const out={overdue:0,today:0,future:0,undated:0};for(const x of rows.filter(actualPending53))out[pendingBucket532(x,today)]+=Number(x.amount||0);return Object.fromEntries(Object.entries({...out,upcoming:out.today+out.future}).map(([k,v])=>[k,r2(v)]));}
 function reportCat53(c){const map={'pessoal':'Pessoal e encargos','impostos':'Tributos e obrigações fiscais'};return map[fold(c)]||c;}
 function calc(s,e){
  // Faturamento (informativo): vendas e serviços lançados no período.
@@ -299,7 +300,7 @@ function renderSummary(){
  const {s,e}=period(),c=calc(s,e);
  $('finPeriodoDesc').textContent=`${s?dayText(s):'Desde o início'} até ${e?dayText(e):'hoje'} · recebimentos e pagamentos efetivos dentro deste período.`;
  setMoney('finVendas',c.vendas);setMoney('finBruto',c.recebido);setMoney('finDesp',c.desp);setMoney('finLiquido',c.liquido,'sign');
- const pos=pendingPosition53(list(),todayISO());setMoney('finPagas',c.pagas);setMoney('finPend',r2(pos.upcoming+pos.undated));setMoney('finVenc2',pos.overdue);setMoney('finOtherOut53',r2(c.desp-c.socioOut));if($('finUndated53'))$('finUndated53').textContent=pos.undated?'Inclui '+money(pos.undated)+' sem vencimento informado.':'Inclui as que vencem hoje.';
+ const pos=pendingPosition53(list(),todayISO());setMoney('finPagas',c.pagas);setMoney('finPend',pos.future);setMoney('finToday532',pos.today);setMoney('finNoDate532',pos.undated);setMoney('finVenc2',pos.overdue);setMoney('finOtherOut53',r2(c.desp-c.socioOut));
  // Compatibilidade com o layout atual: alguns indicadores antigos foram removidos da interface.
  // A ausência deles não pode interromper os cálculos dos indicadores que permanecem visíveis.
  const optionalText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
@@ -310,8 +311,8 @@ function renderSummary(){
  optionalText('finRetiradas',money(c.retiradas));
  const mg=$('finMargem');
  if(mg){mg.textContent=c.margem==null?'—':pct(c.margem);mg.classList.remove('fin-pos','fin-neg');if(c.margem!=null&&c.margem!==0)mg.classList.add(c.margem>0?'fin-pos':'fin-neg');}
- if($('finOpenOver53'))$('finOpenOver53').dataset.state=pos.overdue>0?'overdue':'clear';
- optionalText('finVencNota',pos.overdue>0?'Pendentes com vencimento já passado':'Nenhuma conta vencida');
+ if($('finOpenOver53'))$('finOpenOver53').hidden=pos.overdue<=0;
+ if($('finOpenUndated532'))$('finOpenUndated532').hidden=pos.undated<=0;
  syncPeriod53();
 }
 function renderFlowAnalysis53(){
@@ -362,7 +363,7 @@ function filtered(){
  const {s,e}=period(),cat=$('finFiltroCat').value,forma=$('finFiltroForma').value,st=$('finFiltroStatus').value,q=fold($('finBusca').value.trim()),today=todayISO();
  return list().filter(x=>{
   const mode=$('finFiltroData')?.value||'lancamento',d=mode==='vencimento'?x.dueDate:mode==='pagamento'?x.paidDate:x.date;
-  if(st==='pendente'||st==='vencida'||st==='avencer'){if(!actualPending53(x))return false;}else if(!d||!inR(d,s,e))return false;
+  if(['pendente','vencida','avencer','hoje','futuras','semdata'].includes(st)){if(!actualPending53(x))return false;}else if(!d||!inR(d,s,e))return false;
   if(cat&&x.category!==cat)return false;
   if(forma&&!payList(x).some(p=>p.method===forma))return false;
   const sit=statusOf(x,today);
@@ -370,6 +371,9 @@ function filtered(){
   if(st==='pendente'&&sit==='pago')return false;
   if(st==='vencida'&&sit!=='vencida')return false;
   if(st==='avencer'&&sit!=='pendente')return false;
+  if(st==='hoje'&&pendingBucket532(x,today)!=='today')return false;
+  if(st==='futuras'&&pendingBucket532(x,today)!=='future')return false;
+  if(st==='semdata'&&pendingBucket532(x,today)!=='undated')return false;
   if(q&&!fold([x.description,x.category,payList(x).map(p=>p.method+' '+accLabel(p.account)).join(' '),x.note].join(' ')).includes(q))return false;
   return true;
  }).sort((a,b)=>{const k=$('finFiltroData')?.value==='vencimento'?'dueDate':$('finFiltroData')?.value==='pagamento'?'paidDate':'date';return String(b[k]||'').localeCompare(String(a[k]||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''));});
@@ -386,7 +390,7 @@ function renderList(){
   return `<tr data-fin-row="${esc(x.id)}"><td>${dayText(x.date)}</td><td><span class="fin-dot" style="background:${colorOf(x.category)}"></span>${esc(x.category||'Outras')}</td><td><span class="product-name">${esc(x.description)}</span>${x.recurring?' <small class="fin-muted">↻ recorrente</small>':''}${x.note?`<small class="fin-sub">${esc(x.note)}</small>`:''}${x.appropriation?`<small class="fin-sub">DRE: ${esc(x.appropriation.start)} · ${esc(x.appropriation.months)} meses (pagamento único)</small>`:''}</td><td>${payCell(x)}</td><td>${dayText(x.dueDate)}</td><td>${pill}</td><td><b>${money(x.amount)}</b></td><td class="fin-actions">${x.status==='pago'?'':`<button type="button" class="row-action" data-fin="pay" data-id="${esc(x.id)}">Pagar</button>`}<button type="button" class="row-action" data-fin="edit" data-id="${esc(x.id)}">Editar</button><button ${x.appropriation?'disabled title="Apropriação já programada"':''} type="button" class="row-action" data-fin="repeat" data-id="${esc(x.id)}" title="Lançar de novo no mês seguinte">Repetir</button><button type="button" class="row-action delete" data-fin="del" data-id="${esc(x.id)}">Excluir</button></td></tr>`;
  }).join('');
  $('finVazio').style.display=rows.length?'none':'block';
- $('finListaTotal').textContent=`${rows.length} lançamento(s) · total ${money(total)} · ${['pendente','vencida','avencer'].includes($('finFiltroStatus').value)?'todas as competências':('por '+($('finFiltroData')?.selectedOptions?.[0]?.textContent||'Lançamento'))}`;
+ $('finListaTotal').textContent=`${rows.length} lançamento(s) · total ${money(total)} · ${['pendente','vencida','avencer','hoje','futuras','semdata'].includes($('finFiltroStatus').value)?'todas as competências':('por '+($('finFiltroData')?.selectedOptions?.[0]?.textContent||'Lançamento'))}`;
 }
 // contador no menu e alerta na Visão geral (rodam sempre)
 function updateBadges(){
@@ -774,7 +778,7 @@ function init(){
  $('finDates53').onclick=()=>togglePeriod531($('finPicker531').hidden);
  $('finCloseDates531').onclick=()=>{togglePeriod531(false);$('finDates53').focus();};
  $('finPrev53').onclick=()=>stepMonth53(-1);$('finNext53').onclick=()=>stepMonth53(1);
- for(const [id,st] of [['finOpenOver53','vencida'],['finOpenDue53','avencer']])$(id).onclick=()=>{$('finFiltroStatus').value=st;$('finFiltroCat').value='';$('finFiltroForma').value='';$('finBusca').value='';renderList();window.ckrUIReveal?.('finLista');};
+ for(const [id,st] of [['finOpenOver53','vencida'],['finOpenToday532','hoje'],['finOpenDue53','futuras'],['finOpenUndated532','semdata']])$(id).onclick=()=>{$('finFiltroStatus').value=st;$('finFiltroCat').value='';$('finFiltroForma').value='';$('finBusca').value='';renderList();window.ckrUIReveal?.('finLista');};
  $('finOpenAnalysis53').onclick=()=>{window.goTo('fluxo');window.ckrUIReveal?.('finAnalysis53');};
  for(const id of ['fcPreset','fcDe','fcAte'])$(id)?.addEventListener('change',()=>queueMicrotask(()=>{if($('panel-fluxo')?.classList.contains('active')){renderFlowAnalysis53();renderYear();renderGoalAndCompare();}}));
  $('finPreset').addEventListener('change',()=>{monthStep53=false;setPreset($('finPreset').value);if($('finPreset').value!=='custom')togglePeriod531(false);render();});
