@@ -1,4 +1,4 @@
-/* Conceito release 160.4.2 */
+/* Conceito release 160.5.2 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let data = loadData();
@@ -36,6 +36,7 @@ function saveData(){
  if(window.ckrSaveLocked){toast('Gravação bloqueada até recarregar e conferir o último registro.',true);return false;}
  if(data.settings?.loans15912?.loans?.length&&!window.ckrLoans15912){toast('Gravação bloqueada: o controle de empréstimos não foi carregado. Reabra a versão atualizada sem apagar os dados.',true);return false;}
  if(window.ckrLoans15912){try{window.ckrLoans15912.validate(data);}catch(e){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)data=JSON.parse(raw);renderAll();}catch(_){}toast('Parcerias: '+e.message,true);return false;}}
+ if(data.settings?.controladoria1605){try{if(!window.ckrControladoria1605)throw Error('Controle gerencial não carregado.');window.ckrControladoria1605.validate(data);}catch(e){toast(e.message,true);return false;}}
  if(window.ckr1582BeforeSave&&!window.ckr1582BeforeSave())return false;
  if(window.ckr153BeforeSave&&!window.ckr153BeforeSave())return false;
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
@@ -425,7 +426,7 @@ let editingCustomerId = null;
 function customerById(cid){return (data.customers||[]).find(c=>c.id===cid);}
 function digits(v){return String(v||'').replace(/\D/g,'');}
 function maskCpf(v){const d=digits(v).slice(0,11);return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4');}
-// v160.4.2: documento fiscal genérico, preservando os campos históricos cpf/clientCpf.
+// v160.5.2: documento fiscal genérico, preservando os campos históricos cpf/clientCpf.
 function fiscalDocKey(v){return String(v??'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function validFiscalDoc(v,type){const d=fiscalDocKey(v);return type==='PJ'?/^[A-Z0-9]{12}[0-9]{2}$/.test(d):/^\d{11}$/.test(d);}
 function fiscalDocType(v){return validFiscalDoc(v,'PJ')?'PJ':'PF';}
