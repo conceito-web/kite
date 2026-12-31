@@ -1,3 +1,4 @@
+/* Conceito release 160.6.2.1 */
 'use strict';
 // Conceito: DRE — Demonstração do Resultado do Exercício, por período (De / Para).
 // Competência: despesas pagas no mês seguinte entram no mês anterior (ver DEFER).
@@ -21,7 +22,7 @@ const LINES=[
  ['simples','Simples Nacional (competência)','ded'],
  ['comissao','Comissão','vend'],['salariosOp','Salários (OP)','vend'],['frete','Frete','vend'],['fgtsOp','FGTS (OP)','vend'],
  ['agua','Água e Esgoto','fixa'],['aluguel','Aluguel','fixa'],['contabeis','Serviços Contábeis','fixa'],['fgtsF','FGTS (F)','fixa'],
- ['energia','Energia','fixa'],['telefone','Telefone e Internet','fixa'],['propaganda','Propaganda e Publicidade','fixa'],['gps','GPS','fixa'],
+ ['energia','Energia','fixa'],['telefone','Telefone e Internet','fixa'],['propaganda','Propaganda e Publicidade','fixa'],['gps','Previdência — encargos e histórico','fixa'],
  ['nfce','Solução NF-CE','fixa'],['iptu','IPTU/TMRSD','fixa'],['material','Material de consumo','fixa'],['salariosF','Salários (F)','fixa'],
  ['servprof','Serviços Profissionais Contra.','fixa'],['outras','Outras despesas operacionais','fixa'],
  ['combustivel','Combustível e manutenção (base operacional)','fixa'],
@@ -75,7 +76,8 @@ const itemOf=x=>(x&&x.itemId)?(cat().find(i=>i.id===x.itemId)||null):null;
 // Linha automática: a do item do catálogo; sem item, as palavras-chave (reserva para despesas antigas).
 const autoLineOf=x=>{if(x.account153&&LBL[x.account153.line])return x.account153.line;const it=itemOf(x);return(it&&LBL[it.line])?it.line:autoLine(x);};
 // Prioridade: 1) escolha manual na DRE, 2) item do catálogo, 3) palavras-chave.
-const lineOf=x=>(x.dre&&LBL[x.dre])?x.dre:autoLineOf(x);
+const ret610=x=>['it16061_inss_emp','it16061_inss_pro','it16061_darf_ret'].includes(x?.itemId);
+const lineOf=x=>ret610(x)?'ignorar':(x.dre&&LBL[x.dre])?x.dre:autoLineOf(x);
 window.ckrEhRetiradaSocio=x=>!!x&&lineOf(x)==='retiradasSocios';
 // Apropriação por competências inteiras: uma despesa original, sem criar pagamentos.
 const monthOK=m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m||''));
@@ -419,7 +421,7 @@ function renderClassif(R){
  $('dreDespLista').innerHTML=itens.map(({x,k,v,cd,fora,apropr})=>{
   const manual=!!(x.dre&&LBL[x.dre]);
   const comp=`${cd.slice(5,7)}/${cd.slice(0,4)}`;
-  if(x.virtual153||x.partner1582)return `<tr><td>${esc(cd)}</td><td>${esc(x.description)}<small class="fin-sub">Documento, provisão ou prestação de contas — Gestão de despesas</small></td><td>${money(v)}</td><td>${esc(LBL[k])}</td></tr>`;
+  if(x.virtual153||x.partner1582)return `<tr><td>${esc(cd)}</td><td>${esc(x.description)}<small class="fin-sub">Lançamento econômico · consulte a origem</small></td><td>${money(v)}</td><td>${esc(LBL[k])}</td></tr>`;
   if(apropr)return `<tr><td>${dayText(x.date)}<small class="fin-sub">Apropriação ${esc(apropr[0].month)}${apropr.length>1?' a '+esc(apropr[apropr.length-1].month):''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(LBL[k])} · valor original ${money(x.amount)}</small></td><td><b>${money(v)}</b></td><td><button type="button" class="button button-light button-small" data-dre-aprop="${esc(x.id)}">Editar apropriação</button></td></tr>`;
   return `<tr><td>${dayText(x.date)}<small class="fin-sub">Competência ${comp}${fora?' · fora do resultado ('+esc(fora)+')':''}</small></td><td>${esc(x.description||'')}<small class="fin-sub">${esc(x.category||'Outras')}</small></td><td><b>${money(v)}</b></td><td><select class="dre-sel" data-dre-id="${esc(x.id)}"><option value="">Automático: ${esc(LBL[autoLineOf(x)])}</option>${opts}</select><input type="month" class="dre-sel dre-month" data-dre-id="${esc(x.id)}" value="${esc(x.compMonth||'')}" title="Competência explícita (vazio usa a regra automática)" aria-label="Mês de competência explícito"><select class="dre-sel dre-comp" data-dre-id="${esc(x.id)}" title="Em qual mês a despesa entra na DRE"><option value="">Competência automática: ${COMP_LBL[compAuto(x)]}</option><option value="pag">${COMP_LBL.pag}</option><option value="ant">${COMP_LBL.ant}</option></select></td></tr>`;
  }).join('')||'<tr><td colspan="4" class="cart-empty">Nenhuma despesa lançada neste período.</td></tr>';
@@ -474,6 +476,7 @@ function init(){
   const month=sel.classList.contains('dre-month'),comp=sel.classList.contains('dre-comp');
   const old={...x};
   if(x.document153||x.partner1582)return;
+  if(ret610(x)&&!month&&!comp){toast('Retenção previdenciária não é uma segunda despesa. Corrija a conta em Gestão de despesas, se necessário.',true);render();return;}
   if(month||comp){if(x.account153)x.account153={...x.account153,date:''};}else if(x.account153)x.account153={...x.account153,line:sel.value||itemOf(x)?.line||autoLine(x)};
   if(month){if(sel.value&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(sel.value)){toast('Competência inválida.',true);return;}if(sel.value)x.compMonth=sel.value;else delete x.compMonth;}
   else if(comp){if(sel.value)x.dreComp=sel.value;else delete x.dreComp;delete x.compMonth;}
