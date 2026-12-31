@@ -1,7 +1,36 @@
-/* Conceito release 160.6.0 */
+/* Conceito release 160.6.2.1 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
+let ckrKnownRaw626=null,ckrWriter626='pending';
+if(!navigator.locks?.request)ckrWriter626='fallback';
 let data = loadData();
+window.ckrRestoreBusy626=false;
+function ckrStorageNotice626(message){
+ if(!document.body)return;
+ let el=document.getElementById('ckrStorage626');
+ if(!el){el=document.createElement('div');el.id='ckrStorage626';el.setAttribute('role','alert');el.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;z-index:99998;background:#fff;color:#8c1e22;border:1px solid #b84b50;border-radius:10px;padding:12px;font-size:14px;box-shadow:0 4px 22px #0002';document.body.append(el);}
+ el.textContent=message; 
+}
+function ckrGuard626(restore=false){
+ if(ckrWriter626==='pending')throw Error('Aguarde a liberação do armazenamento e tente novamente.');
+ if(ckrWriter626==='reader')throw Error('Outra aba do Conceito está ativa. Feche-a e recarregue esta página.');
+ if(window.ckrRestoreBusy626&&!restore)throw Error('Restauração em andamento. Aguarde.');
+ if(localStorage.getItem(STORAGE_KEY)!==ckrKnownRaw626){window.ckrSaveLocked=true;throw Error('Dados alterados em outra aba. Não repita o lançamento. Recarregue e confira o histórico.');}
+}
+function ckrWriteRaw626(raw,restore=false){
+ ckrGuard626(restore);
+ if(raw===null)localStorage.removeItem(STORAGE_KEY);else localStorage.setItem(STORAGE_KEY,raw);
+ if(localStorage.getItem(STORAGE_KEY)!==raw)throw Error('A gravação não pôde ser conferida.');
+ ckrKnownRaw626=raw;
+}
+window.ckrStorageMode626=()=>ckrWriter626;
+if(ckrWriter626==='pending')navigator.locks.request('conceito-ckr-writer-626',{ifAvailable:true},async lock=>{
+ if(!lock){ckrWriter626='reader';ckrStorageNotice626('Somente consulta: outra aba está ativa. Feche-a e recarregue para registrar operações.');return;}
+ ckrWriter626='ready';
+ try{ckrGuard626();}catch(e){ckrStorageNotice626(e.message);}
+ await new Promise(()=>{});
+}).catch(()=>{ckrWriter626='reader';ckrStorageNotice626('Não foi possível reservar o armazenamento para gravação. Recarregue a página.');});
+window.addEventListener('storage',e=>{if((e.key===STORAGE_KEY||e.key===null)&&localStorage.getItem(STORAGE_KEY)!==ckrKnownRaw626){window.ckrSaveLocked=true;ckrStorageNotice626('Dados atualizados em outra aba. Recarregue antes de registrar novas operações.');}});
 let editingId = null;
 let lastAutoCode = ''; // último código sugerido automaticamente (para atualizar o campo sem apagar o que o usuário digitou)
 let toastTimer;
@@ -11,7 +40,7 @@ let editingSale = null; // venda sendo editada em "Registrar venda"
 
 function emptyData(){return {version:4,products:[],movements:[],customers:[],cashSessions:[],xmlImports:[],receivables:[],quotes:[],preorders:[],productLinks:{},factoryLedger:[],factoryOrders:[],factoryCreditsManual:[],expenses:[],expenseCatalog:[],taxNotes:[],taxCfg:{},taxAdj:{},cashLedger:[],cashConfig:{},settings:{}};}
 const receivables=()=>data.receivables||(data.receivables=[]);
-function loadData(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return emptyData();const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object'||!Array.isArray(parsed.products)||!Array.isArray(parsed.movements)){window.ckrStorageCorrompido=true;return emptyData();}if(!Array.isArray(parsed.customers))parsed.customers=[];if(!Array.isArray(parsed.receivables))parsed.receivables=[];if(!Array.isArray(parsed.quotes))parsed.quotes=[];if(!Array.isArray(parsed.preorders))parsed.preorders=[];if(!parsed.productLinks||typeof parsed.productLinks!=='object'||Array.isArray(parsed.productLinks))parsed.productLinks={};if(!Array.isArray(parsed.factoryLedger))parsed.factoryLedger=[];if(!Array.isArray(parsed.expenses))parsed.expenses=[];if(!Array.isArray(parsed.taxNotes))parsed.taxNotes=[];if(!parsed.settings||typeof parsed.settings!=='object')parsed.settings={};if(!parsed.taxCfg||typeof parsed.taxCfg!=='object')parsed.taxCfg={};if(!parsed.taxAdj||typeof parsed.taxAdj!=='object')parsed.taxAdj={};return parsed;}catch(e){window.ckrStorageCorrompido=true;return emptyData();}}
+function loadData(){try{const raw=localStorage.getItem(STORAGE_KEY);ckrKnownRaw626=raw;if(!raw)return emptyData();const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object'||!Array.isArray(parsed.products)||!Array.isArray(parsed.movements)){window.ckrStorageCorrompido=true;return emptyData();}if(!Array.isArray(parsed.customers))parsed.customers=[];if(!Array.isArray(parsed.receivables))parsed.receivables=[];if(!Array.isArray(parsed.quotes))parsed.quotes=[];if(!Array.isArray(parsed.preorders))parsed.preorders=[];if(!parsed.productLinks||typeof parsed.productLinks!=='object'||Array.isArray(parsed.productLinks))parsed.productLinks={};if(!Array.isArray(parsed.factoryLedger))parsed.factoryLedger=[];if(!Array.isArray(parsed.expenses))parsed.expenses=[];if(!Array.isArray(parsed.taxNotes))parsed.taxNotes=[];if(!parsed.settings||typeof parsed.settings!=='object')parsed.settings={};if(!parsed.taxCfg||typeof parsed.taxCfg!=='object')parsed.taxCfg={};if(!parsed.taxAdj||typeof parsed.taxAdj!=='object')parsed.taxAdj={};return parsed;}catch(e){window.ckrStorageCorrompido=true;return emptyData();}}
 // v144: persistência e atualização visual são etapas independentes.
 // Bloqueia novas operações até recarregar quando uma dessas etapas falha, sem apagar dados.
 function showSaveSafetyNotice(saved,error){
@@ -32,6 +61,7 @@ function showSaveSafetyNotice(saved,error){
  }catch(_){try{alert(heading+'\n\n'+detail);}catch(__){}}
 }
 function saveData(){
+ try{ckrGuard626();}catch(e){if(!window.ckrRestoreBusy626)window.ckrSaveLocked=true;toast(e.message,true);return false;}
  if(window.ckrStorageCorrompido){toast('Gravação bloqueada: dados locais ilegíveis. Abra Backup e transferência e restaure uma cópia válida.',true);return false;}
  if(window.ckrSaveLocked){toast('Gravação bloqueada até recarregar e conferir o último registro.',true);return false;}
  if(data.settings?.loans15912?.loans?.length&&!window.ckrLoans15912){toast('Gravação bloqueada: o controle de empréstimos não foi carregado. Reabra a versão atualizada sem apagar os dados.',true);return false;}
@@ -39,7 +69,13 @@ function saveData(){
  if(data.settings?.controladoria1605){try{if(!window.ckrControladoria1605)throw Error('Controle gerencial não carregado.');window.ckrControladoria1605.validate(data);}catch(e){toast(e.message,true);return false;}}
  if(window.ckr1582BeforeSave&&!window.ckr1582BeforeSave())return false;
  if(window.ckr153BeforeSave&&!window.ckr153BeforeSave())return false;
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
+ try{
+  const prior=ckrKnownRaw626?JSON.parse(ckrKnownRaw626):emptyData();
+  const prev=new Map((prior.products||[]).map(p=>[p.id,p]));
+  for(const p of data.products){const old=prev.get(p.id);if(!validLayers626(p)&&(!old||JSON.stringify([old.stock,old.layers,old.cost])!==JSON.stringify([p.stock,p.layers,p.cost])))throw Error('Alteração bloqueada: estoque/lotes inconsistentes. Confira o produto em Auditoria.');
+  }
+  ckrWriteRaw626(JSON.stringify(data));
+ }
  catch(e){showSaveSafetyNotice(false,e);return false;}
  try{renderAll();}catch(e){showSaveSafetyNotice(true,e);}
  return true;
@@ -143,34 +179,34 @@ function recordMovement(type,p,qty,total,details='',extra={}){data.movements.uns
 // ===== PEPS (FIFO): primeiro que entra, primeiro que sai =====
 // Cada produto guarda p.layers = [{id,qty,cost,date}] (lote mais antigo primeiro). p.stock continua sendo o total.
 // Cada venda baixa dos lotes mais antigos e grava em m.fifo quais lotes usou (para devolver certo no cancelamento/edição).
-function ensureLayers(p){
- if(!Array.isArray(p.layers))p.layers=[];
- p.layers=p.layers.filter(l=>Number(l.qty)>0);
- const stock=Math.max(0,Number(p.stock||0));let sum=p.layers.reduce((n,l)=>n+Number(l.qty),0);
- if(sum<stock)p.layers.push({id:id(),qty:stock-sum,cost:Number(p.cost||0),date:p.layers.length?new Date().toISOString():''}); // estoque antigo sem lote = lote mais velho
- else if(sum>stock){let extra=sum-stock;for(const l of p.layers){const t=Math.min(l.qty,extra);l.qty-=t;extra-=t;if(!extra)break;}p.layers=p.layers.filter(l=>l.qty>0);}
- return p.layers;
+function validLayers626(p){
+ if(!p||p.stock==null||p.stock===''||!Number.isSafeInteger(Number(p.stock))||Number(p.stock)<0)return false;
+ if(!Array.isArray(p.layers))return Number(p.stock)===0&&p.layers==null;
+ const L=p.layers;
+ return L.every(l=>l&&l.id&&Number.isSafeInteger(Number(l.qty))&&Number(l.qty)>0&&l.cost!=null&&l.cost!==''&&Number.isFinite(Number(l.cost))&&Number(l.cost)>=0)&&new Set(L.map(l=>l.id)).size===L.length&&L.reduce((n,l)=>n+Number(l.qty),0)===Number(p.stock);
 }
+function ensureLayers(p){return validLayers626(p)?(p.layers||[]).map(l=>({...l,qty:Number(l.qty),cost:Number(l.cost)})):[];}
+function writableLayers626(p){if(!validLayers626(p))throw Error('Lotes PEPS inconsistentes. Confira o produto em Auditoria antes de movimentar.');if(!Array.isArray(p.layers))p.layers=[];return p.layers;}
 function refreshCost(p){const l=(p.layers||[]).find(x=>x.qty>0);if(l)p.cost=l.cost;} // custo exibido = custo do próximo a sair
 function stockValue(p){return ensureLayers(p).reduce((n,l)=>n+l.qty*l.cost,0);}
-function stockIn(p,qty,cost){ensureLayers(p);const c=cost>0?Number(cost):Number(p.cost||0);p.layers.push({id:id(),qty,cost:c,date:new Date().toISOString()});p.stock=Number(p.stock||0)+qty;refreshCost(p);return c;}
-function stockOut(p,qty,allocs){ensureLayers(p);allocs.forEach(a=>{const l=p.layers.find(x=>x.id===a.lid);if(l)l.qty-=a.qty;});p.layers=p.layers.filter(l=>l.qty>0);p.stock=Number(p.stock||0)-qty;refreshCost(p);}
-function movAllocs(m,p){return Array.isArray(m.fifo)&&m.fifo.length?m.fifo:[{lid:id(),qty:Number(m.quantity||0),cost:(m.unitCost!=null&&m.unitCost!==''&&Number.isFinite(Number(m.unitCost)))?Number(m.unitCost):Number(p&&p.cost||0),date:''}];}
-function restoreInto(L,allocs){allocs.forEach(a=>{const l=L.find(x=>x.id===a.lid);if(l)l.qty+=a.qty;else L.push({id:a.lid,qty:a.qty,cost:a.cost,date:a.date||''});});L.sort((x,y)=>String(x.date||'').localeCompare(String(y.date||'')));}
-function stockBack(p,m){ensureLayers(p);restoreInto(p.layers,movAllocs(m,p));p.stock=Number(p.stock||0)+Number(m.quantity||0);refreshCost(p);} // devolve ao(s) lote(s) de origem
+function stockIn(p,qty,cost){writableLayers626(p);const c=cost>0?Number(cost):Number(p.cost||0);p.layers.push({id:id(),qty,cost:c,date:new Date().toISOString()});p.stock=Number(p.stock||0)+qty;refreshCost(p);return c;}
+function stockOut(p,qty,allocs){const L=writableLayers626(p);const totals=new Map();for(const a of allocs){const l=L.find(x=>x.id===a.lid);if(!l||!Number.isSafeInteger(Number(a.qty))||Number(a.qty)<=0||Number(l.cost)!==Number(a.cost))throw Error('Alocação PEPS inválida.');totals.set(a.lid,(totals.get(a.lid)||0)+Number(a.qty));}if([...totals.values()].reduce((n,q)=>n+q,0)!==Number(qty)||[...totals].some(([lid,q])=>q>Number(L.find(l=>l.id===lid).qty)))throw Error('Quantidade PEPS não confere.');for(const l of L)l.qty=Number(l.qty)-(totals.get(l.id)||0);p.layers=L.filter(l=>l.qty>0);p.stock=Number(p.stock)-Number(qty);refreshCost(p);}
+function movAllocs(m,p){const A=m.fifo;if(!Array.isArray(A)||!A.length||A.some(a=>!a||!a.lid||!Number.isSafeInteger(Number(a.qty))||Number(a.qty)<=0||a.cost==null||a.cost===''||!Number.isFinite(Number(a.cost))||Number(a.cost)<0)||A.reduce((n,a)=>n+Number(a.qty),0)!==Number(m.quantity))throw Error('Movimento histórico sem alocação PEPS verificável; revisão manual necessária.');return A.map(a=>({...a,qty:Number(a.qty),cost:Number(a.cost)}));}
+function restoreInto(L,allocs){allocs.forEach(a=>{const l=L.find(x=>x.id===a.lid);if(l){if(Number(l.cost)!==Number(a.cost))throw Error('Custo do lote original diverge.');l.qty=Number(l.qty)+Number(a.qty);}else L.push({id:a.lid,qty:a.qty,cost:a.cost,date:a.date||''});});L.sort((x,y)=>String(x.date||'').localeCompare(String(y.date||'')));}
+function stockBack(p,m){writableLayers626(p);const L=ensureLayers(p);restoreInto(L,movAllocs(m,p));p.layers=L;p.stock=Number(p.stock||0)+Number(m.quantity||0);refreshCost(p);} // devolve ao(s) lote(s) de origem
 // Simula a baixa PEPS das linhas (sem alterar nada). restoreMovs = lançamentos antigos devolvidos antes (edição de venda).
 function planFifo(lines,restoreMovs=[]){
- const work={},get=pid=>{if(!work[pid]){const p=productById(pid);work[pid]=p?ensureLayers(p).map(l=>({...l})):[];}return work[pid];};
+ const work={},get=pid=>{if(!work[pid]){const p=productById(pid);if(!validLayers626(p))throw Error("Lotes PEPS inconsistentes. Confira o estoque.");work[pid]=ensureLayers(p);}return work[pid];};
  restoreMovs.forEach(m=>restoreInto(get(m.productId),movAllocs(m,productById(m.productId))));
  return lines.map(it=>{
   let need=it.quantity,costTotal=0;const allocs=[];
   for(const l of get(it.productId)){if(need<=0)break;if(l.qty<=0)continue;const t=Math.min(l.qty,need);l.qty-=t;need-=t;allocs.push({lid:l.id,qty:t,cost:l.cost,date:l.date});costTotal+=t*l.cost;}
-  if(need>0){const p=productById(it.productId);costTotal+=need*Number(p&&p.cost||0);}
+  if(need>0)throw Error('Estoque PEPS insuficiente para a operação.');
   costTotal=Math.round(costTotal*100)/100;
   return {allocs,costTotal,unitCost:it.quantity?costTotal/it.quantity:0};
  });
 }
-function layersText(p){const L=ensureLayers(p);return L.length>1&&new Set(L.map(l=>l.cost)).size>1?'Lotes (PEPS): '+L.map(l=>`${l.qty} × ${money(l.cost)}`).join(' → '):'';}
+function layersText(p){if(!validLayers626(p))return 'Lotes inconsistentes: confira em Auditoria';const L=ensureLayers(p);return L.length>1&&new Set(L.map(l=>l.cost)).size>1?'Lotes (PEPS): '+L.map(l=>`${l.qty} × ${money(l.cost)}`).join(' → '):'';}
 const stockExitReasons1581={retirada:'Retirada particular do sócio',brinde:'Brinde comercial',doacao:'Doação',avaria:'Avaria',extravio:'Extravio',consumo:'Consumo interno',inventario:'Divergência de inventário'};
 function movementLabel1581(m){if(m.type==='emprestimo')return m.stockDelta15912>0?'Entrada por parceria':m.stockDelta15912<0?'Saída por parceria':'Posse de terceiro';if(m.type==='saida_nao_comercial')return m.canceled?'Saída estornada':'Saída não comercial';if(m.type==='venda')return m.canceled?'Venda cancelada':'Venda';if(m.type==='devolucao')return 'Devolução';return 'Entrada';}
 function typePill(m){return `<span class="pill ${m.canceled?'cancelada':m.type==='saida_nao_comercial'?'venda':esc(m.type)}">${movementLabel1581(m)}</span>`;}
@@ -221,7 +257,7 @@ function renderStats(){
   document.getElementById('menuClientes').textContent=(data.customers||[]).length;
  document.getElementById('totalUnidades').textContent=data.products.reduce((s,p)=>s+Number(p.stock||0),0);
  document.getElementById('totalVendas').textContent=data.movements.filter(m=>m.type==='venda'&&!m.canceled).length;
- document.getElementById('valorEstoque').textContent=money(data.products.reduce((s,p)=>s+stockValue(p),0));
+ document.getElementById('valorEstoque').textContent=money(data.products.reduce((s,p)=>s+stockValue(p),0))+(data.products.some(p=>!validLayers626(p))?' (parcial — conferir PEPS)':'');
  // O lucro só usa vendas que guardam o custo real da época da venda.
  // Vendas antigas sem esse registro não podem ser recalculadas com segurança.
  const vendas=data.movements.filter(m=>m.type==='venda'&&!m.canceled);
@@ -243,7 +279,7 @@ function renderProducts(){
  const items=data.products.filter(p=>(document.getElementById('filtroHistoricos1591')?.checked||window.ckr159Catalog?.active(data,p)!==false)&&(window.ckr159Catalog?window.ckr159Catalog.matches(data,p,q):(p.name.toLowerCase().includes(q)||String(p.code||'').toLowerCase().includes(q)))&&(!soPositivos||Number(p.stock)>0)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
  document.getElementById('listaProdutos').innerHTML=items.map(p=>`<tr><td><span class="product-name">${window.pfThumb?pfThumb(p.id):''}${esc(p.name)}</span></td><td>${esc(p.code||'—')}</td><td>${dayText(p.createdAt)}</td><td class="${p.stock<=2?'stock-low':''}">${Number(p.stock)}${window.ckrLoans15912?.borrowedQty(data,p.id)>0?`<br><small>Recebido de parceiro: ${window.ckrLoans15912.borrowedQty(data,p.id)} · próprio: ${Number(p.stock)-window.ckrLoans15912.borrowedQty(data,p.id)}</small>`:''}${reservedQuantity(p.id)>0||window.ckrLoans15912?.reserved(data,p.id)>0?`<br><small>Livre: ${freeStock(p)}</small>`:''}</td><td title="${esc(layersText(p))}">${money(p.cost)}${layersText(p)?' *':''}</td><td>${money(p.price)}</td><td><button class="row-action" data-edit="${esc(p.id)}">Editar</button><button class="row-action" type="button" data-stock-exit="${esc(p.id)}">Saída</button><button class="row-action delete" data-delete="${esc(p.id)}">Excluir</button></td></tr>`).join('');
  const totQtd=items.reduce((s,p)=>s+Number(p.stock||0),0),totCusto=items.reduce((s,p)=>s+stockValue(p),0),totVenda=items.reduce((s,p)=>s+Number(p.price||0)*Number(p.stock||0),0);
- document.getElementById('totalQtdProdutos').textContent=totQtd;document.getElementById('totalCustoProdutos').textContent=money(totCusto);document.getElementById('totalVendaProdutos').textContent=money(totVenda);
+ document.getElementById('totalQtdProdutos').textContent=totQtd;document.getElementById('totalCustoProdutos').textContent=money(totCusto)+(items.some(p=>!validLayers626(p))?' (parcial)':'');document.getElementById('totalVendaProdutos').textContent=money(totVenda);
  document.getElementById('semProdutos').style.display=items.length?'none':'block';refreshAutoCode();
  document.getElementById('produtoSubtitulo').textContent=`${items.length} ${items.length===1?'item encontrado':'itens encontrados'}`;
 }
@@ -276,10 +312,10 @@ function commercialGroups(stockFn=freeStock,includeEmpty=false){
 function commercialFind(key,stockFn=freeStock){return commercialGroups(stockFn,true).find(g=>g.id===key);}
 function commercialMatch(g,q){const words=fold(q).split(/\s+/).filter(Boolean),compact=s=>fold(s).replace(/[^a-z0-9]/g,'');return words.every(w=>[g.name,...g.members.flatMap(p=>[p.name,p.code||''])].some(v=>fold(v).includes(w)||(compact(w)&&compact(v).includes(compact(w)))));}
 function commercialWork(p,restore=[]){
- const layers=(p.layers||[]).filter(l=>Number(l.qty)>0).map(l=>({...l,qty:Number(l.qty),cost:Number(l.cost)}));let total=layers.reduce((s,l)=>s+l.qty,0),stock=Math.max(0,Number(p.stock)||0);
- if(total<stock)layers.push({id:'fallback:'+p.id,qty:stock-total,cost:Number(p.cost),date:''});
- if(total>stock){let extra=total-stock;for(const l of layers){const t=Math.min(l.qty,extra);l.qty-=t;extra-=t;if(!extra)break;}}
- for(const m of restore.filter(m=>m.productId===p.id))restoreInto(layers,movAllocs(m,p));return layers.filter(l=>l.qty>0);
+ if(!validLayers626(p))return [];
+ const layers=ensureLayers(p);
+ try{for(const m of restore.filter(m=>m.productId===p.id))restoreInto(layers,movAllocs(m,p));}catch(_){return [];}
+ return layers;
 }
 // Aloca entre códigos pela data do primeiro lote de cada código. Respeita estoque livre e ordem PEPS interna.
 function commercialPlan(lines,{stockFn=freeStock,restore=[],cheapest=false}={}){
@@ -426,7 +462,7 @@ let editingCustomerId = null;
 function customerById(cid){return (data.customers||[]).find(c=>c.id===cid);}
 function digits(v){return String(v||'').replace(/\D/g,'');}
 function maskCpf(v){const d=digits(v).slice(0,11);return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4');}
-// v160.6.0: documento fiscal genérico, preservando os campos históricos cpf/clientCpf.
+// v160.6.2.1: documento fiscal genérico, preservando os campos históricos cpf/clientCpf.
 function fiscalDocKey(v){return String(v??'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function validFiscalDoc(v,type){const d=fiscalDocKey(v);return type==='PJ'?/^[A-Z0-9]{12}[0-9]{2}$/.test(d):/^\d{11}$/.test(d);}
 function fiscalDocType(v){return validFiscalDoc(v,'PJ')?'PJ':'PF';}
@@ -599,7 +635,7 @@ document.getElementById('formProduto').addEventListener('submit',e=>{
  if(code&&data.products.some(p=>p.id!==editingId&&(p.code||'').toLowerCase()===code.toLowerCase())){toast('Já existe um produto com esse código.',true);return;}
  if(!editingId&&window.ckr159Catalog?.candidates(data,{id:"new",name,code}).length&&!confirm("Já existe cadastro de identidade comercial semelhante. Confira o catálogo antes de criar outro. Criar mesmo assim?"))return;
  if(editingId){const p=productById(editingId);if(!p)return;if(window.ckrLoans15912?.protectProduct(data,p.id)&&(p.name!==name||p.code!==code||Math.abs(cost-Number(p.cost||0))>0.004)){toast('Produto vinculado a empréstimo: identidade e custo não podem ser alterados até conferir a parceria.',true);return;}if(window.ckr159Catalog?.isProtected(data,p.id)&&(p.name!==name||p.code!==code)){toast("Desfaça o vínculo antes de alterar a identidade do produto.",true);return;}
-  if(Math.abs(cost-Number(p.cost||0))>0.004){ensureLayers(p);if(new Set(p.layers.map(l=>l.cost)).size>1&&!confirm('Este produto tem lotes com custos diferentes (PEPS). Alterar o custo aqui CORRIGE o custo de todas as unidades em estoque. Para registrar uma compra com custo novo, use Entrada. Continuar?'))return;p.layers.forEach(l=>l.cost=cost);p.cost=cost;}
+  if(Math.abs(cost-Number(p.cost||0))>0.004){if(!validLayers626(p)){toast('Confira os lotes PEPS antes de alterar o custo.',true);return;}if(Number(p.stock)>0&&!confirm('Alterar o custo aqui CORRIGE o custo de todas as unidades em estoque. Para registrar uma compra com custo novo, use Entrada. Continuar?'))return;(p.layers||[]).forEach(l=>l.cost=cost);p.cost=cost;}
   p.name=name;p.code=code;p.price=price;p.createdAt=createdAt;p.nfNumber=nf;window.pfFormSave&&pfFormSave(p.id);toast('Produto atualizado. O estoque foi mantido.');}
  else{const p={id:id(),name,code,cost,price,stock:0,createdAt,nfNumber:nf};data.products.push(p);window.pfFormSave&&pfFormSave(p.id);if(stock>0){stockIn(p,stock,cost);recordMovement('entrada',p,stock,cost*stock,nf?`Estoque inicial · NF ${nf}`:'Estoque inicial',{unitCost:cost,nfNumber:nf});}toast('Produto cadastrado com sucesso.');}
  if(saveData())resetProductForm();
@@ -671,11 +707,11 @@ document.getElementById('cancelarEdicao').addEventListener('click',resetProductF
 document.getElementById('listaProdutos').addEventListener('click',e=>{
  const edit=e.target.dataset.edit,del=e.target.dataset.delete;
  if(edit){const p=productById(edit);if(!p)return;editingId=p.id;document.getElementById('produtoNome').value=p.name;document.getElementById('produtoCodigo').value=p.code||'';document.getElementById('produtoData').value=String(p.createdAt||'').slice(0,10)||todayISO();document.getElementById('produtoCusto').value=Number(p.cost||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});document.getElementById('produtoPreco').value=Number(p.price||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});document.getElementById('produtoNota').value=p.nfNumber||'';document.getElementById('produtoEstoque').value=p.stock;document.getElementById('produtoEstoque').disabled=true;document.getElementById('formProdutoTitulo').textContent='Editar produto';document.getElementById('salvarProdutoBtn').textContent='Salvar alterações';document.getElementById('cancelarEdicao').hidden=false;document.getElementById('produtoEstoque').title='Para alterar estoque, use Entrada ou Venda.';document.getElementById('produtoFormCard').style.display='';window.pfFormLoad&&pfFormLoad(p.id);document.getElementById('formProduto').scrollIntoView({behavior:'smooth',block:'start'});}
- if(del){const p=productById(del);if(!p)return;if(window.ckrLoans15912?.protectProduct(data,p.id)){toast('Produto vinculado a empréstimo em aberto.',true);return;}if(window.ckr159Catalog?.isProtected(data,p.id)){toast("Cadastro vinculado: preserve o histórico; desfaça o vínculo antes de alterar.",true);return;}if(!confirm(`Excluir "${p.name}" do catálogo? O histórico será mantido.`))return;data.products=data.products.filter(x=>x.id!==del);window.pfDelete&&pfDelete(del);if(editingId===del)resetProductForm();if(saveData())toast('Produto excluído.');}
+ if(del){const p=productById(del);if(!p)return;if(Number(p.stock)>0||!validLayers626(p)){toast('Não exclua um produto com estoque ou lotes inconsistentes. Confira o inventário primeiro.',true);return;}if(window.ckrLoans15912?.protectProduct(data,p.id)){toast('Produto vinculado a empréstimo em aberto.',true);return;}if(window.ckr159Catalog?.isProtected(data,p.id)){toast("Cadastro vinculado: preserve o histórico; desfaça o vínculo antes de alterar.",true);return;}if(!confirm(`Excluir "${p.name}" do catálogo? O histórico será mantido.`))return;data.products=data.products.filter(x=>x.id!==del);window.pfDelete&&pfDelete(del);if(editingId===del)resetProductForm();if(saveData())toast('Produto excluído.');}
 });
 document.getElementById('buscaProduto').addEventListener('input',renderProducts);document.getElementById('filtroHistoricos1591')?.addEventListener('change',renderProducts);
 document.getElementById('filtroEstoquePositivo').addEventListener('change',renderProducts);
-document.getElementById('formEntrada').addEventListener('submit',e=>{e.preventDefault();const p=productById(document.getElementById('entradaProduto').value),qty=Number(document.getElementById('entradaQuantidade').value),note=document.getElementById('entradaObs').value.trim();if(!p){toast('Cadastre e selecione um produto primeiro.',true);return;}if(!Number.isInteger(qty)||qty<1){toast('Informe uma quantidade inteira maior que zero.',true);return;}const uc=parseMoneyInput(document.getElementById('entradaCusto').value)||Number(p.cost||0);stockIn(p,qty,uc);recordMovement('entrada',p,qty,uc*qty,note,{unitCost:uc});if(saveData()){e.target.reset();toast('Entrada registrada com sucesso.');}});
+document.getElementById('formEntrada').addEventListener('submit',e=>{e.preventDefault();const p=productById(document.getElementById('entradaProduto').value),qty=Number(document.getElementById('entradaQuantidade').value),note=document.getElementById('entradaObs').value.trim();if(!p){toast('Cadastre e selecione um produto primeiro.',true);return;}if(!Number.isInteger(qty)||qty<1){toast('Informe uma quantidade inteira maior que zero.',true);return;}const uc=parseMoneyInput(document.getElementById('entradaCusto').value)||Number(p.cost||0);if(!validLayers626(p)){toast('Confira os lotes PEPS em Auditoria antes da entrada.',true);return;}stockIn(p,qty,uc);recordMovement('entrada',p,qty,uc*qty,note,{unitCost:uc});if(saveData()){e.target.reset();toast('Entrada registrada com sucesso.');}});
 // Edita somente o preço negociado no carrinho; não altera o cadastro do produto.
 function askSaleUnitPrice(item){
  const raw=prompt('Valor unitário negociado de '+item.name+' (R$). Pode ser maior ou menor que o preço de tabela.',Number(item.price).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}));
@@ -1010,7 +1046,7 @@ document.getElementById('formVenda').addEventListener('submit',e=>{
   Object.assign(matches[0],original);
  }}
  if(saleLines.some(x=>x.gift154)&&!confirm('A venda inclui brinde. Confirme que o tratamento fiscal da saída foi conferido com a contabilidade; o Conceito não emite nem valida o documento fiscal.'))return;
- const plan=planFifo(saleLines,oldMovements); // PEPS: custo real de cada linha, vindo dos lotes mais antigos
+ let plan;try{plan=planFifo(saleLines,oldMovements);}catch(e){toast(e.message,true);return;} // PEPS: custo real de cada linha, vindo dos lotes mais antigos
  const governedEdit=!!editingSale&&oldMovements.some(m=>m.policy155?.total157!=null);
  if(governedEdit){const itemsBefore=oldMovements.map(m=>JSON.stringify([m.productId,Number(m.quantity),Number(m.unitPrice),Number(m.total),!!m.gift154,Number(m.costTotal)])).sort();const itemsAfter=receiptItems.map((m,i)=>JSON.stringify([m.productId,Number(m.quantity),Number(m.price),Number(m.lineTotal),!!m.gift154,Number(plan[i].costTotal)])).sort();const ps=xs=>JSON.stringify(xs.map(p=>[p.method,Number(p.amount),p.responsible||'',p.brand||'',Number(p.installments||1),p.extended!==false,p.dueDate||'',p.preorderPaymentKey||'']).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));if(JSON.stringify(itemsBefore)!==JSON.stringify(itemsAfter)||ps(oldMovements[0].payments||[])!==ps(payments)){toast('Venda com política auditada: alterações econômicas exigem revisão formal. Preserve o histórico e não altere a condição diretamente.',true);return;}}
  let manual1554=null;
