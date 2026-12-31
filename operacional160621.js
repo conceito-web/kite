@@ -1,7 +1,8 @@
-/* Conceito release 160.6.2.1 — somente apresentação e navegação */
+/* Conceito release 160.6.2.2 — somente apresentação e navegação */
 (()=>{'use strict';const $=id=>document.getElementById(id);
 const reveal=window.ckrUIReveal;
 window.ckrUIReveal=function(target){const node=typeof target==='string'?$(target):target;for(let d=node?.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;return reveal?.call(this,target);};
+const hideZeros=$('dreHideZeros622');if(hideZeros){const sync=()=> $('dreCorpo')?.closest('table')?.classList.toggle('ux622-hide-zero',hideZeros.checked);hideZeros.addEventListener('change',sync);sync();}
 // Open original live form and action; roles and validation remain in the original handlers.
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-ux621-reveal],[data-ux621-open],[data-ux621-log]');if(!b)return;
