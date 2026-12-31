@@ -1,4 +1,4 @@
-/* Conceito release 160.6.0 */
+/* Conceito release 160.6.2.1 */
 'use strict';
 // Conceito - Backup integral v1. Somente os procedimentos explícitos de exportação e restauração escrevem no navegador.
 // O backup ZIP exige todos os XML referenciados, inclui fotos e passa por verificação CRC32 antes de restaurar.
@@ -31,6 +31,9 @@
  const crcTable=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0;}return t;})();
  function crc32(txt){const bytes=new TextEncoder().encode(txt);let c=0xFFFFFFFF;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return ((c^0xFFFFFFFF)>>>0).toString(16).padStart(8,'0');}
  const cloneData=d=>JSON.parse(JSON.stringify(d));
+ function stored626(restore=false){ckrGuard626(restore);return Object.assign(emptyData(),ckrKnownRaw626?JSON.parse(ckrKnownRaw626):{});}
+ function business626(d){if(!window.ckrIntegrity626)throw Error('Diagnóstico de integridade não carregado. Recarregue a versão atualizada.');const issues=window.ckrIntegrity626.scan(d,window.ckrControladoria1605?.signature);return {critical:issues.filter(x=>x.severity==='critical').length,review:issues.filter(x=>x.severity!=='critical').length};}
+ const businessText626=d=>{const b=business626(d);return 'Diagnóstico interno: '+b.critical+' crítica(s), '+b.review+' para revisão. Não equivale a conciliação contábil.';};
  async function photos(){if(typeof window.ckrBackupFotos!=='function')throw Error('Módulo de fotografias não disponível');return window.ckrBackupFotos();}
  async function xmlAll(){if(typeof window.ckrBackupLerXML!=='function')throw Error('Módulo de XML não disponível');return window.ckrBackupLerXML();}
  function ensureXML(d,items){
@@ -65,7 +68,7 @@
   if(!file){state('Escolha o XML original que deseja recuperar.');return;}
   busy=true;
   try{
-   if(window.ckrStorageCorrompido)throw Error('Armazenamento financeiro ilegível; recuperação bloqueada');
+   ckrGuard626();if(window.ckrStorageCorrompido)throw Error('Armazenamento financeiro ilegível; recuperação bloqueada');
    if(file.size>5*1024*1024)throw Error('O arquivo XML ultrapassa o limite de 5 MB');
    const xml=await file.text();
    const doc=new DOMParser().parseFromString(xml,'application/xml');
@@ -106,9 +109,9 @@
   busy=true;try{
    if(window.ckrStorageCorrompido)throw Error('Dados locais ilegíveis: não gere backup normal. Preserve o arquivo antigo e restaure uma cópia válida');
    state('Verificando dados, fotos e documentos XML...');
-   const pkg=await zipFromSource(data,await photos(),await xmlAll());
+   const src=stored626();const pkg=await zipFromSource(src,await photos(),await xmlAll());ckrGuard626();
    state('Gerando arquivo completo...');const message=await saveZip(pkg,'conceito-backup-completo-'+DATE()+'.zip');
-   window.ckrUIBackupDone?.();state('ZIP preparado: '+countText(pkg.manifest)+'. Guarde-o também fora deste dispositivo.');toast(message);
+   window.ckrUIBackupDone?.();state('ZIP preparado: '+countText(pkg.manifest)+'. '+businessText626(src)+' Guarde-o também fora deste dispositivo.');toast(message);
   }catch(e){fail(e);}finally{busy=false;}
  };
  window.ckrExportarBackupJson=async()=>{
@@ -116,7 +119,7 @@
   if(busy)return;
   busy=true;try{
    if(window.ckrStorageCorrompido)throw Error('Dados locais ilegíveis');
-   const d=validate({...cloneData(data),productPhotos:await photos(),exportedAt:new Date().toISOString()});
+   const d=validate({...cloneData(stored626()),productPhotos:await photos(),exportedAt:new Date().toISOString()});ckrGuard626();
    const msg=await ckrSaveFile('conceito-backup-somente-dados-'+DATE()+'.json',JSON.stringify(d,null,2),'application/json');
    if(/cancelad/i.test(String(msg)))throw Error('Salvamento cancelado');
    state('JSON exportado. AVISO: esta opção não inclui XML originais das notas.');toast(msg);
@@ -127,7 +130,7 @@
   if(busy)return;
   busy=true;try{
    if(window.ckrStorageCorrompido)throw Error('Dados locais ilegíveis');
-   const d=validate({...cloneData(data),productPhotos:await photos(),exportedAt:new Date().toISOString()});
+   const d=validate({...cloneData(stored626()),productPhotos:await photos(),exportedAt:new Date().toISOString()});ckrGuard626();
    const code='CKR1:'+ckrToB64(JSON.stringify(d));
    try{await navigator.clipboard.writeText(code);state('Texto copiado, SEM XML das notas fiscais.');toast('Dados copiados. Este formato não contém XML.');}
    catch(_){$('textoBackup').value=code;$('textoBackup').select();state('Copie manualmente o texto selecionado. Não contém XML.');toast('Copie manualmente o texto selecionado.',true);}
@@ -167,7 +170,7 @@
  window.ckrVerificarBackupSeguro=async()=>{
   if(!isAdminRole()){toast('Somente ADMIN pode verificar para restauração.',true);return;}
   if(busy)return;busy=true;
-  try{state('Verificando o arquivo selecionado...');const t=await readSelected();state(t.full?('Arquivo íntegro: '+countText(t.m)+'. Nenhum dado foi alterado.'):'JSON válido: contém os registros financeiros, mas não os XML originais. Nenhum dado foi alterado.');toast('Verificação concluída. Nenhum dado foi alterado.');}
+  try{state('Verificando o arquivo selecionado...');const t=await readSelected();state((t.full?('Arquivo estruturalmente íntegro: '+countText(t.m)+'.'):'JSON estruturalmente válido, sem XML originais.')+' '+businessText626(t.d)+' Nenhum dado foi alterado.');toast('Verificação concluída. Nenhum dado foi alterado.');}
   catch(e){fail(e);}finally{busy=false;}
  };
  async function protectBeforeRestore(){
@@ -179,14 +182,14 @@
   const currentPhotos=await photos(), currentXml=await xmlAll();
   try{
    // A cópia integral é a primeira escolha quando o aparelho de destino já possui todos os XML.
-   const snap=await zipFromSource(data,currentPhotos,currentXml);
+   const snap=await zipFromSource(stored626(true),currentPhotos,currentXml);
    return await saveZip(snap,'conceito-ANTES-DA-RESTAURACAO-'+DATE()+'.zip');
   }catch(e){
    // O destino pode estar incompleto, mas o ZIP de ORIGEM já passou pela verificação rigorosa.
    // Preserve o estado anterior do aparelho sem exigir XML que ele ainda não recebeu.
    if(!/^XML original da nota .* não encontrado/.test(errText(e)))throw e;
    if(!window.JSZip)throw Error('Biblioteca ZIP indisponível para a cópia preventiva');
-   const original=validate({...cloneData(data),productPhotos:currentPhotos,exportedAt:new Date().toISOString()});
+   const original=validate({...cloneData(stored626(true)),productPhotos:currentPhotos,exportedAt:new Date().toISOString()});
    const present=currentXml.filter(x=>x&&typeof x.key==='string'&&typeof x.text==='string'&&x.text.trim().startsWith('<'));
    const keys=new Set(present.map(x=>x.key));
    const missing=original.xmlImports.filter(x=>!keys.has(String(x.key))).map(x=>String(x.number||x.key));
@@ -208,39 +211,41 @@
   if(busy)return;
   busy=true;
   try{
+   ckrGuard626(true);window.ckrRestoreBusy626=true;
    state('Validando arquivo sem modificar os dados atuais...');
    const target=await readSelected();
+   const report=business626(target.d);if((report.critical||report.review)&&!confirm(businessText626(target.d)+' Restaurar preservará essas ocorrências. Continuar?')){state('Restauração cancelada.');return;}
    if(!target.full&&!confirm('Este backup antigo em JSON/TXT NÃO contém XML originais. As fotos existentes serão preservadas caso o arquivo não inclua imagens. Deseja continuar com essa limitação?')){state('Restauração cancelada.');return;}
    if(!confirm('Arquivo validado. A restauração irá SUBSTITUIR os dados financeiros deste dispositivo. Deseja iniciar a cópia preventiva obrigatória?')){state('Restauração cancelada.');return;}
    state('Gerando cópia de segurança dos dados atuais...');await protectBeforeRestore();
    if(!confirm('Confirme que você SALVOU a cópia preventiva em local seguro. Só então os dados atuais poderão ser substituídos. Prosseguir?')){state('Nenhum dado alterado.');return;}
-   const oldRaw=localStorage.getItem(STORAGE_KEY),oldData=data,oldLock=!!window.ckrStorageCorrompido;
+   ckrGuard626(true);const oldRaw=ckrKnownRaw626,oldData=window.ckrStorageCorrompido?data:stored626(true),oldLock=!!window.ckrStorageCorrompido;
    const oldPhotos=await photos(),oldXML=await xmlAll();
    const imported=cloneData(target.d);delete imported.productPhotos;delete imported.exportedAt;
    let commitStarted=false;
    try{
     // Os três armazenamentos têm suas cópias em memória para eventual reversão.
     const serialized=JSON.stringify(imported);
-    localStorage.setItem(STORAGE_KEY,serialized);
+    ckrWriteRaw626(serialized,true);
     commitStarted=true;
     if(localStorage.getItem(STORAGE_KEY)!==serialized)throw Error('Falha na conferência da gravação local');
     data=imported;window.ckrStorageCorrompido=false;
     if(target.full)await window.ckrBackupSubstituirXML(target.xml);
     if(target.d.productPhotos!==undefined)await window.pfRestore(target.d.productPhotos);
     renderAll();resetProductForm();$('arquivoBackup').value='';$('textoBackup').value='';
-    state('Restauração concluída e validada. Recarregue a página para atualizar todos os módulos.');
+    window.ckrSaveLocked=true;state('Restauração concluída e validada. Recarregue a página para atualizar todos os módulos.');
     alert('Backup restaurado. Recarregue a página (Ctrl+F5) para atualizar todos os módulos.');
    }catch(e){
     let rollbackErr='';
     if(commitStarted){
-     try{if(oldRaw===null)localStorage.removeItem(STORAGE_KEY);else localStorage.setItem(STORAGE_KEY,oldRaw);data=oldData;window.ckrStorageCorrompido=oldLock;}catch(x){rollbackErr+=' Armazenamento local: '+errText(x);}
+     try{ckrWriteRaw626(oldRaw,true);data=oldData;window.ckrStorageCorrompido=oldLock;}catch(x){rollbackErr+=' Armazenamento local: '+errText(x);}
      try{if(target.full)await window.ckrBackupSubstituirXML(oldXML);}catch(x){rollbackErr+=' XML: '+errText(x);}
      try{if(target.d.productPhotos!==undefined)await window.pfRestore(oldPhotos);}catch(x){rollbackErr+=' Fotos: '+errText(x);}
      try{renderAll();}catch(_){}
     }
     throw Error('Restauração interrompida. '+errText(e)+(rollbackErr?' ATENÇÃO: reversão incompleta.'+rollbackErr:' Os dados anteriores foram mantidos/repostos.'));
    }
-  }catch(e){fail(e);}finally{busy=false;}
+  }catch(e){fail(e);}finally{busy=false;window.ckrRestoreBusy626=false;}
  };
  if(window.ckrStorageCorrompido){
   const banner=document.createElement('div');banner.setAttribute('role','alert');banner.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;z-index:99999;padding:16px;background:#fff4e6;color:#7c2800;border:2px solid #c35911;border-radius:8px;box-shadow:0 6px 30px #0003;font:600 14px Arial,sans-serif';
