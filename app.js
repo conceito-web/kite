@@ -1,4 +1,4 @@
-/* Conceito release 160.6.2.1 */
+/* Conceito release 160.6.2.2 */
 'use strict';
 const STORAGE_KEY = 'ckr_estoque_web_v2';
 let ckrKnownRaw626=null,ckrWriter626='pending';
@@ -458,6 +458,7 @@ function renderDateReport(){
  el('relatorioRows').innerHTML=rows.map(m=>`<tr><td>${esc(dateText(m.date))}</td><td>${typePill(m)}</td><td><span class="product-name">${esc(m.productName)}</span></td><td>${Number(m.quantity)}</td><td>${m.type==='saida_nao_comercial'?'Custo: '+money(m.costTotal):money(m.total)}</td><td>${esc(relPayText(m)||'—')}</td><td>${esc([m.client?`Cliente: ${m.client}`:'',m.details||''].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('');el('relatorioVazio').style.display=rows.length?'none':'block';
 }
 
+let saleRecentOpen622=false, saleNewCustomer622=false;
 let editingCustomerId = null;
 function customerById(cid){return (data.customers||[]).find(c=>c.id===cid);}
 function digits(v){return String(v||'').replace(/\D/g,'');}
@@ -470,7 +471,7 @@ function customerPersonType(c){return c?.personType==='PJ'||validFiscalDoc(c?.cp
 function maskCnpj(v){const d=fiscalDocKey(v).slice(0,14);return d.slice(0,2)+(d.length>2?'.'+d.slice(2,5):'')+(d.length>5?'.'+d.slice(5,8):'')+(d.length>8?'/'+d.slice(8,12):'')+(d.length>12?'-'+d.slice(12):'');}
 function syncCustomerPersonType(){const pj=document.getElementById('clienteTipoPessoa').value==='PJ',doc=document.getElementById('clienteCpf'),name=document.getElementById('clienteNome');document.getElementById('clienteNomeLabel').textContent=pj?'Razão social':'Nome completo';document.getElementById('clienteDocLabel').textContent=pj?'CNPJ':'CPF';doc.inputMode=pj?'text':'numeric';doc.maxLength=pj?18:14;doc.placeholder=pj?'00.000.000/0000-00':'000.000.000-00';doc.required=pj;name.placeholder=pj?'Razão social da empresa':'Nome completo do cliente';for(const [field,input] of [['clienteFantasiaField','clienteFantasia'],['clienteIEField','clienteIE']]){document.getElementById(field).hidden=!pj;document.getElementById(input).disabled=!pj;}}
 function maskPhone(v){const d=digits(v).slice(0,11);if(d.length<=10)return d.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{4})(\d{1,4})$/,'$1-$2');return d.replace(/^(\d{2})(\d{5})(\d{1,4})$/,'($1) $2-$3');}
-function resetCustomerForm(){window.ckrUIClearDraft?.('formCliente');document.getElementById('clienteCadastroSucesso').hidden=true;editingCustomerId=null;document.getElementById('formCliente').reset();syncCustomerPersonType();resetDeliveryFields();fillAdditionalCustomerPhones({});document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent='Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
+function resetCustomerForm(){window.ckrUIClearDraft?.('formCliente');document.getElementById('clienteCadastroSucesso').hidden=true;editingCustomerId=null;document.getElementById('formCliente').reset();syncCustomerPersonType();resetDeliveryFields();fillAdditionalCustomerPhones({});document.getElementById('formClienteTitulo').textContent='Cadastrar cliente';document.getElementById('salvarClienteBtn').textContent=saleNewCustomer622?'Salvar e voltar à venda':'Salvar cliente';document.getElementById('cancelarClienteEdicao').hidden=true;}
 // v149: clientes com identidade individual; datas antigas não são preenchidas por inferência.
 function customerOrder(order='recent'){
  // O cadastro sempre acrescenta ao final; a sequência é mais confiável que datas antigas importadas.
@@ -494,7 +495,8 @@ function renderSaleCustomerOptions(){
  const selected=customerById(input.dataset.customerId);const valid=selected&&input.value.trim()===input.dataset.selectedName;
  const q=input.value.trim(),all=customerOrder(),matches=q?all.filter(c=>customerSearchMatch(c,q)):all.slice(0,5);
  const exact=q?exactCustomers(q):[];const rows=valid?[]:(exact.length>1?exact:matches.slice(0,8));
- document.getElementById('vendaClienteStatus').textContent=valid?'Cliente selecionado: '+customerIdentity(selected):exact.length>1?'Há clientes com o mesmo nome. Selecione o cadastro correto.':q?'Selecione um cadastro abaixo, se houver.':'Últimos cinco clientes cadastrados';
+ document.getElementById('vendaClienteStatus').textContent=valid?'Cliente selecionado: '+customerIdentity(selected):exact.length>1?'Há clientes com o mesmo nome. Selecione o cadastro correto.':q?(rows.length?'Selecione um cadastro encontrado.':'Nenhum cadastro encontrado. Use Novo cliente, se necessário.'):'';
+ const recent=document.getElementById('vendaRecentes622');if(recent){recent.hidden=!!q||!!valid||!rows.length;box.hidden=!!valid||(!q&&!saleRecentOpen622);recent.setAttribute('aria-expanded',String(!box.hidden));recent.textContent=saleRecentOpen622?'Ocultar clientes recentes':'Clientes recentes ('+rows.length+')';}
  const delivery=document.getElementById('vendaClienteEntrega');if(delivery){delivery.hidden=!valid;delivery.textContent=valid?'Entrega (cadastro atual): '+formatCustomerDelivery(selected):'';}
  box.innerHTML=rows.map(c=>`<button type="button" class="row-action ckr-customer-pick" data-sale-customer="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc(customerIdentity(c))}</small></button>`).join('');
 }
@@ -606,7 +608,7 @@ function saveCustomerRecord(c){
  const wasEdit=!!editingCustomerId;
  if(wasEdit){const old=customerById(editingCustomerId);if(!old)return;Object.assign(old,c);c.id=old.id;}
  else{c.id=id();c.createdAt=new Date().toISOString();data.customers.push(c);}
- if(saveData()){resetCustomerForm();if(!wasEdit){document.getElementById('buscaCliente').value='';document.getElementById('ordemCliente').value='recent';renderCustomers();const box=document.getElementById('clienteCadastroSucesso');box.hidden=false;document.getElementById('clienteCadastroSucessoNome').textContent=c.name;document.getElementById('clienteCadastroVenda').dataset.customerSale=c.id;}toast(wasEdit?'Cadastro do cliente atualizado.':'Cliente cadastrado com sucesso.');}
+ if(saveData()){const returnToSale=saleNewCustomer622&&!wasEdit&&document.getElementById('panel-clientes').classList.contains('active');resetCustomerForm();if(!wasEdit){document.getElementById('buscaCliente').value='';document.getElementById('ordemCliente').value='recent';renderCustomers();const box=document.getElementById('clienteCadastroSucesso');box.hidden=false;document.getElementById('clienteCadastroSucessoNome').textContent=c.name;document.getElementById('clienteCadastroVenda').dataset.customerSale=c.id;}toast(wasEdit?'Cadastro do cliente atualizado.':'Cliente cadastrado com sucesso.');if(returnToSale){endSaleCustomer622();chooseSaleCustomer(c.id);goTo('venda');window.ckrUIReveal?.('formVenda');document.getElementById('vendaCliente').focus({preventScroll:true});}}
 }
 document.getElementById('clienteDuplicadoContinuar').addEventListener('click',()=>{const pending=pendingCustomerDuplicate;pendingCustomerDuplicate=null;document.getElementById('clienteDuplicadoDialog').close();if(pending&&pending.editId===editingCustomerId)saveCustomerRecord(pending.record);});
 document.getElementById('clienteDuplicadoDialog').addEventListener('close',()=>{pendingCustomerDuplicate=null;});
@@ -616,8 +618,22 @@ document.getElementById('buscaCliente').addEventListener('input',renderCustomers
 document.getElementById('ordemCliente').addEventListener('change',renderCustomers);
 document.getElementById('clienteCadastroVenda').addEventListener('click',e=>openCustomerSale(e.currentTarget.dataset.customerSale));
 document.getElementById('clienteCadastroFechar').addEventListener('click',()=>{document.getElementById('clienteCadastroSucesso').hidden=true;});
+function endSaleCustomer622(){saleNewCustomer622=false;document.getElementById('clienteVendaFluxo622').hidden=true;document.getElementById('salvarClienteBtn').textContent=editingCustomerId?'Salvar alterações':'Salvar cliente';}
+document.getElementById('vendaRecentes622').addEventListener('click',()=>{saleRecentOpen622=!saleRecentOpen622;renderSaleCustomerOptions();});
+document.getElementById('vendaNovoCliente622').addEventListener('click',()=>{
+ if(!canAccessPanel('clientes')||!canAccessPanel('venda')||!document.body.dataset.ckrRole)return;
+ if(editingSale||window.ckrEncomendaEntregaId?.()||!document.getElementById('vendaOrcAviso').hidden){toast('Conclua ou desvincule a venda vinculada antes de cadastrar outro cliente.',true);return;}
+ if(editingCustomerId){toast('Conclua ou cancele a edição de cliente em Clientes antes de iniciar um novo cadastro.',true);return;}
+ const f=document.getElementById('formCliente');if([...f.querySelectorAll('input:not([type=checkbox]):not([type=hidden])')].some(x=>x.value.trim())&&!confirm('Já existe um cadastro de cliente em preenchimento. Deseja continuar esse cadastro e selecionar o cliente ao salvar?'))return;
+ if(document.getElementById('vendaCliente').dataset.customerId&&!confirm('Ao salvar o novo cadastro, o cliente selecionado nesta venda será substituído. Continuar?'))return;
+ saleNewCustomer622=true;goTo('clientes');window.ckrUIReveal?.(f);document.getElementById('clienteVendaFluxo622').hidden=false;document.getElementById('salvarClienteBtn').textContent='Salvar e voltar à venda';document.getElementById('clienteNome').focus({preventScroll:true});f.scrollIntoView({block:'start'});
+});
+document.getElementById('clienteVoltarVenda622').addEventListener('click',()=>{endSaleCustomer622();goTo('venda');window.ckrUIReveal?.('formVenda');});
+// Se o operador navegar para outro painel ou editar cadastro existente, cancela apenas o retorno automático.
+new MutationObserver(()=>{if(saleNewCustomer622&&!document.getElementById('panel-clientes').classList.contains('active'))endSaleCustomer622();}).observe(document.getElementById('panel-clientes'),{attributes:true,attributeFilter:['class']});
+document.addEventListener('click',e=>{if(!saleNewCustomer622)return;const n=e.target.closest('[data-panel],[data-go]');if((n&&(n.dataset.panel||n.dataset.go)!=='clientes')||e.target.closest('#ckrLogout,[data-customer-edit],[data-customer-sale]'))endSaleCustomer622();},true);
 document.getElementById('vendaClientesRecentes').addEventListener('click',e=>{const btn=e.target.closest('[data-sale-customer]');if(btn)chooseSaleCustomer(btn.dataset.saleCustomer);});
-document.getElementById('formVenda').addEventListener('reset',()=>{const el=document.getElementById('vendaCliente');delete el.dataset.customerId;delete el.dataset.selectedName;queueMicrotask(renderSaleCustomerOptions);});
+document.getElementById('formVenda').addEventListener('reset',()=>{saleRecentOpen622=false;const el=document.getElementById('vendaCliente');delete el.dataset.customerId;delete el.dataset.selectedName;queueMicrotask(renderSaleCustomerOptions);});
 document.getElementById('listaClientes').addEventListener('click',e=>{
  const edit=e.target.dataset.customerEdit,del=e.target.dataset.customerDelete;
  if(e.target.dataset.customerSale)openCustomerSale(e.target.dataset.customerSale);
@@ -929,7 +945,8 @@ function updatePaymentSummary(){
  const total=saleTotals().total,payments=readPayments(),received=Math.round(payments.reduce((s,x)=>s+x.amount,0)*100)/100,remaining=Math.round((total-received)*100)/100;
  document.getElementById('totalRecebido').textContent=money(received);document.getElementById('saldoRestante').textContent=money(Math.max(0,remaining));
  const notice=document.getElementById('avisoPagamento');
- if(remaining>0.009){notice.textContent=`Falta receber ${money(remaining)} para completar a venda.`;notice.classList.remove('payment-ok','payment-error');}
+ if(total<=0.009&&received<=0.009){notice.textContent='Adicione os produtos e informe o pagamento para conferir a venda.';notice.classList.remove('payment-ok','payment-error');}
+ else if(remaining>0.009){notice.textContent=`Falta receber ${money(remaining)} para completar a venda.`;notice.classList.remove('payment-ok','payment-error');}
  else if(remaining< -0.009){const ci=saleChangeInfo(payments,-remaining);if(ci.ok){notice.textContent=`Troco de ${money(-remaining)}: escolha abaixo de qual conta ele sai.`;notice.classList.remove('payment-error');notice.classList.add('payment-ok');}else{notice.textContent=`Os pagamentos ultrapassam o total em ${money(-remaining)}. O valor a mais precisa estar em um pagamento em dinheiro ou Pix para virar troco.`;notice.classList.remove('payment-ok');notice.classList.add('payment-error');}}
  else{notice.textContent='Pagamento completo: o total da venda foi quitado.';notice.classList.add('payment-ok');notice.classList.remove('payment-error');}
  try{syncSaleChangeBox(remaining< -0.009&&saleChangeInfo(payments,-remaining).ok,-remaining);}catch(_){}
