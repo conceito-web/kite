@@ -1,4 +1,4 @@
-/* Conceito release 160.6.2.1 */
+/* Conceito release 160.6.2.2 */
 'use strict';
 // Conceito: DRE — Demonstração do Resultado do Exercício, por período (De / Para).
 // Competência: despesas pagas no mês seguinte entram no mês anterior (ver DEFER).
@@ -313,10 +313,10 @@ function rows(R){
  head('(−) CMV',R.cmv);if(R.loanVariance15912){sub('CMV reconhecido nas vendas',r2(R.cmv-R.loanVariance15912));sub('Diferença gerencial de reposição de empréstimos',R.loanVariance15912);}
  tot('(=) Lucro Bruto',R.bruto);
  head('(−) Despesa de Vendas',R.vend);
- ['comissao','salariosOp','frete','fgtsOp'].forEach(k=>sub(LBL[k],L[k]));
+ ['comissao','salariosOp','frete','fgtsOp'].forEach(k=>sub(LBL[k],L[k],k));
  sub('Despesa com taxa de cartão',R.taxa);if(R.stockExits.brinde)sub('Brindes — baixa não comercial',R.stockExits.brinde);
  head('(−) Despesas operacionais — base normal',R.fixas);
- LINES.filter(l=>l[2]==='fixa').forEach(l=>sub(l[1],L[l[0]]));
+ LINES.filter(l=>l[2]==='fixa').forEach(l=>sub(l[1],L[l[0]],l[0]));
  head('(−) Despesas operacionais variáveis',R.variaveis);
  sub(LBL.operVariavel,L.operVariavel);if(R.stockExits.consumo)sub('Consumo interno de estoque',R.stockExits.consumo);
  tot('(=) Resultado operacional antes dos eventuais',R.operNormal);
@@ -360,18 +360,25 @@ function renderTable(R){
   const cls=r.t==='head'?'dre-head':r.t==='total'?'dre-total':'dre-sub'+(Math.abs(r.val)<0.005?' dre-zero':'');
   const p=base>0?pct(r.val/base*100):'—';
   const neg=r.t==='total'&&r.val<0?' fin-neg':(r.t==='total'&&r.val>0?' fin-pos':'');
-  return `<tr class="${cls}"><td>${esc(r.label)}</td><td class="dre-num${neg}">${signed(r.val)}</td><td class="dre-pct">${p}</td></tr>`;
+  let label=esc(r.label);
+  // Subtotais originais; detalhe estritamente informativo de contas da própria linha e seleção.
+  if(r.t==='sub'&&['salariosF','salariosOp','fgtsF','fgtsOp','gps'].includes(r.key)&&Math.abs(r.val)>0.004){
+   const byAccount=new Map();for(const o of R.itens.filter(o=>!o.fora&&o.k===r.key)){const name=o.x.account153?.name||itemOf(o.x)?.name||o.x.description||'Sem descrição';byAccount.set(name,r2((byAccount.get(name)||0)+o.v));}
+   if(byAccount.size&&Math.abs(r2([...byAccount.values()].reduce((n,v)=>n+v,0))-r.val)<0.005)label+=`<details class="ux622-dre-detail"><summary>Ver contas</summary>${[...byAccount].map(([n,v])=>`<div><span>${esc(n)}</span><strong>${signed(v)}</strong></div>`).join('')}</details>`;
+  }
+  return `<tr class="${cls}"><td>${label}</td><td class="dre-num${neg}">${signed(r.val)}</td><td class="dre-pct">${p}</td></tr>`;
  }).join('');
 }
 function renderCards(R){
  $('dreRec').textContent=money(R.rec);
+ if($('dreFaturamento622'))$('dreFaturamento622').textContent=money(R.faturamento);
  $('dreRecNota').textContent=`${R.vendasQtd} venda(s) no período`;
  $('dreBruto').textContent=signed(R.bruto);tone($('dreBruto'),R.bruto);
- $('dreBrutoNota').textContent=R.rec>0?`Margem bruta: ${pct(R.bruto/R.rec*100)}`:'Sem vendas no período';
+ $('dreBrutoNota').textContent=R.rec>0?`Margem bruta sobre receita antes das deduções: ${pct(R.bruto/R.rec*100)}`:'Sem vendas no período';
  $('dreOper').textContent=signed(R.oper);tone($('dreOper'),R.oper);
- $('dreOperNota').textContent=R.rec>0?`Margem operacional: ${pct(R.oper/R.rec*100)}`:'';
+ $('dreOperNota').textContent=R.rec>0?`Margem operacional sobre receita antes das deduções: ${pct(R.oper/R.rec*100)}`:'';
  $('dreRes').textContent=signed(R.res);tone($('dreRes'),R.res);
- $('dreResNota').textContent=`Margem líquida gerencial: ${R.margemGerencial==null?'—':pct(R.margemGerencial,2)} · Contábil: ${R.margemContabil==null?'—':pct(R.margemContabil,2)}`;
+ $('dreResNota').textContent=`Margem após descontos e devoluções: ${R.margemGerencial==null?'—':pct(R.margemGerencial,2)} · Sobre receita líquida: ${R.margemContabil==null?'—':pct(R.margemContabil,2)}`;
  const set=(id,v)=>{const el=$(id);if(el){el.textContent=signed(v);tone(el,v);}};
  set('dreNormal',R.operNormal);set('dreFinanceiro',R.financeiro);
  if($('dreRetiradas'))$('dreRetiradas').textContent=money(R.retiradasSocios);
@@ -381,6 +388,8 @@ function renderCards(R){
 }
 function renderAvisos(R,s,e){
  const av=[];
+ const pendingPayroll=R.itens.filter(o=>!o.fora&&!o.x.virtual153&&['salariosF','salariosOp'].includes(o.k)&&o.x.status!=='pago');
+ if(pendingPayroll.length)av.push('Remunerações a pagar: '+money(r2(pendingPayroll.reduce((n,o)=>n+o.v,0)))+' registradas na DRE. Confira se o bruto, as retenções e as provisões da competência já foram reconhecidos. O valor de uma obrigação líquida não comprova o reconhecimento do bruto. Nenhum complemento automático foi criado.');
  if(R.apropriacoes.length)av.push('Despesas antecipadas: '+R.apropriacoes.map(a=>`${a.description}: ${money(a.amount)} nesta seleção; ${money(a.remaining)} a apropriar após o fim do período (${a.start} a ${a.end}).`).join(' · ')+' Apropriação por competências inteiras, na data inicial de cada mês; use meses completos para análise mensal. O pagamento permanece único no Caixa.');
  if(R.apropriacoesInvalidas.length)av.push('ATENÇÃO: apropriação inválida; aplicada regra integral de segurança. Revise na Gestão de Despesas: '+R.apropriacoesInvalidas.join(', '));
  if(R.sem)av.push(`ATENÇÃO: ${R.sem} lançamento(s) de venda com custo ausente, zero ou inválido. CMV incompleto; o resultado pode estar superestimado.`);
