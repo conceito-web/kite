@@ -1,5 +1,5 @@
-/* Conceito release 160.6.0 */
-/* Conceito release 160.6.0 */
+/* Conceito release 160.6.2.1 */
+/* Conceito release 160.6.2.1 */
 'use strict';
 // Conceito: Despesas, lucro líquido, gráficos financeiros, previsão de gastos.
 // Usa as funções e dados do app.js (data, money, saveData, localDateKey, shortMoney, ...).
