@@ -1,4 +1,4 @@
-/* Conceito release 160.6.0 */
+/* Conceito release 160.6.2.1 */
 'use strict';
 // REGRAS: Dinheiro → "Dinheiro físico" · Pix → "Nubank" · Cartão FÁBRICA → 40% (100% − crédito) no "BLU" na hora ·
 // Cartão LOJA (crédito, link Blu e débito) → valor líquido (já sem taxa) dividido nas parcelas; cada parcela fica na "Agenda BLU"
@@ -56,7 +56,7 @@ function denied(){if(hasFullAccess())return false;toast('Seu perfil não tem per
 function ensureStart(){
  if(conf().start)return;
  conf().start=monthStart();
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(_){}
+ // A data de corte inicial é persistida na próxima gravação validada.
 }
 
 // ---------- entradas automáticas (vendas no cartão, dinheiro, Pix e encomendas) ----------
