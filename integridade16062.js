@@ -1,10 +1,10 @@
-/* Conceito release 160.6.2.1 — diagnóstico somente leitura */
+/* Conceito release 160.6.2.2 — diagnóstico somente leitura */
 (()=>{'use strict';
 const arr=x=>Array.isArray(x)?x:[],obj=x=>x&&typeof x==='object'&&!Array.isArray(x),num=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x)),c=x=>Math.round(Number(x)*100),active=x=>obj(x)&&!x.voided&&!x.canceled,ref=x=>String(x?.id||x?.key||'sem identificador');
 const groups=['Registros e vínculos','Vendas e pagamentos','Estoque e PEPS','Transferências','Recebimento XML','Contas a pagar e receber','Pessoal e sócios','Fechamentos'];
 function layersOK(p){if(!obj(p)||!num(p.stock)||!Number.isSafeInteger(Number(p.stock))||Number(p.stock)<0)return false;if(p.layers==null)return Number(p.stock)===0;if(!Array.isArray(p.layers))return false;return p.layers.every(l=>obj(l)&&l.id&&num(l.qty)&&Number.isSafeInteger(Number(l.qty))&&Number(l.qty)>0&&num(l.cost)&&Number(l.cost)>=0)&&new Set(p.layers.map(l=>l.id)).size===p.layers.length&&p.layers.reduce((n,l)=>n+Number(l.qty),0)===Number(p.stock);}
 function scan(db,signature){
- const rows=[],add=(g,severity,x,message)=>rows.push({group:groups[g],severity,ref:ref(x),message});
+ const rows=[],add=(g,severity,x,message)=>rows.push({group:groups[g],severity,ref:ref(x),message,...(x?.date&&/^\d{4}-\d{2}-\d{2}/.test(String(x.date))?{date:String(x.date).slice(0,10)}:{}),...(x?.productName?{product:String(x.productName)}:{}),...(x?.productId?{productId:String(x.productId)}:{})});
  if(!obj(db)){add(0,'critical',null,'Base ilegível.');return rows;}
  const lists=['products','movements','expenses','cashLedger','factoryOrders','receivables','preorders','xmlImports'];
  for(const k of lists){if(!Array.isArray(db[k])){add(0,k==='products'||k==='movements'?'critical':'review',{id:k},'Coleção ausente ou inválida');continue;}const seen=new Set();for(const x of db[k]){if(!obj(x)){add(0,'critical',{id:k},'Registro inválido');continue;}const key=k==='xmlImports'?x.key:x.id;if(!key){add(0,'review',{id:k},'Registro sem identificador');continue;}if(seen.has(key))add(0,'critical',x,'Identificador duplicado em '+k);seen.add(key);}}
@@ -41,7 +41,22 @@ btn.addEventListener('click',()=>{
  result.replaceChildren();const critical=rows.filter(x=>x.severity==='critical').length;
  const summary=el('p',critical+' divergência(s) crítica(s) · '+(rows.length-critical)+' item(ns) para revisão');summary.style.cssText='font-weight:700;color:'+(critical?'#a32930':'#334155');result.append(summary);
  result.append(el('p','Base gravada em '+new Date().toLocaleString('pt-BR')+' (horário da consulta). Verificações internas; não substituem extratos, inventário ou documentos contábeis.'));
- for(const group of groups){const list=rows.filter(x=>x.group===group),details=el('details',''),title=el('summary',group+' · '+(list.length?list.length+' ocorrência(s)':'Sem divergências detectadas'));details.style.cssText='padding:12px;border:1px solid #e1e5eb;border-radius:8px;margin:8px 0;overflow-wrap:anywhere';title.style.fontWeight='600';details.append(title);for(const row of list){const line=el('p',(row.severity==='critical'?'Crítico — ':'Revisar — ')+row.message+' · Ref. '+row.ref);line.style.cssText='margin:9px 0 0;color:'+(row.severity==='critical'?'#a32930':'#475569');details.append(line);}result.append(details);}
+ // Preserve the complete diagnostic. Group repetitive notices and progressively reveal references.
+ result.append(el('p','Os avisos históricos continuam registrados para revisão. Nenhuma alocação, data ou produto foi reconstruído ou corrigido automaticamente.'));
+ const label=el('label','Filtrar referências / produtos / datas');label.className='field';const search=el('input','');search.type='search';search.placeholder='Ex.: 2026-12, ID ou produto';label.append(search);result.append(label);
+ const matches=el('p','');matches.setAttribute('role','status');result.append(matches);
+ const host=el('div','');result.append(host);
+ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const ids=new Map(arr(db.products).filter(obj).map(p=>[String(p.id),p.name]));const productName=r=>r.product||ids.get(r.productId)||'';
+ const opened=new Set();
+ function show(){const q=norm(search.value.trim()),visible=rows.filter(r=>!q||norm([r.group,r.severity,r.message,r.ref,r.date,r.productId,productName(r)].join(' ')).includes(q));matches.textContent=q?visible.length+' de '+rows.length+' ocorrência(s) encontradas':'Todas as '+rows.length+' ocorrências disponíveis.';host.replaceChildren();
+ for(const group of groups){const list=visible.filter(x=>x.group===group),details=el('details',''),title=el('summary',group+' · '+(list.length?list.length+' ocorrência(s)':q?'Nenhum resultado no filtro':'Sem divergências detectadas'));details.className='ux622-integrity-group';details.open=!!list.length&&(opened.has(group)||list.some(x=>x.severity==='critical')||!!q);details.addEventListener('toggle',()=>{if(!details.isConnected)return;if(details.open)opened.add(group);else opened.delete(group);});details.append(title);
+ const byMessage=new Map();for(const row of list){const key=row.severity+'|'+row.message;if(!byMessage.has(key))byMessage.set(key,[]);byMessage.get(key).push(row);}
+ for(const [key,groupRows] of byMessage){const first=groupRows[0],sub=el('details',''),head=el('summary',(first.severity==='critical'?'Crítico — ':'Revisar — ')+first.message+' ('+groupRows.length+')');sub.className='ux622-integrity-item';if(first.severity==='critical')head.classList.add('ux622-critical');sub.open=groupRows.length<=3||!!q;sub.append(head);
+ const dated=groupRows.filter(x=>x.date),months=new Map();for(const r of dated){const m=r.date.slice(0,7);months.set(m,(months.get(m)||0)+1);}if(groupRows.length>3){const summary=[...months].sort((a,b)=>b[0].localeCompare(a[0])).map(([m,n])=>m+' : '+n);if(dated.length<groupRows.length)summary.push('Sem data: '+(groupRows.length-dated.length));if(summary.length)sub.append(el('p',summary.join(' · ')));}
+ const sorted=groupRows.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))),items=el('div',''),next=el('button','Mostrar mais referências');next.type='button';next.className='button button-light';let shown=0;const append=()=>{for(const row of sorted.slice(shown,shown+25)){const line=el('p',[row.date,productName(row),row.productId?'Produto ID '+row.productId:'','Ref. '+row.ref].filter(Boolean).join(' · '));line.className='ux622-integrity-ref';items.append(line);}shown=Math.min(sorted.length,shown+25);next.hidden=shown===sorted.length;next.textContent='Mostrar mais ('+shown+' de '+sorted.length+')';};next.onclick=append;sub.append(items,next);if(sub.open)append();else sub.addEventListener('toggle',()=>{if(sub.open&&!shown)append();});details.append(sub);}
+ host.append(details);} }
+ search.addEventListener('input',show);show();
  const mode=window.ckrStorageMode626?.();result.append(el('p',mode==='fallback'?'Navegador sem bloqueio exclusivo: utilize uma única aba; a comparação de versões não é atômica.':mode==='reader'?'Esta aba está em modo consulta.':'Controle de gravação exclusivo neste navegador. Não há sincronização automática entre aparelhos.'));
  }catch(e){result.textContent='Não foi possível examinar a base gravada: '+e.message;}
 });
