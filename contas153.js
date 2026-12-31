@@ -1,5 +1,5 @@
-/* Conceito release 160.6.2.1 */
-/* Conceito release 160.6.2.1 */
+/* Conceito release 160.6.2.2 */
+/* Conceito release 160.6.2.2 */
 /* Conceito v153 — catálogo gerencial, documentos compostos, provisões e auditoria. */
 (()=>{'use strict';
 const $=s=>document.getElementById(s), E=s=>esc(String(s??'')), R=n=>Math.round(Number(n||0)*100)/100, C=n=>Math.round(Number(n)*100), clone=x=>JSON.parse(JSON.stringify(x)), arr=x=>Array.isArray(x)?x:[], monthOK=m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m||''), dayOK=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!isNaN(new Date(d+'T12:00:00').getTime())&&localDateKey(new Date(d+'T12:00:00'))===d, end=m=>localDateKey(new Date(+m.slice(0,4),+m.slice(5,7),0));
