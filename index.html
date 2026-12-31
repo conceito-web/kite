@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a2c">
   <title>Conceito • v156</title>
-  <meta name="conceito-version" content="160.6.2.1">
+  <meta name="conceito-version" content="160.6.2.2">
   <link rel="stylesheet" href="style.css?v=159.1.3">
 <style id="conceito-alert-style-v112-2">
 
@@ -550,7 +550,7 @@
 @media(max-width:600px){.ux53-month{gap:4px}.ux53-month .button{padding:8px}.ux53-more-list{left:0;right:auto}.ux53-pay{grid-template-columns:minmax(0,1fr) auto!important}.ux53-pay .pg-vbox{grid-column:1;grid-row:2}.ux53-pay .ux53-method{grid-row:3}.ux53-pay .pg-rm{grid-column:2;grid-row:2}.ux53-obligations{gap:6px}.ux53-obligation{padding:10px}.ux53-obligation strong{font-size:1.2rem}}
 </style>
 <style>
-/* 160.6.2.1 — contraste semântico e densidade; restrito ao Financeiro */
+/* 160.6.2.2 — contraste semântico e densidade; restrito ao Financeiro */
 #panel-financeiro #finPeriod53{padding:6px 10px;margin:0 0 8px;min-height:0}
 #panel-financeiro .ux53-month{display:flex;align-items:center;justify-content:center;gap:6px;max-width:560px;margin:0 auto;padding:0}
 #panel-financeiro .ux53-month b{flex:1 1 auto;min-width:0;max-width:290px;text-transform:none;text-align:center;font-size:clamp(.82rem,2.7vw,1rem);line-height:1.25;overflow-wrap:anywhere}
@@ -848,7 +848,7 @@
 #panel-dre .dre610-review td[colspan]{grid-column:1/-1}
 }
 </style>
-<link rel="stylesheet" href="operacional160621.css?v=160.6.2.1">
+<link rel="stylesheet" href="operacional160621.css?v=160.6.2.2">
 </head>
 <body>
   <section id="ckrAuthGate" class="auth-gate" aria-labelledby="authTitle">
@@ -1276,7 +1276,7 @@
           <div class="page-heading"><div><p class="eyebrow">RELACIONAMENTO</p><h1>Clientes</h1></div><button type="button" class="button button-primary" data-ux621-reveal="formCliente">＋ Novo cliente</button></div>
           <section class="surface form-surface">
             <div class="surface-heading"><div><h2 id="formClienteTitulo">Cadastrar cliente</h2><p>Informe os dados e use a busca por CEP para preencher o endereço.</p></div><button type="button" class="form-badge form-badge-btn" id="limparClienteBtn" title="Limpar os campos e a busca">CLIENTE · LIMPAR</button></div>
-            <form id="formCliente" class="form-grid">
+            <div id="clienteVendaFluxo622" hidden><p>Cadastro iniciado na venda. O carrinho e os pagamentos serão mantidos.</p><button type="button" class="button button-light" id="clienteVoltarVenda622">Voltar à venda sem salvar</button></div><form id="formCliente" class="form-grid">
               <label class="field">Tipo de pessoa<select id="clienteTipoPessoa"><option value="PF">Pessoa física</option><option value="PJ">Pessoa jurídica</option></select></label>
               <label class="field field-wide"><span id="clienteNomeLabel">Nome completo</span><input id="clienteNome" required maxlength="150" autocomplete="name" placeholder="Nome completo do cliente"></label>
               <label class="field field-wide" id="clienteFantasiaField" hidden>Nome fantasia (opcional)<input id="clienteFantasia" maxlength="150" disabled placeholder="Nome comercial"></label>
@@ -1338,13 +1338,13 @@
           <div class="page-heading"><div><p class="eyebrow">COMERCIAL</p><h1>Registrar venda</h1></div><button type="button" class="button button-light" id="ckr093FindSale">Retificar pagamento por código</button></div>
           <section class="surface operation-card">
             <form id="formVenda" class="form-stack">
-              <label class="check-filter enc-toggle"><input type="checkbox" id="vendaEncomenda"><span><b>Encomenda — O PRODUTO AINDA NÃO CHEGOU.</b><small class="enc-sub">Não baixa estoque, mas o que o cliente pagou já entra no Caixa (cartão fábrica imediato; cartão loja conforme parcelas) e pode ser usado. Informe abaixo o que o cliente já pagou (sinal ou valor).</small></span></label>
+              <label class="check-filter enc-toggle"><input type="checkbox" id="vendaEncomenda"><span><b>Encomenda (produto ainda não chegou)</b><small class="enc-sub">Não baixa estoque agora. Informe somente os pagamentos recebidos; o Caixa segue as regras de cada meio de pagamento.</small></span></label>
               <div id="vendaEncExtra" class="form-two" hidden><label class="field">Previsão de chegada (opcional)<input id="vendaEncPrevisao" type="date"></label></div>
               <div id="vendaEncAviso" class="sale-edit-banner" hidden><div><b id="vendaEncTitulo"></b><p id="vendaEncTexto"></p></div><button type="button" class="button button-light button-small" id="cancelarEncVenda">Desvincular</button></div>
               <div id="vendaOrcAviso" class="sale-edit-banner" hidden><div><b id="vendaOrcTitulo"></b><p>Altere o que quiser. Ao confirmar a venda, o orçamento passa para “Vendido”.</p></div><button type="button" class="button button-light button-small" id="cancelarOrcVenda">Desvincular</button></div>
               <div id="vendaEdicaoAviso" class="sale-edit-banner" hidden><div><b id="vendaEdicaoTitulo">Editando venda</b><p>Ajuste itens, valores ou pagamentos. Ao salvar, o estoque, o total vendido e o lucro são recalculados.</p></div><button type="button" class="button button-light button-small" id="cancelarEdicaoVenda">Cancelar edição</button></div>
-              <h2 class="ux621-form-heading">Cliente</h2><label class="field">Cliente (obrigatório)<input id="vendaCliente" required maxlength="150" autocomplete="off" placeholder="Pesquisar nome, CPF/CNPJ ou telefone"><datalist id="clientesSugestoes"></datalist></label>
-              <div class="ckr-client-suggestions"><p class="pay-hint" id="vendaClienteStatus">Últimos cinco clientes cadastrados</p><p class="pay-hint" id="vendaClienteEntrega" hidden></p><div id="vendaClientesRecentes" class="ckr-client-picks"></div></div>
+              <div class="ux622-sale-heading"><h2 class="ux621-form-heading">Cliente</h2><button type="button" class="button button-light" id="vendaNovoCliente622">+ Novo cliente</button></div><label class="field">Cliente (obrigatório)<input id="vendaCliente" required maxlength="150" autocomplete="off" placeholder="Pesquisar nome, CPF/CNPJ ou telefone"><datalist id="clientesSugestoes"></datalist></label>
+              <div class="ckr-client-suggestions"><p class="pay-hint" id="vendaClienteStatus">Últimos cinco clientes cadastrados</p><p class="pay-hint" id="vendaClienteEntrega" hidden></p><button type="button" class="button button-light" id="vendaRecentes622" aria-controls="vendaClientesRecentes" aria-expanded="false">Clientes recentes</button><div id="vendaClientesRecentes" class="ckr-client-picks" hidden></div></div>
               <h2 class="ux621-form-heading">Produtos</h2><div class="field product-search"><span>Buscar produto</span><div class="product-search-box"><input id="vendaBuscaProduto" type="search" autocomplete="off" placeholder="Digite o nome ou leia o código de barras"><div id="vendaSugestoes" class="product-suggest" hidden></div></div></div>
               <label class="check-filter"><input type="checkbox" id="filtroVendaEstoque"><span>Mostrar só produtos com estoque</span></label>
               <label class="field">Produto<select id="vendaProduto"></select></label>
@@ -2021,7 +2021,7 @@
           </section>
 
           <div class="stats-grid fin-stats">
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-blue">R$</span><span class="stat-label">Receita de vendas</span></div><strong id="dreRec">R$ 0,00</strong><div class="stat-foot" id="dreRecNota"></div></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-blue">R$</span><span class="stat-label">Receita antes das deduções</span></div><strong id="dreRec">R$ 0,00</strong><div class="stat-foot" id="dreRecNota"></div><div class="ux622-net-revenue"><span>Após descontos e devoluções</span><b id="dreFaturamento622">—</b></div></article>
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-green">↗</span><span class="stat-label">Lucro bruto</span></div><strong id="dreBruto">R$ 0,00</strong><div class="stat-foot" id="dreBrutoNota"></div></article>
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-orange">⚙</span><span class="stat-label">Lucro operacional</span></div><strong id="dreOper">R$ 0,00</strong><div class="stat-foot" id="dreOperNota"></div></article>
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-violet">=</span><span class="stat-label">Lucro / prejuízo</span></div><strong id="dreRes">R$ 0,00</strong><div class="stat-foot" id="dreResNota"></div></article>
@@ -2039,7 +2039,7 @@
           </section>
           <section class="surface list-surface" style="margin-bottom:17px">
             <div class="surface-heading"><div><h2>Demonstração do resultado</h2><p>Valores e percentual sobre a receita de vendas</p></div></div>
-            <div class="table-wrap"><table class="dre-table"><thead><tr><th>DESCRIÇÃO</th><th>VALOR</th><th>% DA RECEITA BRUTA</th></tr></thead><tbody id="dreCorpo"></tbody></table></div>
+            <label class="ux622-zero-toggle"><input id="dreHideZeros622" type="checkbox" checked> Ocultar contas zeradas (mantém subtotais)</label><div class="table-wrap ux622-dre-wrap"><table class="dre-table ux622-hide-zero"><thead><tr><th>DESCRIÇÃO</th><th>VALOR</th><th title="Percentual da receita antes das deduções">% bruto</th></tr></thead><tbody id="dreCorpo"></tbody></table></div>
           </section>
 
           <div id="dre539Alerts" class="dre539-alerts" role="status" hidden></div><details class="dre539-notes"><summary>Notas da DRE<span id="dre539NotesCount"></span></summary><div id="dreAvisos" class="dre-avisos"></div></details>
@@ -2344,7 +2344,7 @@
           </section>
         </section>
 
-        <footer class="footer"><span>© Conceito Gestão • v160.6.2.1</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
+        <footer class="footer"><span>© Conceito Gestão • v160.6.2.2</span><span><span class="status-dot"></span> Armazenamento local ativo</span></footer>
       </div>
     </main>
   </div>
@@ -2395,7 +2395,7 @@
   <button type="button" class="button button-primary" id="dueEntryContinue16032" autofocus>Continuar</button>
  </div>
 </dialog>
-<script src="app.js?v=160.6.2.1"></script>
+<script src="app.js?v=160.6.2.2"></script>
 <script src="retificacao093.js?v=159.1.3"></script>
 <script id="ckrSociosInline15831">
 /* Conceito release 159.1.3 — MC-065: prestação de contas eventual. */
@@ -2448,8 +2448,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 </script>
-  <script src="modulos.js?v=160.6.2.1"></script>
-  <script src="encomendas.js?v=160.6.2.1"></script>
+  <script src="modulos.js?v=160.6.2.2"></script>
+  <script src="encomendas.js?v=160.6.2.2"></script>
   <script>
   window.ckrDespesasModuloEstado={carregado:false,inicializado:false,erro:'',erroInicial:'',versao:null};
   window.addEventListener('error',function(ev){
@@ -2466,7 +2466,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    ['finNovo','finSalvar','finGerItens','finNovoItem'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=true;});
   });
 </script>
-<script src="despesas.js?v=160.6.2.1"></script>
+<script src="despesas.js?v=160.6.2.2"></script>
   <script>
 'use strict';
 // Conceito · Correção 10: folha de novembro, vencimento em dezembro, revisão atômica das recorrências.
@@ -2837,9 +2837,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         e.textContent='Planejamento indisponível: o módulo integrado não concluiu a inicialização. Atualize a página e confira o erro do navegador. Nenhum dado foi alterado.';
     });
   </script>
-  <script src="caixa.js?v=160.6.2.1"></script>
+  <script src="caixa.js?v=160.6.2.2"></script>
   <script src="impostos.js?v=159.1.3"></script>
-  <script src="dre.js?v=160.6.2.1"></script>
+  <script src="dre.js?v=160.6.2.2"></script>
   <script src="fluxo.js?v=159.1.3"></script>
   <script src="dashboard.js?v=159.1.3"></script>
   <script src="contribuicao.js?v=159.1.3"></script>
@@ -3262,7 +3262,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
   </script>
 
-<script src="backup_seguro.js?v=160.6.2.1"></script>
+<script src="backup_seguro.js?v=160.6.2.2"></script>
   <script>
     // Diagnóstico visual quando o arquivo novo não existe na pasta do programa.
     window.addEventListener('load',function(){
@@ -3719,9 +3719,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="estoque_estrategico.js?v=159.1.3"></script>
 <script src="reserva.js?v=159.1.3"></script>
 <script src="servicos.js?v=159.1.3"></script>
-<script src="contas153.js?v=160.6.2.1"></script>
-<script src="integridade16062.js?v=160.6.2.1"></script>
-<script src="interface.js?v=160.6.2.1"></script>
+<script src="contas153.js?v=160.6.2.2"></script>
+<script src="integridade16062.js?v=160.6.2.2"></script>
+<script src="interface.js?v=160.6.2.2"></script>
 <dialog id="g157Auth" class="ckr-client-dialog"><h2>Autorização gerencial</h2><p>O gestor deve confirmar suas credenciais. A negociação permanece em andamento.</p><form id="g157AuthForm"><input id="g157AuthUser" type="hidden"><label class="field">Senha individual do administrador<input id="g157AuthPassword" type="password" autocomplete="current-password"></label><button type="button" id="g157AuthReveal" class="button button-light">Identificar gestor</button><p id="g157AuthError" role="alert"></p><p id="g157AuthDetails" hidden></p><label class="field">Justificativa<input id="g157AuthWhy" maxlength="250" required></label><div class="form-actions"><button type="button" id="g157AuthCancel" class="button button-light">Cancelar</button><button type="submit" id="g157AuthConfirm" class="button button-primary" disabled>Autorizar condição</button></div></form></dialog><script id="ckrGovernancaInline1572">
 /* Conceito release 159.1.3 */
 (function(root){'use strict';
@@ -4158,7 +4158,7 @@ root.dataset.loanReady='true';W.ckrLoans15912Render=safeRender;safeRender();
 
 }catch(e){console.error("Empréstimos: inicialização",e);const s=document.getElementById("loan15912LoadStatus");if(s){s.textContent="Falha ao iniciar o controle de empréstimos. Confira a atualização; não apague os dados. "+(e.message||"");s.classList.add("loan15912-load-error");s.setAttribute("role","alert");}}
 </script>
-<script src="versao1556.js?v=160.6.2.1"></script>
+<script src="versao1556.js?v=160.6.2.2"></script>
 <script id="ckrLinks1574">(()=>{const $=id=>document.getElementById(id),d=$('g1574Links');if(!d)return;const links=()=>data.settings?.complementLinks1574||{};function render(){if(!hasFullAccess())return;const gs=commercialGroups(freeStock,true);for(const k of ['g1574Main','g1574Comp']){const el=$(k),old=el.value;el.replaceChildren(new Option('Selecione',''),...gs.map(g=>new Option(g.name,g.id)));el.value=old;}const list=$('g1574LinkList');list.replaceChildren();for(const [key,ids] of Object.entries(links()))for(const target of ids){const line=document.createElement('p'),b=document.createElement('button');line.textContent=(commercialFind(key)?.name||key)+' → '+(commercialFind(target)?.name||target)+' ';b.type='button';b.className='button button-light';b.textContent='Remover';b.onclick=()=>persist(key,target,false);line.append(b);list.append(line);}}function persist(key,target,add){if(!hasFullAccess()||!key||!target||key===target)return toast('Selecione dois produtos diferentes.',true);if(add&&(!commercialFind(key)||!commercialFind(target)))return toast('Produto indisponível.',true);if(add&&!confirm('Confirma que o complemento é adequado ao produto principal? Medidas incompatíveis continuarão excluídas.'))return;const old=data.settings,all={...links()},set=new Set(all[key]||[]);if(add)set.add(target);else set.delete(target);if(set.size)all[key]=[...set];else delete all[key];data.settings={...old,complementLinks1574:all};if(!saveData()){data.settings=old;return;}render();window.ckr1574RefreshComplements?.();toast(add?'Vínculo registrado.':'Vínculo removido.');}d.addEventListener('toggle',()=>{if(d.open)render();});$('g1574LinkSave').onclick=()=>persist($('g1574Main').value,$('g1574Comp').value,true);})();</script><dialog id="f1583Dialog" class="q154-preview" style="width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px"><form id="f1583Form" class="form-stack"><h2 id="f1583Title"></h2><p id="f1583History"></p><details><summary>Dados fiscais dos XMLs de compra</summary><p>Não copiar CFOP ou CST/CSOSN do fornecedor para a venda. Use identificação somente após conferência.</p><button type="button" class="button button-light" id="f1583Xml">Buscar XMLs</button><div id="f1583Evidence"></div></details><h3>01 · Identificação da mercadoria</h3><div class="f1591-fields"><label class="field">NCM (8 dígitos)<input id="f1583_ncm" autocomplete="off"></label><label class="field">CEST (se aplicável)<input id="f1583_cest" autocomplete="off"></label><label class="field">Origem da mercadoria (0 a 8)<input id="f1583_origin" autocomplete="off"></label><label class="field">Unidade comercial<input id="f1583_unit" autocomplete="off"></label></div><h3>02 · ICMS — operações de saída</h3><div class="f1591-fields"><label class="field">CFOP de saída interna<input id="f1583_cfop" autocomplete="off"></label><label class="field">CSOSN — saída interna<select id="f1583_csosn"></select></label><label class="field">CFOP de saída interestadual (opcional)<input id="f1583_cfopInter" autocomplete="off"></label><label class="field">CSOSN — saída interestadual (opcional)<select id="f1583_csosnInter"></select></label></div><h3>03 · PIS e COFINS</h3><div class="f1591-fields"><label class="field">CST PIS (opcional)<input id="f1583_pis" autocomplete="off"></label><label class="field">CST COFINS (opcional)<input id="f1583_cofins" autocomplete="off"></label></div><h3>04 · IBS e CBS</h3><div class="f1591-fields"><label class="field">CST IBS/CBS (opcional)<input id="f1583_cstIbs" autocomplete="off"></label><label class="field">cClassTrib (opcional)<input id="f1583_classTrib" autocomplete="off"></label></div><h3>05 · Evidências e revisão</h3><div class="f1591-fields"><label class="field">Fonte / fundamento da revisão<input id="f1583_basis" autocomplete="off"></label><label class="field">Observações<input id="f1583_note" autocomplete="off"></label></div><label><input type="checkbox" id="f1583Approve"> Marcar como revisado (confirmação manual da classificação e tributação)</label><div id="f1591Auth" hidden><label class="field">Senha individual do administrador<input type="password" id="f1591Password" autocomplete="off"></label></div><p>Se não marcado, salva como rascunho. O sistema verifica formatos, não a correção tributária. Regras interestaduais e reforma tributária exigem revisão específica.</p><div><button class="button button-light" type="button" id="f1583Close">Cancelar</button> <button class="button button-primary" type="submit">Salvar cadastro</button></div></form></dialog>
 <dialog id="f1591FamilyDialog" class="q154-preview f1591-dialog"><form id="f1591FamilyForm" class="form-stack"><h2>Revisão fiscal por família</h2><p>Selecione um produto revisado e variantes do mesmo modelo. Apenas NCM e CEST serão sugeridos; origem e unidade somente quando houver XML concordante. Não copia tributação de saída nem aprova cadastros.</p><label class="field">Cadastro de referência<select id="f1591FamilySource"></select></label><div id="f1591FamilyTargets"></div><label><input type="checkbox" id="f1591FamilyConfirm"> Conferi a equivalência material e fiscal das variantes selecionadas.</label><label class="field">Justificativa<textarea id="f1591FamilyWhy" rows="2" required></textarea></label><label class="field">Senha individual do administrador<input id="f1591FamilyPassword" type="password" autocomplete="off" required></label><div class="f1591-actions"><button type="button" id="f1591FamilyClose" class="button button-light">Cancelar</button><button type="submit" class="button button-primary">Criar rascunhos</button></div></form></dialog><style>.f1591-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f1591-fields>*{min-width:0}.f1591-fields input,.f1591-fields select{max-width:100%;min-width:0}.f1591-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.f1591-code{padding:8px 0;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-code small,.f1591-target small{display:block;color:#65748c}.f1591-dialog{width:min(94vw,740px);max-height:90vh;overflow:auto;padding:18px;box-sizing:border-box}.f1591-target{display:flex;align-items:flex-start;gap:10px;padding:9px;border-bottom:1px solid #dbe3ed;overflow-wrap:anywhere}.f1591-target input{width:auto;flex:0 0 auto}#f1583Dialog h3{font-size:15px;margin:8px 0 0;color:#173550}#f1583Dialog{box-sizing:border-box}#f1591FamilyTargets{max-height:320px;overflow:auto}@media(max-width:600px){.f1591-fields{grid-template-columns:minmax(0,1fr)}.f1591-actions>*{flex:1 1 auto}#f1583Dialog,.f1591-dialog{width:94vw;max-width:94vw;padding:12px}}</style><script src="fiscal1583.js?v=159.1.3"></script><script src="governanca159.js?v=159.1.3"></script>
 <script id="ckrAnalyticsInline160">
@@ -4589,8 +4589,8 @@ W.ckrPeople1603={calcBonus,calcDistribution,cost};if(document.readyState==='load
  <div class="log-flex"><h2 id="log1604DialogTitle"></h2><button type="button" class="button button-light" data-log="close" aria-label="Fechar">×</button></div>
  <form id="log1604DialogForm" autocomplete="off"></form>
 </dialog>
-<script src="logistica.js?v=160.6.2.1"></script>
-<script src="controladoria1605.js?v=160.6.2.1"></script>
-<script src="operacional160621.js?v=160.6.2.1"></script>
+<script src="logistica.js?v=160.6.2.2"></script>
+<script src="controladoria1605.js?v=160.6.2.2"></script>
+<script src="operacional160621.js?v=160.6.2.2"></script>
 </body>
 </html>
