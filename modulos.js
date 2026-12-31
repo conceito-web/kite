@@ -1,4 +1,4 @@
-/* Conceito release 160.6.0 */
+/* Conceito release 160.6.2.1 */
 'use strict';
 // Conceito: recibos, histórico de sessões, importação de XML e exportação para o contador.
 // Usa as funções e dados do app.js (data, money, saveData, recordMovement, getSales...).
@@ -918,8 +918,8 @@ $('pedLegadoAbrir').addEventListener('click',()=>{
   const o={id:id(),num:Math.max(0,...orders().map(x=>Number(x.num)||0))+1,date:base,legacyObligation:true,supplier:q('.legSupplier').value.trim()||'Ortobom',purchaseDate:purchase,invoiceNumber:nf,items:[],total:amount,creditUsed:0,remainder:amount,payMethod:'Boleto',payments:[],terms:[],installments,note:q('.legObs').value.trim(),delivered:true,deliveredAt:'',by:currentUserName(),createdAt:now};
   // Não chamar saveData para evitar rollback ambíguo caso renderAll falhe depois de persistir.
   if(window.ckrStorageCorrompido){fail('Gravação bloqueada: restaure um backup válido.');return;}
-  orders().push(o);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){orders().pop();fail('Não foi possível salvar a obrigação.');return;}
-  close();try{renderAll();}catch(e){console.error(e);}toast('Obrigação anterior cadastrada.');
+  orders().push(o);if(!saveData()){const i=orders().findIndex(x=>x.id===o.id);if(i>=0)orders().splice(i,1);fail('Não foi possível salvar a obrigação.');return;}
+  close();toast('Obrigação anterior cadastrada.');
  };
 });
 
